@@ -25,6 +25,7 @@ program mopac_api_test
 
     call test_mopac_scf1(nfail)
     call test_mopac_scf2(nfail)
+    call test_mopac_scf3(nfail)
     call test_mopac_relax1(nfail)
     call test_mopac_vibe1(nfail)
     call test_mozyme_scf1(nfail)
@@ -173,6 +174,115 @@ subroutine test_mopac_scf2(nfail)
     call mopac_scf_f(test_in, test_restore, test_out)
     call test_output(test_name, test_in, test_target, test_out, nfail)
 end subroutine test_mopac_scf2
+
+subroutine test_mopac_scf3(nfail)
+    use mopac_api_f
+    implicit none
+    integer, intent(inout) :: nfail
+    type(mopac_system_f) :: test_in
+    type(mopac_state_f) :: test_restore
+    type(mopac_properties_f) :: test_target
+    type(mopac_properties_f) :: test_out
+    character(50) :: test_name
+    integer :: i
+    test_name = 'C2H3 SCF (radical)'
+
+    ! SCF calculation of C2H3
+    test_in%natom = 5
+    test_in%natom_move = 5
+    test_in%charge = 0
+    test_in%model = 1
+    allocate(test_in%atom(5))
+    test_in%atom(1) = 6
+    test_in%atom(2) = 6
+    test_in%atom(3) = 1
+    test_in%atom(4) = 1
+    test_in%atom(5) = 1
+    allocate(test_in%coord(5*3))
+    test_in%coord(1) = -0.6385d0
+    test_in%coord(2) = -0.0292d0
+    test_in%coord(3) = 0.0d0
+    test_in%coord(4) = 0.6827d0
+    test_in%coord(5) = -0.0884d0
+    test_in%coord(6) = 0.0d0
+    test_in%coord(7) = -1.2044d0
+    test_in%coord(8) = -0.9490d0
+    test_in%coord(9) = 0.0d0
+    test_in%coord(10) = -1.2646d0
+    test_in%coord(11) = 0.8520d0
+    test_in%coord(12) = 0.0d0
+    test_in%coord(13) = 1.6541d0
+    test_in%coord(14) = -0.4363d0
+    test_in%coord(15) = 0.0d0
+    test_target%heat = 58.22655d0
+    allocate(test_target%coord_update(5*3))
+    test_target%coord_update = test_in%coord
+    allocate(test_target%coord_deriv(5*3))
+    test_in%coord_deriv(1) = -30.302607d0
+    test_in%coord_deriv(2) = 4.492347d0
+    test_in%coord_deriv(3) = 0.0d0
+    test_in%coord_deriv(4) = 25.641459d0
+    test_in%coord_deriv(5) = -2.594820d0
+    test_in%coord_deriv(6) = 0.0d0
+    test_in%coord_deriv(7) = 6.431279d0
+    test_in%coord_deriv(8) = 2.156482d0
+    test_in%coord_deriv(9) = 0.0d0
+    test_in%coord_deriv(10) = -6.760972d0
+    test_in%coord_deriv(11) = 0.508624d0
+    test_in%coord_deriv(12) = 0.0d0
+    test_in%coord_deriv(13) = 4.990839d0
+    test_in%coord_deriv(14) = -4.562632d0
+    test_in%coord_deriv(15) = 0.0d0
+    allocate(test_target%charge(5))
+    test_target%charge(1) = 1.08712d0
+    test_target%charge(2) = 1.18591d0
+    test_target%charge(3) = 0.83920d0
+    test_target%charge(4) = 0.83170d0
+    test_target%charge(5) = 0.83128d0
+    test_target%dipole(1) = -0.172d0
+    test_target%dipole(2) = -0.463d0
+    test_target%dipole(3) = 0.0d0
+    test_target%stress(:) = 0.0d0
+    allocate(test_target%bond_index(6))
+    test_target%bond_index(1) = 1
+    test_target%bond_index(2) = 5
+    test_target%bond_index(3) = 8
+    test_target%bond_index(4) = 10
+    test_target%bond_index(5) = 12
+    test_target%bond_index(6) = 14
+    allocate(test_target%bond_atom(13))
+    test_target%bond_atom(1) = 1
+    test_target%bond_atom(2) = 2
+    test_target%bond_atom(3) = 3
+    test_target%bond_atom(4) = 4
+    test_target%bond_atom(5) = 1
+    test_target%bond_atom(6) = 2
+    test_target%bond_atom(7) = 5
+    test_target%bond_atom(8) = 1
+    test_target%bond_atom(9) = 3
+    test_target%bond_atom(10) = 1
+    test_target%bond_atom(11) = 4
+    test_target%bond_atom(12) = 2
+    test_target%bond_atom(13) = 5
+    allocate(test_target%bond_order(13))
+    test_target%bond_order(1) = 3.955d0
+    test_target%bond_order(2) = 2.021d0
+    test_target%bond_order(3) = 0.932d0
+    test_target%bond_order(4) = 0.942d0
+    test_target%bond_order(5) = 2.021d0
+    test_target%bond_order(6) = 3.942d0
+    test_target%bond_order(7) = 0.958d0
+    test_target%bond_order(8) = 0.932d0
+    test_target%bond_order(9) = 0.974d0
+    test_target%bond_order(10) = 0.942d0
+    test_target%bond_order(11) = 0.972d0
+    test_target%bond_order(12) = 0.958d0
+    test_target%bond_order(13) = 0.972d0
+    test_target%nerror = 0
+
+    call mopac_scf_f(test_in, test_restore, test_out)
+    call test_output(test_name, test_in, test_target, test_out, nfail)
+end subroutine test_mopac_scf3
 
 subroutine test_mopac_relax1(nfail)
     use mopac_api_f
