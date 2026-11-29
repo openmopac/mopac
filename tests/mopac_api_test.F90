@@ -191,7 +191,7 @@ subroutine test_mopac_scf3(nfail)
     test_in%natom = 5
     test_in%natom_move = 5
     test_in%charge = 0
-    test_in%model = 1
+    test_in%model = 0
     allocate(test_in%atom(5))
     test_in%atom(1) = 6
     test_in%atom(2) = 6
