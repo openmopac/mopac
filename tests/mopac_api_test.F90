@@ -218,21 +218,21 @@ subroutine test_mopac_scf3(nfail)
     allocate(test_target%coord_update(5*3))
     test_target%coord_update = test_in%coord
     allocate(test_target%coord_deriv(5*3))
-    test_in%coord_deriv(1) = -30.302607d0
-    test_in%coord_deriv(2) = 4.492347d0
-    test_in%coord_deriv(3) = 0.0d0
-    test_in%coord_deriv(4) = 25.641459d0
-    test_in%coord_deriv(5) = -2.594820d0
-    test_in%coord_deriv(6) = 0.0d0
-    test_in%coord_deriv(7) = 6.431279d0
-    test_in%coord_deriv(8) = 2.156482d0
-    test_in%coord_deriv(9) = 0.0d0
-    test_in%coord_deriv(10) = -6.760972d0
-    test_in%coord_deriv(11) = 0.508624d0
-    test_in%coord_deriv(12) = 0.0d0
-    test_in%coord_deriv(13) = 4.990839d0
-    test_in%coord_deriv(14) = -4.562632d0
-    test_in%coord_deriv(15) = 0.0d0
+    test_target%coord_deriv(1) = -30.302607d0
+    test_target%coord_deriv(2) = 4.492347d0
+    test_target%coord_deriv(3) = 0.0d0
+    test_target%coord_deriv(4) = 25.641459d0
+    test_target%coord_deriv(5) = -2.594820d0
+    test_target%coord_deriv(6) = 0.0d0
+    test_target%coord_deriv(7) = 6.431279d0
+    test_target%coord_deriv(8) = 2.156482d0
+    test_target%coord_deriv(9) = 0.0d0
+    test_target%coord_deriv(10) = -6.760972d0
+    test_target%coord_deriv(11) = 0.508624d0
+    test_target%coord_deriv(12) = 0.0d0
+    test_target%coord_deriv(13) = 4.990839d0
+    test_target%coord_deriv(14) = -4.562632d0
+    test_target%coord_deriv(15) = 0.0d0
     allocate(test_target%charge(5))
     test_target%charge(1) = 1.08712d0
     test_target%charge(2) = 1.18591d0
