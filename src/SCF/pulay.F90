@@ -28,10 +28,10 @@
       double precision  :: p(mpack)
       double precision  :: fppf(*)
       double precision , intent(inout) :: fock(*)
-      double precision , intent(inout) :: emat(npulay+1,npulay+1)
+      double precision , intent(inout) :: emat(npulay,npulay)
 !
       integer :: icalcn, maxlim, linear, mfock, lbase, i, nfock1, j, l, il, ii
-      double precision, dimension((npulay+1)**2) :: evec
+      double precision, dimension(npulay**2) :: evec
       double precision, dimension(npulay) :: coeffs
       double precision :: const, d, sum
       logical :: debug
@@ -65,7 +65,7 @@
       data icalcn/ 0/
       if (icalcn /= numcal) then
         icalcn = numcal
-        maxlim = npulay
+        maxlim = npulay-1
         debug = index(keywrd,'DEBUGPULAY') /= 0
       end if
       if (start) then
