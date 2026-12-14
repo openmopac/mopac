@@ -44,10 +44,13 @@ module ewald_C
   implicit none
   private
   public :: ewald_setup, ewald_potential, ewald_energy_gradient, ewald_cleanup
-  public :: ew_alpha, ew_rcut, ew_kcut, ew_nk, ew_npair, ew_volume, ew_tol
+  public :: ew_alpha, ew_rcut, ew_kcut, ew_nk, ew_npair, ew_volume, ew_tol, ew_rsr2
+!
+!  ew_tol  tolerance of the Ewald sums (keyword EWALD=n)
+!  ew_rsr2 square of the cutoff for the short-range (NDDO minus point-charge) terms
 !
   double precision, save :: ew_alpha = 0.d0, ew_rcut = 0.d0, ew_kcut = 0.d0, &
-    ew_volume = 0.d0, ew_tol = 0.d0
+    ew_volume = 0.d0, ew_tol = 1.d-8, ew_rsr2 = 9.9d0**2
   integer, save :: ew_nk = 0, ew_npair = 0
   double precision, save :: h_save(3,3), hinv(3,3)
   integer, save :: mmax(3)

@@ -106,6 +106,95 @@
       deallocate(wmax, wbits, wsum)
       return
       end subroutine solrot
+      subroutine solrot_ewald(ni, nj, xi, xj, wj, wk, kr, e1b, e2a, enuc)
+!
+!   Short-range two-centre terms for keyword EWALD (3-D solids).
+!
+!   For each image of atom J within the short-range cutoff (ew_rsr2), the NDDO
+!   integrals (ROTATE) minus the point-charge model of the same pair:
+!       (mu mu|la la) - e^2/r,  e1b(mu mu) + Z_B e^2/r,  e2a(la la) + Z_A e^2/r,
+!       enuc - Z_A Z_B e^2/r.
+!   Contracted with the density, the point-charge model is q_A q_B e^2/r (q = Z - P);
+!   that part, over all images, is the Ewald sum.  The exchange ("K") integrals are
+!   the full NDDO ones of the nearest image, as in SOLROT.
+!
+!   On exit WJ = short-range "J"-type integrals summed over images
+!           WK = "K"-type integrals of the nearest image
+!
+      use common_arrays_C, only : tvec
+      use molkst_C, only : l1u, l2u, l3u
+      use parameters_C, only : tore, natorb
+      use funcon_C, only : a0, ev
+      use ewald_C, only : ew_rsr2
+      implicit none
+      integer, intent(in) :: ni, nj
+      integer, intent(inout) :: kr
+      double precision, intent(in) :: xi(3), xj(3)
+      double precision, intent(out) :: wj(2025), wk(2025), enuc
+      double precision, intent(inout) :: e1b(45), e2a(45)
+      integer :: i, j, k, kb, ii, jj, nii, njj, li, lj
+      double precision :: wsum(2025), wmax(2025), wbits(2025), e1bits(45), e2bits(45), &
+        xjuc(3), xdumy(3), one, r2, r, ee, enubit, rmin2
+      xdumy = 0.d0
+      li = natorb(ni)
+      lj = natorb(nj)
+      nii = (li*(li + 1))/2
+      njj = (lj*(lj + 1))/2
+      kb = nii*njj
+      one = 1.d0
+      if (Abs(xi(1) - xj(1)) <1.d-20 .and. Abs(xi(2) - xj(2)) <1.d-20 .and. &
+      Abs(xi(3) - xj(3)) <1.d-20) one = 0.5D0
+      wsum(:kb) = 0.d0
+      wmax(:kb) = 0.d0
+      e1b = 0.d0
+      e2a = 0.d0
+      enuc = 0.d0
+      rmin2 = 1.d30
+      do i = -l1u, l1u
+        do j = -l2u, l2u
+          do k = -l3u, l3u
+            xjuc = xj + tvec(:,1)*i + tvec(:,2)*j + tvec(:,3)*k - xi
+            r2 = xjuc(1)**2 + xjuc(2)**2 + xjuc(3)**2
+            if (r2 > ew_rsr2 .or. r2 < 1.d-6) cycle
+            r = sqrt(r2)
+            e1bits = 0.d0
+            e2bits = 0.d0
+            ii = 0
+            call rotate (ni, nj, xdumy, xjuc, wbits, ii, e1bits, e2bits, enubit)
+            if (r2 < rmin2) then  ! "K" integrals apply only to nearest pair
+              rmin2 = r2
+              wmax(:kb) = wbits(:kb)
+            end if
+!
+!  Subtract the point-charge model of this pair
+!
+            ee = ev*a0/r
+            do ii = 1, li
+              do jj = 1, lj
+                wbits(((ii*(ii+1))/2-1)*njj + (jj*(jj+1))/2) = &
+                  wbits(((ii*(ii+1))/2-1)*njj + (jj*(jj+1))/2) - ee
+              end do
+            end do
+            do ii = 1, li
+              e1bits((ii*(ii+1))/2) = e1bits((ii*(ii+1))/2) + ee*tore(nj)
+            end do
+            do jj = 1, lj
+              e2bits((jj*(jj+1))/2) = e2bits((jj*(jj+1))/2) + ee*tore(ni)
+            end do
+            enubit = enubit - ee*tore(ni)*tore(nj)
+            wsum(:kb) = wsum(:kb) + wbits(:kb)
+            e1b = e1b + e1bits
+            e2a = e2a + e2bits
+            enuc = enuc + enubit*one
+          end do
+        end do
+      end do
+      if (one < 0.9D0) wmax(:kb) = 0.D0
+      wk(:kb) = wmax(:kb)
+      wj(:kb) = wsum(:kb)
+      kr = kb + kr
+      return
+      end subroutine solrot_ewald
       subroutine nddo_to_point(wbits, e1bits, e2bits, enubit, r, ni, nj)
 !
 ! NDDO_to_point smoothly transitions the two center integrals from NDDO to point-charge

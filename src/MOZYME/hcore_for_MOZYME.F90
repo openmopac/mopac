@@ -15,13 +15,14 @@
 
 subroutine hcore_for_MOZYME ()
   use molkst_C, only: numat, norbs, id, numcal, n2elec, moperr, &
-     & enuclr, l1u, l2u, l3u, keywrd, efield, mpack, cutofp, line
+     & enuclr, l1u, l2u, l3u, keywrd, efield, mpack, cutofp, line, l_ewald
   use cosmo_C, only : useps,  phinet, qscnet, qdenet
   use linear_cosmo, only : addnucz
   use chanel_C, only: iw
   use funcon_C, only: a0, ev, fpc_9
   use overlaps_C, only : cutof1, cutof2
   use parameters_C, only: tore, dd, natorb
+  use ewald_C, only : ew_rsr2
   use common_arrays_C, only: h, coord, nat, w, wj => w, wk, uspd, tvec
   use MOZYME_C, only : semidr, direct, cutofs, parth, &
     iorbs, jopt, mode, numred, refnuc
@@ -102,7 +103,7 @@ subroutine hcore_for_MOZYME ()
       write (iw, "(A,F12.6,A)") &
        & " Cutoff for quadrupolar and higher 2-electron integrals:", Sqrt(cutof2), " CUTOF2"
       write (iw, "(A,26X,F12.6,A)") " Cutoff for dipolar integrals:", Sqrt(cutof1), " CUTOF1"
-      if (id /= 0) &
+      if (id /= 0 .and. .not. l_ewald) &
           write (iw, "(A,39X,F12.6,A)") " Madelung cutoff:", cutofp, " CUTOFP"
     end if
     imol = numcal
@@ -347,6 +348,10 @@ subroutine hcore_for_MOZYME ()
               do jj = -l2u, l2u
                 do k = -l3u, l3u
                   xj = coord(:,j) + tvec(:,1)*ii + tvec(:,2)*jj + tvec(:,3)*k
+                  if (l_ewald) then
+                    if ((xj(1) - coord(1,i))**2 + (xj(2) - coord(2,i))**2 + &
+                      (xj(3) - coord(3,i))**2 > ew_rsr2) cycle
+                  end if
                   call h1elec (ni, nj, coord(1,i), xj, dibits)
                   di = di + dibits
                 end do
@@ -374,7 +379,11 @@ subroutine hcore_for_MOZYME ()
             ! AND THE NUCLEAR-NUCLEAR TERM ENUC.
             !
             kro = kr
-            call solrot (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            if (l_ewald) then
+              call solrot_ewald (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            else
+              call solrot (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            end if
             w(kro:kr - 1) = wjd(:kr-kro)
             wk(kro:kr - 1) = wkd(:kr-kro)
             enuclr = enuclr + enuc
@@ -389,6 +398,13 @@ subroutine hcore_for_MOZYME ()
           else
             kr = kr + 100
           end if
+        else if (l_ewald) then
+          !
+          !  Beyond CUTOF2 the integrals are exact point charges (PM6, PM6-ORG, PM7),
+          !  so the short-range part is zero; the Ewald sum has the rest.
+          !
+          e1b = 0.d0
+          e2a = 0.d0
         else if (ijbo(i, j) ==-2) then
           if (calcij) then
             ks = kr
@@ -806,6 +822,7 @@ subroutine hcore_for_MOZYME ()
   end if
  !
  !
+  if (l_ewald) call ewald_hcore_MOZYME()
   if (mode == -1) then
     parth(:mpack) = -h(:mpack)
     refnuc = -enuclr

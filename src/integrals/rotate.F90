@@ -17,7 +17,7 @@
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
-  use molkst_C, only : id, method_pm7
+  use molkst_C, only : id, method_pm7, l_ewald
   use parameters_C, only: natorb
 !***********************************************************************
 !
@@ -119,6 +119,8 @@
       e2a(ik) = en((i*(i - 1))/2 + k)
     end do
   end do
-  if (id == 3 .and. .not. method_PM7) call nddo_to_point(w, e1b, e2a, enuc, rij, ni, nj) ! In solids, transition to point-charge as Rij increases
+  if (id == 3 .and. .not. method_PM7 .and. .not. l_ewald) &
+    call nddo_to_point(w, e1b, e2a, enuc, rij, ni, nj) ! In solids, transition to point-charge as Rij increases
+! (With EWALD the integrals are those of a cluster: the long-range part is handled by the Ewald sum)
   return
   end subroutine rotate

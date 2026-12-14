@@ -34,7 +34,7 @@ end subroutine fock2z
 !
 subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
      & ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, l_ewald
     use cosmo_C, only : useps
     use parameters_C, only: am, dd, ad, tore
     use funcon_C, only: ev, a0
@@ -545,7 +545,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
               i1 = ijbo (ii, ii)
               j1 = ijbo (jj, jj)
 
-              if (iorbs(ii)*iorbs(jj) > 0) then
+              if (iorbs(ii)*iorbs(jj) > 0 .and. .not. l_ewald) then  ! EWALD: no short-range term beyond CUTOF2
 
                 if (calci .or. calcj) then
 
@@ -785,6 +785,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     if (mode ==-1) then
       f(:) = -f(:)
     end if
+    if (l_ewald .and. mode == 0) call ewald_fock_MOZYME(f, qe)
     if (useps) then
   !    call addfck_for_MOZYME(f, ptot, iatsp, phinet, qscnet, qdenet, &
   !   & ipiden, gden, qscat)
@@ -793,7 +794,7 @@ end subroutine fz2
 !
 subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
      & kopt, ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, l_ewald
     use MOZYME_C, only : nijbo, &
        & direct, semidr
     use parameters_C, only: am, dd, ad, tore
@@ -1305,7 +1306,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
               i1 = nijbo (ii, ii)
               j1 = nijbo (jj, jj)
 
-              if (iorbs(ii)*iorbs(jj) > 0) then
+              if (iorbs(ii)*iorbs(jj) > 0 .and. .not. l_ewald) then  ! EWALD: no short-range term beyond CUTOF2
 
                 if (calci .or. calcj) then
 
@@ -1538,6 +1539,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     end if
    !
     if (mode == -1) f = -f
+    if (l_ewald .and. mode == 0) call ewald_fock_MOZYME(f, qe)
    ! The following routine adds the dielectric correction to F.
     if (useps .and. mode == 0) call addfckz()
 end subroutine fz2n

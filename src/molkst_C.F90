@@ -354,6 +354,7 @@ module molkst_C
        & l_feather,            &  ! Smooth transition from NDDO to point-charge
        & l_feather_1,          &  ! Type of smoothing used in l_feather
        & method             !  Default method = PM7
+  logical :: l_ewald = .false.  ! Use Ewald summation for long-range electrostatics in 3-D solids (keyword EWALD)
   character :: methods_keys(n_methods)*11
   data methods_keys/ " MNDO ", " AM1 ", " PM3 ", " RM1 ", " MNDOD ", " PM6 ", " PM6-DH+ ", &
     & " PM6-DH2 ", " PM6-D3H4 ", " PM6-DH2X ", " PM6-D3H4X ", " PM6-D3 ", " PM6-D3(H4)",  &

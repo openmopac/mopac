@@ -14,13 +14,14 @@
 ! limitations under the License.
 
   subroutine fillij (count)
-      use molkst_C, only: numat, natoms, cutofp, id, n2elec, l1u, l2u, l3u, keywrd, mpack, &
+      use molkst_C, only: numat, natoms, cutofp, id, n2elec, l1u, l2u, l3u, keywrd, mpack, l_ewald, &
         ispd, line
       use common_arrays_C, only : tvec, coord
       use chanel_C, only: iw
       use MOZYME_C, only : cutofs, direct, semidr, &
         nijbo, lijbo, iijj, iij, ij_dim, ijall, numij, morb, iorbs
       use overlaps_C, only : cutof1, cutof2
+      use ewald_C, only : ew_rsr2
 !
       implicit none
       !
@@ -100,10 +101,10 @@
       !
 
       cutof1 = 10.d0 ** 2
-      if (cutofp < 100.d0) cutof1 = cutofp ** 2 + 1.d-4
+      if (cutofp < 100.d0 .and. .not. l_ewald) cutof1 = cutofp ** 2 + 1.d-4
       if (numat < 30)      cutof1 = 1.d6 + 10
       cutof2 = 9.9d0 ** 2
-      if (cutofp < 100.d0) cutof2 = cutofp ** 2
+      if (cutofp < 100.d0 .and. .not. l_ewald) cutof2 = cutofp ** 2
       if (numat < 30)      cutof2 = 1.d6
       line = trim(keywrd)
       if (index(line," GEO_DAT") /= 0) then
@@ -139,7 +140,18 @@
              & " RESET TO", Sqrt (cutof1)
       end if
       !#aab
-      if ((Index (keywrd, " NODIRECT") /= 0) .or. (id /= 0) ) then
+      !
+      !  With EWALD, the short-range NDDO terms of a pair are summed over the images
+      !  within ew_rsr2 (CUTOF2, but at most 9.9 Angstroms when CUTOF2 is unlimited).
+      !  Pairs beyond CUTOF2 are pure point charges, which the Ewald sum handles, so
+      !  no integrals are stored for them (semidr).
+      !
+      ew_rsr2 = cutof2
+      if (ew_rsr2 > 1.d5) ew_rsr2 = 9.9d0**2
+      if (id /= 0 .and. l_ewald) then
+        direct = .false.
+        semidr = .true.
+      else if ((Index (keywrd, " NODIRECT") /= 0) .or. (id /= 0) ) then
         direct = .false.
         semidr = .false.
       else if (Index (keywrd, " SEMIDIRECT") /= 0) then
