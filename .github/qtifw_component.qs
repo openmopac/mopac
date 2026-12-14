@@ -14,11 +14,28 @@ addCheckBoxes = function()
     }
 }
 
+// The check boxes exist only in the wizard. In a command-line install
+// ("install --root <dir> --accept-licenses --confirm-command"), QtIFW 4.6 returned
+// null for them, but QtIFW 4.7 and later (built on Qt 6) stop the install with
+// "Unknown method return type: QWidget*". Treat them as absent there, as 4.6 did.
+function checkBoxForm(name)
+{
+    if(typeof installer.isCommandLineInstance === "function" && installer.isCommandLineInstance()) {
+        return null;
+    }
+    try {
+        return component.userInterface(name);
+    }
+    catch(e) {
+        return null;
+    }
+}
+
 Component.prototype.createOperations = function()
 {
     component.createOperations();
 
-    var checkboxForm = component.userInterface("PathCheckBoxForm");
+    var checkboxForm = checkBoxForm("PathCheckBoxForm");
     if(checkboxForm && checkboxForm.pathCheckBox.checked) {
         if(systemInfo.kernelType === "winnt") {
             let target_dir = installer.value("TargetDir").replace(/\//g,"\\");
@@ -45,14 +62,14 @@ Component.prototype.createOperations = function()
 
     if(systemInfo.kernelType === "winnt") {
         let target_dir = installer.value("TargetDir").replace(/\//g,"\\");
-        checkboxForm = component.userInterface("IconCheckBoxForm");
+        checkboxForm = checkBoxForm("IconCheckBoxForm");
         if(checkboxForm && checkboxForm.iconCheckBox.checked) {
             component.addOperation("CreateShortcut",
             "@TargetDir@/bin/mopac.exe",
             "@DesktopDir@/MOPAC.lnk",
             "iconPath=@TargetDir@/mopac.ico");
         }
-        checkboxForm = component.userInterface("FileCheckBoxForm");
+        checkboxForm = checkBoxForm("FileCheckBoxForm");
         if(checkboxForm && checkboxForm.fileCheckBox.checked) {
             component.addOperation("RegisterFileType",
             "mop",
