@@ -159,7 +159,7 @@ jobs:
       # Set up the QT installer framework
       - uses: jmarrec/setup-qtifw@v1
         with:
-          qtifw-version: '4.6.x'
+          qtifw-version: '4.7.x'
 
       - name: Cache Intel dependencies
         id: cache-intel
@@ -255,7 +255,7 @@ jobs:
       # Set up the QT installer framework
       - uses: jmarrec/setup-qtifw@v1
         with:
-          qtifw-version: '4.6.x'
+          qtifw-version: '4.7.x'
 
       - name: Fix permissions for cache restore
         run: |
@@ -366,7 +366,7 @@ jobs:
       # Set up the QT installer framework
       - uses: jmarrec/setup-qtifw@v1
         with:
-          qtifw-version: '4.6.x'
+          qtifw-version: '4.7.x'
 
       - name: Cache Intel Fortran compiler
         id: cache-intel
