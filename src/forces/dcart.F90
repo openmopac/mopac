@@ -156,7 +156,7 @@
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
-!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq) &
 !$omp   private(dxyz_t)
       ith = 1
 !$    ith = omp_get_thread_num() + 1

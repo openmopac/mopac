@@ -198,7 +198,7 @@
       if (id /= 0) allocate (boff(numat), rbuf(Max(pair_cap, numat)))
       blk_end = 0
       do iloop = 1, numat
-          if (id /= 0 .and. iloop > blk_end) then
+          if (id /= 0 .and. .not. wrap .and. iloop > blk_end) then
             nb = 0
             row = iloop
             do while (row <= numat)
