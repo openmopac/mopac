@@ -139,15 +139,16 @@
 ! HBOND
 !
       if (.not. D3H4) then
-        allocate(g_hb(3,numat))
+        allocate(g_hb(3,numat*l123))
         g_hb = 0.d0
+!
+!  hbsimple puts each atom's gradient in the cell image the atom was taken from.
+!  Its gradient is in hartree/bohr, but dxyz_temp is converted below with 2*au_to_kcal,
+!  the factor that suits gdisp's terms, so hbsimple's gradient needs 1/(2*a0) to end up
+!  in kcal/mol/Angstrom (the factor 2 alone made it 2*a0 = 1.058 times too large).
+!
         call hbsimple(numat, nat, coord, hbscale, ehb, l_grad, g_hb)
-!
-!  hbsimple works in the molecular layout; put each atom's gradient in its central-cell column
-!
-        do i = 1, numat
-          dxyz_temp(:,(i - 1)*l123 + (l123 + 1)/2) = dxyz_temp(:,(i - 1)*l123 + (l123 + 1)/2) + g_hb(:,i)
-        end do
+        dxyz_temp = dxyz_temp + g_hb*(0.5d0/a0)
         deallocate(g_hb)
       else
         ehb = 0.d0
