@@ -22,6 +22,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     line, id, numcal, method_pm6_org
   use parameters_C, only : tore
   use common_arrays_C, only: coord, nat, q, p, hblist, dxyz, cell_ijk
+!$ use omp_lib
   implicit none
   logical, intent (in) :: l_grad, prt
 !
@@ -34,6 +35,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
   double precision :: EC, ER, vector(numat), sum, sum1, delta = 1.d-5, covrad(94)
   double precision, external :: EC_plus_ER, EH_plus, h_bonds4
   logical, external :: connected
+  integer :: nt
 
   save
    data covrad /&
@@ -110,6 +112,14 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 
   N_Hbonds = 0
   E_hb = 0.d0
+  nt = 1
+!$ nt = omp_get_max_threads()
+  if (nt > 1 .and. nrpairs > 16 .and. .not. prt .and. .not. (method_pm6_dh_plus .or. method_pm7) .and. &
+    (method_pm6_d3h4 .or. method_pm6_d3h4x .or. method_pm6_org)) then
+    call H4_threaded(nrpairs, l_grad, delta, E_hb)
+    Hydrogen_bond_corrections = E_hb
+    return
+  end if
   do ii = 1, nrpairs
     if (method_pm6_dh_plus .or. method_pm7) then
       H = hblist(ii,9)
@@ -463,3 +473,128 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     l_h_bonds = .false.
   end if
 end subroutine setup_DH_Plus
+  subroutine H4_threaded(nrpairs, l_grad, delta, E_hb_out)
+!
+!  The loop over hydrogen bonds of Hydrogen_bond_corrections for the H4 methods
+!  (PM6-D3H4, PM6-D3H4X, PM6-ORG), shared out between threads.
+!
+!  Each H-bond's energy and finite-difference gradient are independent, but the
+!  serial code moves the atoms of the shared coord array (coord = coord + delta,
+!  then - delta) and adds to dxyz and E_hb in the order of the H-bonds.  Here:
+!  - each thread works on its own copy of the coordinates (hb_xyz), restoring
+!    each moved coordinate exactly, so every H-bond sees the starting geometry;
+!  - the energies and gradient terms are kept per H-bond and added afterwards
+!    in the serial order;
+!  - the serial code's permanent rounding of the moved coordinates,
+!    (x + delta) - delta, is then applied to coord in the serial order, so the
+!    geometry after this routine is the same as with the serial code;
+!  - N_Hbonds ends with the value the serial code leaves (set by the last H-bond).
+!
+  use molkst_C, only : numat, N_Hbonds, l123, l1u, l2u, l3u, id
+  use common_arrays_C, only: coord, hblist, dxyz, cell_ijk
+  use hb4_coords_C, only : hb_xyz
+  implicit none
+  integer, intent(in) :: nrpairs
+  logical, intent(in) :: l_grad
+  double precision, intent(in) :: delta
+  double precision, intent(out) :: E_hb_out
+  integer :: ii, i, j, k, l, m, D, H, A, iii, kkkk, i_cell, nd_list, d_list(20), d_l(20), &
+    cell(3), nh
+  double precision :: sum, sum1, x0, rr, vv(3), dd
+  logical :: conn
+  integer, allocatable :: ng(:), gidx(:,:), npk(:), pk(:,:), nh_pair(:)
+  double precision, allocatable :: e_pair(:), gval(:,:)
+  double precision, allocatable, target :: xyz_t(:,:)
+  double precision, external :: H_bonds4
+!
+!  The first call of H_bonds4 in a calculation sets its saved parameters; make
+!  it here, before the threads start (its result is not used).
+!
+  sum = H_bonds4(hblist(1,2), hblist(1,3), hblist(1,1), d_list, nd_list)
+  allocate (ng(nrpairs), gidx(60, nrpairs), npk(nrpairs), pk(20, nrpairs), nh_pair(nrpairs), &
+    e_pair(nrpairs), gval(60, nrpairs))
+  ng = 0
+  npk = 0
+!$omp parallel private(ii, i, j, k, l, m, D, H, A, iii, kkkk, i_cell, nd_list, d_list, d_l, &
+!$omp   cell, nh, sum, sum1, x0, rr, vv, dd, conn, xyz_t)
+  allocate (xyz_t(3, numat))
+  xyz_t = coord(:, 1:numat)
+  hb_xyz => xyz_t
+!$omp do schedule(dynamic, 8)
+  do ii = 1, nrpairs
+    H = hblist(ii,2)
+    A = hblist(ii,3)
+    D = hblist(ii,1)
+    sum = H_bonds4(H, A, D, d_list, nd_list)
+    e_pair(ii) = sum
+!
+!  N_Hbonds after this H-bond in the serial code: H_bonds4 sets it to 1 if its
+!  energy is below -1, the loop then adds 1 if so, and every finite-difference
+!  call of H_bonds4 sets it again.
+!
+    nh = 0
+    if (sum < -1.d0) nh = 2
+    if (l_grad .and. sum < -0.01d0) then
+      do j = 1, nd_list
+        k = d_list(j)
+        iii = l123*(k - 1)
+!
+!  connected(H, k, 8.d0**2), on this thread's coordinates
+!
+        if (id == 0) then
+          vv = xyz_t(:,H) - xyz_t(:,k)
+          rr = vv(1)**2 + vv(2)**2 + vv(3)**2
+          cell = cell_ijk
+        else
+          call distance_v(xyz_t, H, k, dd, vv, cell)
+          rr = dd**2
+        end if
+        conn = (rr < 8.d0**2)
+        if (conn) then
+          kkkk = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1)))
+          i_cell = iii + kkkk
+          npk(ii) = npk(ii) + 1
+          pk(npk(ii), ii) = k
+          do i = 1, 3
+            x0 = xyz_t(i,k)
+            xyz_t(i,k) = xyz_t(i,k) + delta
+            sum1 = H_bonds4(H, A, D, d_l, l)
+            nh = 0
+            if (sum1 < -1.d0) nh = 1
+            if (abs(sum1) > 1.d-5) then
+              sum1 = (sum1 - sum)/delta
+              ng(ii) = ng(ii) + 1
+              gidx(ng(ii), ii) = i_cell*3 + i
+              gval(ng(ii), ii) = sum1
+            end if
+            xyz_t(i,k) = x0
+          end do
+        end if
+      end do
+    end if
+    nh_pair(ii) = nh
+  end do
+!$omp end do
+  nullify (hb_xyz)
+  deallocate (xyz_t)
+!$omp end parallel
+!
+!  Add up in the serial order
+!
+  E_hb_out = 0.d0
+  do ii = 1, nrpairs
+    E_hb_out = E_hb_out + e_pair(ii)
+    do m = 1, ng(ii)
+      dxyz(gidx(m, ii)) = dxyz(gidx(m, ii)) + gval(m, ii)
+    end do
+    do m = 1, npk(ii)
+      k = pk(m, ii)
+      do i = 1, 3
+        coord(i,k) = coord(i,k) + delta
+        coord(i,k) = coord(i,k) - delta
+      end do
+    end do
+  end do
+  N_Hbonds = nh_pair(nrpairs)
+  deallocate (ng, gidx, npk, pk, nh_pair, e_pair, gval)
+  end subroutine H4_threaded

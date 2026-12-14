@@ -41,6 +41,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
        tiny, sumt, ijc, ovmax, ncf, nce, nncf, nnce, ncocc, ncvir, &
      & iorbs, icocc, icvir, cocc, cvir
     use common_arrays_C, only : eigs, nfirst, nlast, p
+!$  use omp_lib
     implicit none
     integer, intent (in) :: idiagg, nocc, nvir, fmo_dim
     integer, intent (inout) :: nij
@@ -62,6 +63,19 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     double precision, save :: fref, oldlim, safety
     double precision :: cutoff, sum, sum1
     integer, external :: ijbo
+    ! OpenMP work arrays
+    integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar
+    integer, allocatable :: off(:), nfi(:), myi(:), mys(:), tj(:)
+    double precision, allocatable :: tinyi(:), sumti(:), &
+      tv(:), tt(:), ts(:)
+    double precision, allocatable :: ws_t(:), aov_t(:), avir_t(:)
+    logical, allocatable :: latoms_t(:)
+    !  Output buffers of each thread: kept from call to call (they only grow),
+    !  so that they are not allocated and first touched again on every call.
+    integer, allocatable, save :: bj(:)
+    double precision, allocatable, save :: bv(:), btiny(:), bsumt(:)
+!$omp threadprivate (bj, bv, btiny, bsumt)
+    logical :: modef, over
     if (numcal /= icalcn) then
       icalcn = numcal
       fref = 10.0d0
@@ -76,6 +90,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     !
     !
     aocc(:) = 0.d0
+!$omp parallel do schedule(dynamic, 64) private(j, loopj, kl, kk, k1, sum, k)
     !
     !   IF THE CONTRIBUTION OF AN ATOM IN AN OCCUPIED LMO IS VERY SMALL
     !   THEN DO NOT USE THAT ATOM IN CALCULATING THE OCCUPIED-VIRTUAL
@@ -100,6 +115,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
         end do
       !
     end do
+!$omp end parallel do
     !
     !
     !    CUTLIM    PRECISION OF PL
@@ -119,341 +135,116 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     tiny = 0.d0
     !
     !
+    !
+    !  OpenMP: each virtual LMO i is processed independently with
+    !  thread-private work arrays (vir_row).  In the "full" mode the new
+    !  (i, j) elements go into thread buffers and are then copied to
+    !  ifmo/fmo in serial (i) order; if the list would overflow fmo_dim the
+    !  serial truncation rules are reproduced exactly (tiny and sumt up to the
+    !  last stored element).  In the "reuse" mode element positions are fixed
+    !  by the prefix sum of nfmo.
+    !
+    modef = (idiagg <= 5 .or. Mod (idiagg, 2) == 0)
+    allocate (nfi(nvir), tinyi(nvir), sumti(nvir), off(nvir+1))
+    nfi = 0
+    off(1) = 0
+    if (.not. modef) then
+      do i = 1, nvir
+        off(i+1) = off(i) + nfmo(i)
+      end do
+    end if
+    over = .false.
+    kcap = nij
+!$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, latoms_t, nmy, nb, myi, mys, &
+!$omp   m, n_i, s_i)
+    allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), latoms_t(numat), myi(nvir), mys(nvir))
+    if (.not. allocated(bj)) allocate (bj(4096), bv(4096), btiny(4096), bsumt(4096))
+    nmy = 0
+    nb = 0
+!$omp do schedule(dynamic, 4)
     do i = 1, nvir
-      !
-      loopi = ncvir(i)
-      latoms(:) = .false.
-      l = 0
-      do j = nnce(i) + 1, nnce(i) + nce(i)
-        j1 = icvir(j)
-        sum = 0.d0
-        do k = l + 1, l + iorbs(j1)
-          sum = sum + cvir(k+loopi) ** 2
-        end do
-        l = l + iorbs(j1)
-        !
-        !   AVIR(J1) HOLDS THE SQUARE OF THE CONTRIBUTION OF THE ATOM J1
-        !   IN THE VIRTUAL LMO 'I'.
-        !
-        avir(j1) = sum
-        latoms(icvir(j)) = .true.
-      end do
-      !
-      if (lijbo) then
-        do jj = nnce(i) + 1, nnce(i) + nce(i)
-          j1 = icvir(jj)
-          do jx = 1, iorbs(j1)
-            ws(nfirst(j1)+jx-1) = 0.0d00
-          end do
-          !
-          kl = loopi
-          do kk = nnce(i) + 1, nnce(i) + nce(i)
-            k1 = icvir(kk)
-            kj = nijbo(k1, j1)
-            if (kj >= 0) then
-              if (avir(k1)*p(kj+1) > cutoff) then
-                !
-                !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
-                !
-                if (iorbs(k1) .eq. 1 .and. iorbs(j1) .eq. 1) then
-                  ws(nfirst(j1)) = ws(nfirst(j1)) + fao(kj+1) * cvir(kl+1)
-                else
-                  if (k1 > j1) then
-                    ii = kj
-                    do i4 = 1, iorbs(k1)
-                      do jx = 1, iorbs(j1)
-                        ii = ii + 1
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else if (k1 < j1) then
-                    ii = kj
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(k1)
-                        ii = ii + 1
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(j1)
-                        if (i4 > jx) then
-                          ii = kj + (i4*(i4-1)) / 2 + jx
-                        else
-                          ii = kj + (jx*(jx-1)) / 2 + i4
-                        end if
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  end if
-                end if
-              end if
-            end if
-            kl = kl + iorbs(k1)
-          end do
-        end do
-      else
-        do jj = nnce(i) + 1, nnce(i) + nce(i)
-          j1 = icvir(jj)
-          do jx = 1, iorbs(j1)
-            ws(nfirst(j1)+jx-1) = 0.0d00
-          end do
-          !
-          kl = loopi
-          do kk = nnce(i) + 1, nnce(i) + nce(i)
-            k1 = icvir(kk)
-            kj = ijbo (k1, j1)
-            if (kj >= 0) then
-              if (avir(k1)*p(kj+1) > cutoff) then
-                !
-                !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
-                !
-                if (iorbs(k1) == 1 .and. iorbs(j1) == 1) then
-                  ws(nfirst(j1)) = ws(nfirst(j1)) + fao(kj+1) * cvir(kl+1)
-                else
-                  if (k1 > j1) then
-                    ii = kj
-                    do i4 = 1, iorbs(k1)
-                      do jx = 1, iorbs(j1)
-                        ii = ii + 1
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else if (k1 < j1) then
-                    ii = kj
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(k1)
-                        ii = ii + 1
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(j1)
-                        if (i4 > jx) then
-                          ii = kj + (i4*(i4-1)) / 2 + jx
-                        else
-                          ii = kj + (jx*(jx-1)) / 2 + i4
-                        end if
-                        ws(nfirst(j1)+jx-1) = ws(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  end if
-                end if
-              end if
-            end if
-            kl = kl + iorbs(k1)
-          end do
-        end do
-      end if
-      !
-      do j = 1, numat
-        if (latoms(j)) then
-          sum = 0.d0
-          do k = nfirst(j), nlast(j)
-            sum = sum + ws(k) ** 2
-          end do
-          !
-          !   AOV(J) HOLDS THE SQUARE OF THE ENERGY CONTRIBUTION OF THE
-          !   ATOM J IN THE VIRTUAL LMO 'I'.
-          !
-          aov(j) = sum
-        else
-          aov(j) = 0.d0
-        end if
-      end do
-      !
-      !   EVALUATE THE VIRTUAL ENERGY LEVELS
-      !
-      sum = 0.d0
-      kl = loopi
-      do kk = nnce(i) + 1, nnce(i) + nce(i)
-        k1 = icvir(kk)
-        if (aov(k1)*avir(k1) > cutoff) then
-          do k = nfirst(k1), nlast(k1)
-            kl = kl + 1
-            sum = sum + ws(k) * cvir(kl)
-          end do
-        else
-          kl = kl + iorbs(k1)
-        end if
-      end do
-      !
-      eigv(i) = sum
-      !
-      !  EVALUATE THE OCCUPIED-VIRTUAL LMO INTERACTION ENERGIES
-      !
-      if (idiagg <= 5 .or. Mod (idiagg, 2) == 0) then
-        nf = 0
-        i1 = icvir(nnce(i)+1)
-        if (nce(i) > 1) then
-          i2 = icvir(nnce(i)+2)
-        else
-          i2 = i1
-        end if
-        if (lijbo) then
-          do j = 1, nocc
-            if (ijc /= nij) then
-              !
-              !  FAST TEST TO SEE IF THE INTEGRAL IS WORTH EVALUATING
-              !
-              j1 = icocc(nncf(j)+1)
-              if (ncf(j) > 1) then
-                j2 = icocc(nncf(j)+2)
-              else
-                j2 = j1
-              end if
-              !
-              i1j1 = nijbo(i1, j1)
-              i1j2 = nijbo(i1, j2)
-              i2j1 = nijbo(i2, j1)
-              i2j2 = nijbo(i2, j2)
-              !
-              if (i1j1 >= 0 .or. i1j2 >= 0 .or. i2j1 >= 0 .or. i2j2 >= 0) then
-                sum = 0.d0
-                if (i1j1 >= 0) then
-                  sum = Abs (fao(i1j1+1))
-                end if
-                if (i1j2 >= 0) then
-                  sum = sum + Abs (fao(i1j2+1))
-                end if
-                if (i2j1 >= 0) then
-                  sum = sum + Abs (fao(i2j1+1))
-                end if
-                if (i2j2 >= 0) then
-                  sum = sum + Abs (fao(i2j2+1))
-                end if
-                if (sum >= flim) then
-                  loopj = ncocc(j)
-                  lij = .false.
-                  sum = 0.d0
-                  kl = 0
-                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
-                    k1 = icocc(kk)
-                    if (aocc(kk)*aov(k1) < cutoff .or. .not. latoms(k1)) then
-                      kl = kl + iorbs(k1)
-                    else
-                      lij = .true.
-                      do k = nfirst(k1), nlast(k1)
-                        kl = kl + 1
-                        sum = sum + ws(k) * cocc(kl+loopj)
-                      end do
-                    end if
-                  end do
-                  sumt = sumt + Abs (sum)
-                  tiny = Max (tiny, Abs (sum))
-                  if (lij) then
-                    if (Abs (sum) > oldlim) then
-                      nf = nf + 1
-                      ijc = ijc + 1
-                      ifmo(1, ijc) = i
-                      ifmo(2, ijc) = j
-                      fmo(ijc) = sum
-                    end if
-                  end if
-                end if
-              end if
-            end if
-          end do
-        else
-          do j = 1, nocc
-            if (ijc /= nij) then
-              !
-              !  FAST TEST TO SEE IF THE INTEGRAL IS WORTH EVALUATING
-              !
-              j1 = icocc(nncf(j)+1)
-              if (ncf(j) > 1) then
-                j2 = icocc(nncf(j)+2)
-              else
-                j2 = j1
-              end if
-              !
-              i1j1 = ijbo (i1, j1)
-              i1j2 = ijbo (i1, j2)
-              i2j1 = ijbo (i2, j1)
-              i2j2 = ijbo (i2, j2)
-              !
-              if (i1j1 >= 0 .or. i1j2 >= 0 .or. i2j1 >= 0 .or. i2j2 >= 0) &
-                   & then
-                sum = 0.d0
-                if (i1j1 >= 0) then
-                  sum = Abs (fao(i1j1+1))
-                end if
-                if (i1j2 >= 0) then
-                  sum = sum + Abs (fao(i1j2+1))
-                end if
-                if (i2j1 >= 0) then
-                  sum = sum + Abs (fao(i2j1+1))
-                end if
-                if (i2j2 >= 0) then
-                  sum = sum + Abs (fao(i2j2+1))
-                end if
-                if (sum >= flim) then
-                  loopj = ncocc(j)
-                  lij = .false.
-                  sum = 0.d0
-                  kl = 0
-                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
-                    k1 = icocc(kk)
-                    if (aocc(kk)*aov(k1) < cutoff .or. .not. latoms(k1)) then
-                      kl = kl + iorbs(k1)
-                    else
-                      lij = .true.
-                      do k = nfirst(k1), nlast(k1)
-                        kl = kl + 1
-                        sum = sum + ws(k) * cocc(kl+loopj)
-                      end do
-                    end if
-                  end do
-                  sumt = sumt + Abs (sum)
-                  tiny = Max (tiny, Abs (sum))
-                  if (lij) then
-                    if (Abs (sum) > oldlim) then
-                      nf = nf + 1
-                      ijc = ijc + 1
-                      ifmo(1, ijc) = i
-                      ifmo(2, ijc) = j
-                      fmo(ijc) = sum
-                    end if
-                  end if
-                end if
-              end if
-            end if
-          end do
-        end if
-        nfmo(i) = nf
-      else
-        ij0 = ijc + mydisp
-        do jj = 1, nfmo(i)
-          if (ijc+mydisp == nij) exit
-          j = ifmo(2, ij0+jj)
-          loopj = ncocc(j)
-          sum = 0.d0
-          kl = 0
-          do kk = nncf(j) + 1, nncf(j) + ncf(j)
-            k1 = icocc(kk)
-            if (aov(k1)*aocc(kk) < cutoff .or. .not. latoms(k1)) then
-              kl = kl + iorbs(k1)
-            else
-              do k = nfirst(k1), nlast(k1)
-                kl = kl + 1
-                sum = sum + ws(k) * cocc(kl+loopj)
-              end do
-            end if
-          end do
-          sumt = sumt + Abs (sum)
-          tiny = Max (tiny, Abs (sum))
-          ijc = ijc + 1
-          fmo(ijc) = sum
-        end do
-      end if
+      nmy = nmy + 1
+      myi(nmy) = i
+      mys(nmy) = nb
+      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt)
     end do
+!$omp end do
+!$omp single
+    if (modef) then
+      do i = 1, nvir
+        off(i+1) = off(i) + nfi(i)
+      end do
+      over = (off(nvir+1) > kcap)
+      if (over) then
+        allocate (tj(off(nvir+1)), tv(off(nvir+1)), tt(off(nvir+1)), ts(off(nvir+1)))
+      end if
+    end if
+!$omp end single
+    if (modef) then
+      do m = 1, nmy
+        i = myi(m)
+        s_i = mys(m)
+        n_i = nfi(i)
+        if (over) then
+          tj(off(i)+1:off(i)+n_i) = bj(s_i+1:s_i+n_i)
+          tv(off(i)+1:off(i)+n_i) = bv(s_i+1:s_i+n_i)
+          tt(off(i)+1:off(i)+n_i) = btiny(s_i+1:s_i+n_i)
+          ts(off(i)+1:off(i)+n_i) = bsumt(s_i+1:s_i+n_i)
+        else
+          ifmo(1, off(i)+1:off(i)+n_i) = i
+          ifmo(2, off(i)+1:off(i)+n_i) = bj(s_i+1:s_i+n_i)
+          fmo(off(i)+1:off(i)+n_i) = bv(s_i+1:s_i+n_i)
+        end if
+      end do
+    end if
+    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys)
+!$omp end parallel
+    !
+    !  Combine tiny, sumt and ijc in serial (i) order
+    !
+    if (.not. over) then
+      do i = 1, nvir
+        tiny = Max (tiny, tinyi(i))
+        sumt = sumt + sumti(i)
+      end do
+      if (modef) then
+        ijc = off(nvir+1)
+        nfmo(1:nvir) = nfi(1:nvir)
+      else
+        ijc = Min (off(nvir+1), kcap)
+      end if
+    else
+      !
+      !  The list overflowed: keep the first kcap elements, as the serial code.
+      !  Find the virtual LMO istar in which element kcap falls.
+      !
+      istar = nvir
+      do i = 1, nvir
+        if (off(i+1) >= kcap) then
+          istar = i
+          exit
+        end if
+      end do
+      do i = 1, istar - 1
+        tiny = Max (tiny, tinyi(i))
+        sumt = sumt + sumti(i)
+        nfmo(i) = nfi(i)
+      end do
+      tiny = Max (tiny, tt(kcap))
+      sumt = sumt + ts(kcap)
+      nfmo(istar) = kcap - off(istar)
+      nfmo(istar+1:nvir) = 0
+      do m = 1, kcap
+        ifmo(2, m) = tj(m)
+        fmo(m) = tv(m)
+      end do
+      do i = 1, istar
+        ifmo(1, off(i)+1:Min(off(i+1), kcap)) = i
+      end do
+      ijc = kcap
+      deallocate (tj, tv, tt, ts)
+    end if
+    deallocate (nfi, tinyi, sumti, off)
     !
     if (ijc == nij) then
       !
@@ -481,6 +272,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       !  EVALUATE THE OCCUPIED ENERGY LEVELS
       !
         !
+!$omp parallel default(shared) private(i, loopi, l, j, j1, sum, k, jl, kl, k1, k1j1, jx, sum1, i4, ii, j4, avir_t)
+      allocate (avir_t(numat))
+!$omp do schedule(dynamic, 16)
       do i = 1, nocc
         !
           loopi = ncocc(i)
@@ -499,7 +293,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
             !   AVIR(J1) HOLDS THE SQUARE OF THE CONTRIBUTION OF ATOM J1
             !   IN THE OCCUPIED SET.  NOTE:  THIS IS NOT THE J1'th ATOM.
             !
-            avir(j1) = sum
+            avir_t(j1) = sum
             !
             !   AOCC(KK) HOLDS THE SQUARE OF THE CONTRIBUTION OF THE KK'TH ATOM
             !   IN THE OCCUPIED SET.  NOTE:  THIS IS NOT ATOM KK.
@@ -519,7 +313,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
                 k1 = icocc(k)
                 k1j1 = nijbo(k1, j1)
                 if (k1j1 >= 0) then
-                  if (avir(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
+                  if (avir_t(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
                     !
                     !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
                     !
@@ -580,7 +374,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
                 k1 = icocc(k)
                 k1j1 = ijbo (k1, j1)
                 if (k1j1 >= 0) then
-                  if (avir(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
+                  if (avir_t(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
                     !
                     !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
                     !
@@ -638,6 +432,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
           eigs(i) = sum
           !
       end do
+!$omp end do
+      deallocate (avir_t)
+!$omp end parallel
             oldlim = tiny * safety * 1.d-3
       fref = tiny ** 4
       if (times) then
@@ -646,4 +443,376 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     end if
 
     ovmax = tiny
+
+contains
+
+  subroutine grow_buf (bj, bv, btiny, bsumt)
+    integer, allocatable, intent (inout) :: bj(:)
+    double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
+    integer, allocatable :: ti(:)
+    double precision, allocatable :: td(:)
+    integer :: n
+    n = size(bj)
+    allocate (ti(2*n)); ti(1:n) = bj; call move_alloc (ti, bj)
+    allocate (td(2*n)); td(1:n) = bv; call move_alloc (td, bv)
+    allocate (td(2*n)); td(1:n) = btiny; call move_alloc (td, btiny)
+    allocate (td(2*n)); td(1:n) = bsumt; call move_alloc (td, bsumt)
+  end subroutine grow_buf
+
+  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt)
+    !
+    !  The work of the serial loop for one virtual LMO i (unchanged
+    !  arithmetic), with thread-private work arrays and output buffers.
+    !
+    integer, intent (in) :: i
+    double precision, intent (inout) :: ws_t(norbs), aov_t(numat), avir_t(norbs)
+    logical, intent (inout) :: latoms_t(numat)
+    integer, intent (inout) :: nb
+    integer, allocatable, intent (inout) :: bj(:)
+    double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
+    integer :: i1, i2, i4, ii, j, j1, j2, jj, jx, k, k1, kk, kl, l, loopi, loopj, kj, &
+      i1j1, i1j2, i2j1, i2j2, nfl, ij0
+    logical :: lij
+    double precision :: sum, tiny_l, sumt_l
+      tiny_l = 0.d0
+      sumt_l = 0.d0
+      !
+      loopi = ncvir(i)
+      latoms_t(:) = .false.
+      l = 0
+      do j = nnce(i) + 1, nnce(i) + nce(i)
+        j1 = icvir(j)
+        sum = 0.d0
+        do k = l + 1, l + iorbs(j1)
+          sum = sum + cvir(k+loopi) ** 2
+        end do
+        l = l + iorbs(j1)
+        !
+        !   AVIR(J1) HOLDS THE SQUARE OF THE CONTRIBUTION OF THE ATOM J1
+        !   IN THE VIRTUAL LMO 'I'.
+        !
+        avir_t(j1) = sum
+        latoms_t(icvir(j)) = .true.
+      end do
+      !
+      if (lijbo) then
+        do jj = nnce(i) + 1, nnce(i) + nce(i)
+          j1 = icvir(jj)
+          do jx = 1, iorbs(j1)
+            ws_t(nfirst(j1)+jx-1) = 0.0d00
+          end do
+          !
+          kl = loopi
+          do kk = nnce(i) + 1, nnce(i) + nce(i)
+            k1 = icvir(kk)
+            kj = nijbo(k1, j1)
+            if (kj >= 0) then
+              if (avir_t(k1)*p(kj+1) > cutoff) then
+                !
+                !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
+                !
+                if (iorbs(k1) .eq. 1 .and. iorbs(j1) .eq. 1) then
+                  ws_t(nfirst(j1)) = ws_t(nfirst(j1)) + fao(kj+1) * cvir(kl+1)
+                else
+                  if (k1 > j1) then
+                    ii = kj
+                    do i4 = 1, iorbs(k1)
+                      do jx = 1, iorbs(j1)
+                        ii = ii + 1
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  else if (k1 < j1) then
+                    ii = kj
+                    do jx = 1, iorbs(j1)
+                      do i4 = 1, iorbs(k1)
+                        ii = ii + 1
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  else
+                    do jx = 1, iorbs(j1)
+                      do i4 = 1, iorbs(j1)
+                        if (i4 > jx) then
+                          ii = kj + (i4*(i4-1)) / 2 + jx
+                        else
+                          ii = kj + (jx*(jx-1)) / 2 + i4
+                        end if
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  end if
+                end if
+              end if
+            end if
+            kl = kl + iorbs(k1)
+          end do
+        end do
+      else
+        do jj = nnce(i) + 1, nnce(i) + nce(i)
+          j1 = icvir(jj)
+          do jx = 1, iorbs(j1)
+            ws_t(nfirst(j1)+jx-1) = 0.0d00
+          end do
+          !
+          kl = loopi
+          do kk = nnce(i) + 1, nnce(i) + nce(i)
+            k1 = icvir(kk)
+            kj = ijbo (k1, j1)
+            if (kj >= 0) then
+              if (avir_t(k1)*p(kj+1) > cutoff) then
+                !
+                !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
+                !
+                if (iorbs(k1) == 1 .and. iorbs(j1) == 1) then
+                  ws_t(nfirst(j1)) = ws_t(nfirst(j1)) + fao(kj+1) * cvir(kl+1)
+                else
+                  if (k1 > j1) then
+                    ii = kj
+                    do i4 = 1, iorbs(k1)
+                      do jx = 1, iorbs(j1)
+                        ii = ii + 1
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  else if (k1 < j1) then
+                    ii = kj
+                    do jx = 1, iorbs(j1)
+                      do i4 = 1, iorbs(k1)
+                        ii = ii + 1
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  else
+                    do jx = 1, iorbs(j1)
+                      do i4 = 1, iorbs(j1)
+                        if (i4 > jx) then
+                          ii = kj + (i4*(i4-1)) / 2 + jx
+                        else
+                          ii = kj + (jx*(jx-1)) / 2 + i4
+                        end if
+                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
+                             & * cvir(kl+i4)
+                      end do
+                    end do
+                  end if
+                end if
+              end if
+            end if
+            kl = kl + iorbs(k1)
+          end do
+        end do
+      end if
+      !
+      do j = 1, numat
+        if (latoms_t(j)) then
+          sum = 0.d0
+          do k = nfirst(j), nlast(j)
+            sum = sum + ws_t(k) ** 2
+          end do
+          !
+          !   AOV(J) HOLDS THE SQUARE OF THE ENERGY CONTRIBUTION OF THE
+          !   ATOM J IN THE VIRTUAL LMO 'I'.
+          !
+          aov_t(j) = sum
+        else
+          aov_t(j) = 0.d0
+        end if
+      end do
+      !
+      !   EVALUATE THE VIRTUAL ENERGY LEVELS
+      !
+      sum = 0.d0
+      kl = loopi
+      do kk = nnce(i) + 1, nnce(i) + nce(i)
+        k1 = icvir(kk)
+        if (aov_t(k1)*avir_t(k1) > cutoff) then
+          do k = nfirst(k1), nlast(k1)
+            kl = kl + 1
+            sum = sum + ws_t(k) * cvir(kl)
+          end do
+        else
+          kl = kl + iorbs(k1)
+        end if
+      end do
+      !
+      eigv(i) = sum
+      !
+      !  EVALUATE THE OCCUPIED-VIRTUAL LMO INTERACTION ENERGIES
+      !
+      if (idiagg <= 5 .or. Mod (idiagg, 2) == 0) then
+        nfl = 0
+        i1 = icvir(nnce(i)+1)
+        if (nce(i) > 1) then
+          i2 = icvir(nnce(i)+2)
+        else
+          i2 = i1
+        end if
+        if (lijbo) then
+          do j = 1, nocc
+            if (.true.) then
+              !
+              !  FAST TEST TO SEE IF THE INTEGRAL IS WORTH EVALUATING
+              !
+              j1 = icocc(nncf(j)+1)
+              if (ncf(j) > 1) then
+                j2 = icocc(nncf(j)+2)
+              else
+                j2 = j1
+              end if
+              !
+              i1j1 = nijbo(i1, j1)
+              i1j2 = nijbo(i1, j2)
+              i2j1 = nijbo(i2, j1)
+              i2j2 = nijbo(i2, j2)
+              !
+              if (i1j1 >= 0 .or. i1j2 >= 0 .or. i2j1 >= 0 .or. i2j2 >= 0) then
+                sum = 0.d0
+                if (i1j1 >= 0) then
+                  sum = Abs (fao(i1j1+1))
+                end if
+                if (i1j2 >= 0) then
+                  sum = sum + Abs (fao(i1j2+1))
+                end if
+                if (i2j1 >= 0) then
+                  sum = sum + Abs (fao(i2j1+1))
+                end if
+                if (i2j2 >= 0) then
+                  sum = sum + Abs (fao(i2j2+1))
+                end if
+                if (sum >= flim) then
+                  loopj = ncocc(j)
+                  lij = .false.
+                  sum = 0.d0
+                  kl = 0
+                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
+                    k1 = icocc(kk)
+                    if (aocc(kk)*aov_t(k1) < cutoff .or. .not. latoms_t(k1)) then
+                      kl = kl + iorbs(k1)
+                    else
+                      lij = .true.
+                      do k = nfirst(k1), nlast(k1)
+                        kl = kl + 1
+                        sum = sum + ws_t(k) * cocc(kl+loopj)
+                      end do
+                    end if
+                  end do
+                  sumt_l = sumt_l + Abs (sum)
+                  tiny_l = Max (tiny_l, Abs (sum))
+                  if (lij) then
+                    if (Abs (sum) > oldlim) then
+                      nfl = nfl + 1
+                      nb = nb + 1
+                      if (nb > size(bj)) call grow_buf (bj, bv, btiny, bsumt)
+                      bj(nb) = j
+                      bv(nb) = sum
+                      btiny(nb) = tiny_l
+                      bsumt(nb) = sumt_l
+                    end if
+                  end if
+                end if
+              end if
+            end if
+          end do
+        else
+          do j = 1, nocc
+            if (.true.) then
+              !
+              !  FAST TEST TO SEE IF THE INTEGRAL IS WORTH EVALUATING
+              !
+              j1 = icocc(nncf(j)+1)
+              if (ncf(j) > 1) then
+                j2 = icocc(nncf(j)+2)
+              else
+                j2 = j1
+              end if
+              !
+              i1j1 = ijbo (i1, j1)
+              i1j2 = ijbo (i1, j2)
+              i2j1 = ijbo (i2, j1)
+              i2j2 = ijbo (i2, j2)
+              !
+              if (i1j1 >= 0 .or. i1j2 >= 0 .or. i2j1 >= 0 .or. i2j2 >= 0) &
+                   & then
+                sum = 0.d0
+                if (i1j1 >= 0) then
+                  sum = Abs (fao(i1j1+1))
+                end if
+                if (i1j2 >= 0) then
+                  sum = sum + Abs (fao(i1j2+1))
+                end if
+                if (i2j1 >= 0) then
+                  sum = sum + Abs (fao(i2j1+1))
+                end if
+                if (i2j2 >= 0) then
+                  sum = sum + Abs (fao(i2j2+1))
+                end if
+                if (sum >= flim) then
+                  loopj = ncocc(j)
+                  lij = .false.
+                  sum = 0.d0
+                  kl = 0
+                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
+                    k1 = icocc(kk)
+                    if (aocc(kk)*aov_t(k1) < cutoff .or. .not. latoms_t(k1)) then
+                      kl = kl + iorbs(k1)
+                    else
+                      lij = .true.
+                      do k = nfirst(k1), nlast(k1)
+                        kl = kl + 1
+                        sum = sum + ws_t(k) * cocc(kl+loopj)
+                      end do
+                    end if
+                  end do
+                  sumt_l = sumt_l + Abs (sum)
+                  tiny_l = Max (tiny_l, Abs (sum))
+                  if (lij) then
+                    if (Abs (sum) > oldlim) then
+                      nfl = nfl + 1
+                      nb = nb + 1
+                      if (nb > size(bj)) call grow_buf (bj, bv, btiny, bsumt)
+                      bj(nb) = j
+                      bv(nb) = sum
+                      btiny(nb) = tiny_l
+                      bsumt(nb) = sumt_l
+                    end if
+                  end if
+                end if
+              end if
+            end if
+          end do
+        end if
+        nfi(i) = nfl
+      else
+        ij0 = off(i)
+        do jj = 1, nfmo(i)
+          if (ij0+jj > nij) exit
+          j = ifmo(2, ij0+jj)
+          loopj = ncocc(j)
+          sum = 0.d0
+          kl = 0
+          do kk = nncf(j) + 1, nncf(j) + ncf(j)
+            k1 = icocc(kk)
+            if (aov_t(k1)*aocc(kk) < cutoff .or. .not. latoms_t(k1)) then
+              kl = kl + iorbs(k1)
+            else
+              do k = nfirst(k1), nlast(k1)
+                kl = kl + 1
+                sum = sum + ws_t(k) * cocc(kl+loopj)
+              end do
+            end if
+          end do
+          sumt_l = sumt_l + Abs (sum)
+          tiny_l = Max (tiny_l, Abs (sum))
+          fmo(ij0+jj) = sum
+        end do
+      end if
+      tinyi(i) = tiny_l
+      sumti(i) = sumt_l
+  end subroutine vir_row
 end subroutine diagg1

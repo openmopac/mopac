@@ -37,6 +37,7 @@ subroutine outer2 (ni, nj, xi, xj, w, kr, e1b, e2a, enuc, mode, direct)
     double precision, dimension(2025) :: wpt
     integer :: kpt
     save icalcn, cutof2
+!$omp threadprivate (gab, icalcn, cutof2)   ! one copy per OpenMP thread
     if (mode == 0) then
 !
 !   Simple di-atomic

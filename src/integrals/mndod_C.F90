@@ -34,6 +34,8 @@
       double precision, dimension(6,3,3) :: pp
       double precision, dimension(15,5,3) :: dp
       double precision, dimension(15,5,5) :: d_d
+!     scratch written by rotmat/spcore for every atom pair: one copy per OpenMP thread
+!$omp threadprivate (cored, sp, sd, pp, dp, d_d)
       double precision, dimension(30) :: fx   !   Factorials:  fx(i) = i!
       double precision, dimension(30,30) :: b  !   Binomial expansion (Pascal's triangle): b(1,1) = 1
 

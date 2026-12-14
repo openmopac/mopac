@@ -14,19 +14,81 @@
 ! limitations under the License.
 
 double precision function PM6_DH_Dispersion(l_grad)
-  use molkst_C, only : numat, E_disp, l123
+!$ use omp_lib
+  use molkst_C, only : numat, E_disp, method_PM7, l123
   use common_arrays_C, only: coord, dxyz
   implicit none
   logical, intent (in) :: l_grad
-  double precision, external :: PM6_DH_Disp
+  interface
+    double precision function PM6_DH_Disp(set_a, nsa, xk, cp)
+      integer :: set_a, nsa
+      double precision, optional, intent (in) :: xk(3), cp(:,:)
+    end function PM6_DH_Disp
+  end interface
+  double precision, allocatable :: cpert(:,:), erow(:)
+  double precision :: xk(3)
+  integer :: nt
 !
 !  Local
 !
   double precision :: sum, sum1, sum2, delta = 1.d-5
   integer :: i, k
-  E_disp = PM6_DH_Disp(0, numat)
+  nt = 1
+!$ nt = omp_get_max_threads()
+  if (nt > 1 .and. method_PM7) then
+!
+!  OpenMP: row ii holds the pairs (ii, j > ii); rows are added in atom order, so
+!  the result does not depend on the number of threads.  (PM7 only: there the
+!  missing-parameter warnings, which need the serial call, never apply.)
+!
+    allocate (erow(numat))
+!$omp parallel do schedule(dynamic, 16) private(k)
+    do k = 1, numat
+      erow(k) = PM6_DH_Disp(k, -1, coord(:,k), coord)
+    end do
+!$omp end parallel do
+    E_disp = 0.d0
+    do k = 1, numat
+      E_disp = E_disp + erow(k)
+    end do
+    deallocate (erow)
+  else
+    E_disp = PM6_DH_Disp(0, numat)
+  end if
   PM6_DH_Dispersion = E_disp
-  if (l_grad) then
+  if (l_grad .and. nt > 1) then
+!
+!  OpenMP version of the loop below.  The serial loop moves coord(i,k) by +delta
+!  and back by -delta; because (x + delta) - delta need not equal x, every atom
+!  is left moved by up to one rounding step, and the sums for atom k see atoms
+!  1..k-1 already moved.  cpert holds those moved coordinates, so each thread
+!  can do atom k on its own, with the same numbers as the serial loop.
+!
+    allocate (cpert(3, numat))
+    do k = 1, numat
+      do i = 1, 3
+        cpert(i,k) = coord(i,k) + delta
+        cpert(i,k) = cpert(i,k) - delta
+      end do
+    end do
+!$omp parallel do schedule(dynamic, 16) private(k, i, xk, sum, sum1, sum2)
+    do k = 1, numat
+      xk = coord(:,k)
+      sum2 = PM6_DH_Disp(k, 1, xk, cpert)
+      do i = 1, 3
+        xk(i) = xk(i) + delta
+        sum = PM6_DH_Disp(k, 1, xk, cpert)
+        sum1 = (sum2 - sum)/delta
+        if (Abs(sum1) < 50.d0) then
+          dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) = dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) - sum1
+        end if
+        xk(i) = xk(i) - delta
+      end do
+    end do
+!$omp end parallel do
+    coord(:, :numat) = cpert
+    deallocate (cpert)
+  else if (l_grad) then
 !
 !   Dispersion contribution is small, so only calculate the CUC.
 !
@@ -46,7 +108,7 @@ double precision function PM6_DH_Dispersion(l_grad)
   return
 end function PM6_DH_Dispersion
 
-double precision function PM6_DH_Disp(set_a, nsa)
+double precision function PM6_DH_Disp(set_a, nsa, xk, cp)
 !
 !  Based on materials provided by Jan Rezak, as described in:
 !
@@ -56,14 +118,25 @@ double precision function PM6_DH_Disp(set_a, nsa)
 !  J Chem Theory and Computation 6:344-352 (2010)
 !
   use common_arrays_C, only: nat, nbonds, tvec, coord
-  use molkst_C, only : Rij => Rab, method_PM7, numcal, line, id, l11, l21, l31, numat
+  use molkst_C, only : Rij => Rab, method_PM7, numcal, line, id, l11, l21, l31, numat, l1u, l2u, l3u
   use chanel_C, only : iw
   use elemts_C, only : atom_names
   implicit none
   integer :: nsa
   integer :: set_a
+!
+!  xk, cp (OpenMP only): atom set_a is at xk; atoms j < set_a are at cp(:,j),
+!  the others at coord(:,j).  With nsa = 1 this is one atom's sum for the
+!  finite-difference gradient; with nsa = -1 it is the row of pairs (set_a, j > set_a)
+!  of the energy.  In this mode nothing outside the function is changed (no Rab,
+!  no saved flags).
+!
+  double precision, optional, intent (in) :: xk(3), cp(:,:)
+  logical :: lpar, lconn
+  double precision :: xi(3), xj(3), rl, coord1(3), dmin, dsum
+  integer :: ik, jk, kl, nloop
   logical :: first_1 = .true., l_eles(110), first_2 = .true.
-  double precision :: alpha = 20.d0, s = 1.04d0, cscale = 0.89d0, C6i, C6j, V_ab(3)
+  double precision :: alpha, s, cscale, C6i, C6j, V_ab(3)   ! set on every call (no initial values, so not SAVEd)
   integer :: ii, i, j, ni, nj, j_start, icalcn = 0, i1, j1, k1
   double precision :: C(86),R(86),N(86)
   double precision :: C6, R0, E_disp_tmp, damp, disp_limit = 6.5d0, sum, E_disp
@@ -114,6 +187,7 @@ double precision function PM6_DH_Disp(set_a, nsa)
 !
 ! dispersion energy
 !
+  lpar = present(xk)
   E_disp = 0.d0
   if (method_PM7) then
     alpha  = 15.450118D0
@@ -125,7 +199,9 @@ double precision function PM6_DH_Disp(set_a, nsa)
     cscale = 0.89d0
   end if
   l_eles = .true.
-  do ii = 1, nsa
+  nloop = nsa
+  if (nsa == -1) nloop = 1
+  do ii = 1, nloop
     if (nsa == numat) then
       i = ii
     else
@@ -149,11 +225,13 @@ double precision function PM6_DH_Disp(set_a, nsa)
                                             "          *********************************************"
         if (first_2) write(iw,'(10x,a)') "Dispersion parameters missing for "//trim(line)
       end if
-      first_1 = .false.
+      if (.not. lpar) first_1 = .false.
       cycle
     end if
     if (nsa == numat) then
       j_start = ii + 1
+    else if (nsa == -1) then
+      j_start = set_a + 1
     else
       j_start = 1
     end if
@@ -183,6 +261,60 @@ double precision function PM6_DH_Disp(set_a, nsa)
       C6 = 2.d0*(C6i**2*C6j**2*N(ni)*N(nj))**(1.d0/3.d0)/((C6i*N(nj)**2)**(1.d0/3.d0) + &
         (C6j*N(ni)**2)**(1.d0/3.d0))
       R0 = (R(ni)**3+R(nj)**3)/(R(ni)**2+R(nj)**2) /1000.d0*2.d0    ! pm to nm
+      if (lpar) then
+        xi = xk
+        if (j < set_a) then
+          xj = cp(:,j)
+        else
+          xj = coord(:,j)
+        end if
+        !  same arithmetic as connected(i, j, 100.d0**2) and distance(i, j)
+        if (id == 0) then
+          V_ab = xi - xj
+          rl = V_ab(1)**2 + V_ab(2)**2 + V_ab(3)**2
+        else
+          dmin = 1.d6
+          do ik = -l1u, l1u
+            do jk = -l2u, l2u
+              do kl = -l3u, l3u
+                coord1(:) = xi + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+                dsum =  (coord1(1)-xj(1))**2 &
+                     + (coord1(2)-xj(2))**2 &
+                     + (coord1(3)-xj(3))**2
+                if (dsum < dmin) dmin = dsum
+              end do
+            end do
+          end do
+          rl = sqrt(dmin)**2
+        end if
+        lconn = (rl < 100.d0**2)
+        if (lconn) rl = sqrt(rl)
+        if (lconn) then
+          if (id == 0) then
+            rl = rl*0.1d0
+            damp = 1.d0 / (1.d0 + exp(-alpha * (rl/(s*R0) - 1.d0)))
+            E_disp_tmp = C6/rl**6*damp/(1000.d0*4.184d0)
+            E_disp = E_disp - E_disp_tmp
+          else
+            sum = 0.d0
+            do i1 = -l11, l11
+              do j1 = -l21, l21
+                do k1 = -l31, l31
+                  V_ab = xi - xj + tvec(:,1)*i1 + tvec(:,2)*j1 + tvec(:,3)*k1
+                  rl = sqrt(V_ab(1)**2 + V_ab(2)**2 + V_ab(3)**2)*0.1d0
+                  if (rl*10.d0 < disp_limit) then
+                    damp = 1.d0 / (1.d0 + exp(-alpha * (rl/(s*R0) - 1.d0)))
+                    E_disp_tmp = C6/rl**6*damp/(1000.d0*4.184d0)*(1.d0 - exp(-(rl*10.d0 - disp_limit)**2))
+                    sum = sum + E_disp_tmp
+                  end if
+                end do
+              end do
+            end do
+            E_disp = E_disp - sum
+          end if
+        end if
+        cycle
+      end if
       if (connected(i, j, 100.d0**2)) then
         if (id == 0) then
 ! atomic distance Rij, in nm
@@ -223,8 +355,10 @@ double precision function PM6_DH_Disp(set_a, nsa)
                             "          *              END OF WARNING               *", &
                             "          *                                           *", &
                             "          *********************************************"
-  first_2 = .false.
-  icalcn = numcal
+  if (.not. lpar) then
+    first_2 = .false.
+    icalcn = numcal
+  end if
   PM6_DH_Disp = E_disp*cscale
   return
 end function PM6_DH_Disp
