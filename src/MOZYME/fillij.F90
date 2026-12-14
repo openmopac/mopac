@@ -44,7 +44,9 @@
       double precision, allocatable :: rbuf(:)
       save :: ix
       logical :: first
-      double precision, dimension (3) :: xj
+      double precision, dimension (3) :: xj, df
+      double precision :: hinv(3,3), det, spacing
+      logical :: wrap
       double precision, external :: reada
 !
       if (.not. allocated(nijbo)) then
@@ -165,6 +167,30 @@
       !
       rmin = 100.d0
       !
+      !  EWALD: if every distance between opposite faces of the cell is more than twice
+      !  CUTOF1, the nearest image of any pair closer than CUTOF1 is found by wrapping the
+      !  fractional separation into [-1/2, 1/2), so the image search is not needed.
+      !
+      wrap = .false.
+      if (id == 3 .and. l_ewald) then
+        hinv(1,1) = tvec(2,2)*tvec(3,3) - tvec(2,3)*tvec(3,2)
+        hinv(1,2) = tvec(1,3)*tvec(3,2) - tvec(1,2)*tvec(3,3)
+        hinv(1,3) = tvec(1,2)*tvec(2,3) - tvec(1,3)*tvec(2,2)
+        hinv(2,1) = tvec(2,3)*tvec(3,1) - tvec(2,1)*tvec(3,3)
+        hinv(2,2) = tvec(1,1)*tvec(3,3) - tvec(1,3)*tvec(3,1)
+        hinv(2,3) = tvec(1,3)*tvec(2,1) - tvec(1,1)*tvec(2,3)
+        hinv(3,1) = tvec(2,1)*tvec(3,2) - tvec(2,2)*tvec(3,1)
+        hinv(3,2) = tvec(1,2)*tvec(3,1) - tvec(1,1)*tvec(3,2)
+        hinv(3,3) = tvec(1,1)*tvec(2,2) - tvec(1,2)*tvec(2,1)
+        det = tvec(1,1)*hinv(1,1) + tvec(1,2)*hinv(2,1) + tvec(1,3)*hinv(3,1)
+        hinv = hinv/det
+        wrap = .true.
+        do lp = 1, 3
+          spacing = 1.d0/sqrt(hinv(lp,1)**2 + hinv(lp,2)**2 + hinv(lp,3)**2)
+          if (spacing**2 < 4.d0*cutof1) wrap = .false.
+        end do
+      end if
+      !
       !     Identify atom pairs involved in calculation.  This is done based
       !     on interatomic distance.
       !
@@ -223,6 +249,18 @@
               if (id == 0) then
                 r = (x1-coord(1, j)) ** 2 + (x2-coord(2, j)) ** 2 &
                      & + (x3-coord(3, j)) ** 2
+              else if (wrap) then
+                xj(1) = coord(1, j) - x1
+                xj(2) = coord(2, j) - x2
+                xj(3) = coord(3, j) - x3
+                do lp = 1, 3
+                  df(lp) = hinv(lp,1)*xj(1) + hinv(lp,2)*xj(2) + hinv(lp,3)*xj(3)
+                  df(lp) = df(lp) - anint(df(lp))
+                end do
+                do lp = 1, 3
+                  xj(lp) = tvec(lp,1)*df(1) + tvec(lp,2)*df(2) + tvec(lp,3)*df(3)
+                end do
+                r = xj(1)**2 + xj(2)**2 + xj(3)**2
               else
                 r = rbuf(boff(iloop)+jloop)
               end if
