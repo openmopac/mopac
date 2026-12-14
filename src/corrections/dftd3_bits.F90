@@ -170,6 +170,12 @@
     end subroutine getc6
 ! hydrogen bond correction a la DH  +   (M. Korth)
       subroutine hbsimple(n, at, coord, hbscale, energy, l_grad, g)
+!
+!  In solids, each A...H-B triple uses atom A, the image of B nearest to A,
+!  and the image of H nearest to the A-B midpoint (see hb_rab2 and hb_xyz),
+!  the same nearest-image rule as the D3 dispersion.
+!  g(:, i) is the gradient on atom i, in the molecular layout.
+!
       use molkst_C, only : N_Hbonds, keywrd
       implicit none
       integer :: n, at(n)
@@ -179,7 +185,8 @@
 
       integer :: i, j, k, m, A, B, H, nhb, hbpar, typa, typb
       double precision  , allocatable ::hbs(:, :)
-      double precision  :: e, er, el, step, rab
+      double precision  :: e, er, el, step, rab, xyz(3, 3)
+      double precision, external :: hb_rab2
 ! scale factors for N, O, F, P, S, Cl
 ! currently all set to the same value of hbscale
       double precision  :: scalehb(6)
@@ -226,7 +233,7 @@
          if (at(i) == 7 .or. at(i) == 8 .or. at(i) == 9 .or. at(i) == 15 .or. at(i) == 16 .or. at(i) == 17)then
            do j  =  i  +  1, n
               if (at(j) == 7 .or. at(j) == 8 .or. at(j) == 9 .or. at(j) == 15 .or. at(j) == 16 .or. at(j) == 17)then
-                rab  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+                rab  =  hb_rab2(n, i, j, coord)
                 if (rab < thr) then
                   do k  =  1, n
                    if (at(k) == 1)nhb  =  nhb  +  1
@@ -244,7 +251,7 @@
          if (at(i) == 7 .or. at(i) == 8 .or. at(i) == 9 .or. at(i) == 15 .or. at(i) == 16 .or. at(i) == 17)then
            do j  =  i  +  1, n
               if (at(j) == 7 .or. at(j) == 8 .or. at(j) == 9 .or. at(j) == 15 .or. at(j) == 16 .or. at(j) == 17)then
-                rab  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+                rab  =  hb_rab2(n, i, j, coord)
                 if (rab < thr) then
                   do k  =  1, n
                     if (at(k) == 1)then
@@ -272,7 +279,8 @@
          typb  =  hbpar(at(B))
          shortcut  =  r0ab(typa, typb)
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
-         call eabh(n, A, B, H, coord, shortcut, cab, e)
+         call hb_xyz(n, A, B, H, coord, xyz)
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, e)
          if (e < -1.d0/627.51d0) N_Hbonds  =  N_Hbonds  +  1
          if (prt) call prt_hbonds(B, H, A, e*627.51d0)
          energy  =  energy  +  e
@@ -291,34 +299,104 @@
          typb  =  hbpar(at(B))
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
          shortcut  =  r0ab(hbpar(at(A)), hbpar(at(B)))
+         call hb_xyz(n, A, B, H, coord, xyz)
          do j  =  1, 3
-         coord(j, A)  =  coord(j, A)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, A)  =  coord(j, A)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, A)  =  coord(j, A)  +  step
+         xyz(j, 1)  =  xyz(j, 1)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 1)  =  xyz(j, 1)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 1)  =  xyz(j, 1)  +  step
          g(j, A)  =  g(j, A)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
-         coord(j, B)  =  coord(j, B)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, B)  =  coord(j, B)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, B)  =  coord(j, B)  +  step
+         xyz(j, 2)  =  xyz(j, 2)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 2)  =  xyz(j, 2)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 2)  =  xyz(j, 2)  +  step
          g(j, B)  =  g(j, B)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
-         coord(j, H)  =  coord(j, H)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, H)  =  coord(j, H)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, H)  =  coord(j, H)  +  step
+         xyz(j, 3)  =  xyz(j, 3)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 3)  =  xyz(j, 3)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 3)  =  xyz(j, 3)  +  step
          g(j, H)  =  g(j, H)  +  (er-el)/(2.0d0*step)
          end do
       end do
       end if
 
       deallocate(hbs)
+      end
+
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      double precision function hb_rab2(n, i, j, coord)
+!
+!  Square of the distance from atom i to the nearest image of atom j
+!
+      use molkst_C, only : id, l1u, l2u, l3u
+      use common_arrays_C, only : tvec
+      implicit none
+      integer :: n, i, j, ik, jk, kl
+      double precision :: coord(3, n), x(3), r2
+      hb_rab2  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+      if (id == 0) return
+      do ik = -l1u, l1u
+        do jk = -l2u, l2u
+          do kl = -l3u, l3u
+            x(:) = coord(:, j) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+            r2 = (x(1) - coord(1, i))**2 + (x(2) - coord(2, i))**2 + (x(3) - coord(3, i))**2
+            if (r2 < hb_rab2) hb_rab2 = r2
+          end do
+        end do
+      end do
+      end
+
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      subroutine hb_xyz(n, A, B, H, coord, xyz)
+!
+!  Coordinates for one A...H-B triple: atom A, the image of B nearest to A,
+!  and the image of H nearest to the midpoint of A and that image of B.
+!  For molecules these are simply the coordinates of A, B, and H.
+!
+      use molkst_C, only : id, l1u, l2u, l3u
+      use common_arrays_C, only : tvec
+      implicit none
+      integer :: n, A, B, H, ik, jk, kl, k
+      double precision :: coord(3, n), xyz(3, 3), x(3), xm(3), r2, rmin
+      xyz(:, 1)  =  coord(:, A)
+      xyz(:, 2)  =  coord(:, B)
+      xyz(:, 3)  =  coord(:, H)
+      if (id == 0) return
+      do k = 2, 3
+        if (k == 2) then
+          xm(:) = coord(:, A)
+          x(:) = coord(:, B)
+        else
+          xm(:) = 0.5d0*(xyz(:, 1) + xyz(:, 2))
+          x(:) = coord(:, H)
+        end if
+        rmin = (x(1) - xm(1))**2 + (x(2) - xm(2))**2 + (x(3) - xm(3))**2
+        do ik = -l1u, l1u
+          do jk = -l2u, l2u
+            do kl = -l3u, l3u
+              if (k == 2) then
+                x(:) = coord(:, B) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+              else
+                x(:) = coord(:, H) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+              end if
+              r2 = (x(1) - xm(1))**2 + (x(2) - xm(2))**2 + (x(3) - xm(3))**2
+              if (r2 < rmin) then
+                rmin = r2
+                xyz(:, k) = x(:)
+              end if
+            end do
+          end do
+        end do
+      end do
       end
 
 !ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
