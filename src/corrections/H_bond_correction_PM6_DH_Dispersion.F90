@@ -14,7 +14,7 @@
 ! limitations under the License.
 
 double precision function PM6_DH_Dispersion(l_grad)
-  use molkst_C, only : numat, E_disp
+  use molkst_C, only : numat, E_disp, l123
   use common_arrays_C, only: coord, dxyz
   implicit none
   logical, intent (in) :: l_grad
@@ -37,7 +37,7 @@ double precision function PM6_DH_Dispersion(l_grad)
         sum = PM6_DH_Disp(k, 1)
         sum1 = (sum2 - sum)/delta
         if (Abs(sum1) < 50.d0) then
-          dxyz((k - 1)*3 + i) = dxyz((k - 1)*3 + i) - sum1
+          dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) = dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) - sum1
         end if
         coord(i,k) = coord(i,k) - delta
       end do
