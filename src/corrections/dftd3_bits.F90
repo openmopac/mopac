@@ -174,16 +174,17 @@
 !  In solids, each A...H-B triple uses atom A, the image of B nearest to A,
 !  and the image of H nearest to the A-B midpoint (see hb_rab2 and hb_xyz),
 !  the same nearest-image rule as the D3 dispersion.
-!  g(:, i) is the gradient on atom i, in the molecular layout.
+!  g holds the gradient per atom and cell image, as dxyz does: the gradient on
+!  atom i in image k is g(:, (i - 1)*l123 + k).
 !
-      use molkst_C, only : N_Hbonds, keywrd
+      use molkst_C, only : N_Hbonds, keywrd, l123
       implicit none
       integer :: n, at(n)
-      double precision ::  coord(3, n), hbscale, g(3, n), energy
+      double precision ::  coord(3, n), hbscale, g(3, n*l123), energy
 ! gradient?
       logical :: l_grad
 
-      integer :: i, j, k, m, A, B, H, nhb, hbpar, typa, typb
+      integer :: i, j, k, m, A, B, H, nhb, hbpar, typa, typb, icell(3), ka, kb, kh
       double precision  , allocatable ::hbs(:, :)
       double precision  :: e, er, el, step, rab, xyz(3, 3)
       double precision, external :: hb_rab2
@@ -279,7 +280,7 @@
          typb  =  hbpar(at(B))
          shortcut  =  r0ab(typa, typb)
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
-         call hb_xyz(n, A, B, H, coord, xyz)
+         call hb_xyz(n, A, B, H, coord, xyz, icell)
          call eabh(3, 1, 2, 3, xyz, shortcut, cab, e)
          if (e < -1.d0/627.51d0) N_Hbonds  =  N_Hbonds  +  1
          if (prt) call prt_hbonds(B, H, A, e*627.51d0)
@@ -299,14 +300,17 @@
          typb  =  hbpar(at(B))
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
          shortcut  =  r0ab(hbpar(at(A)), hbpar(at(B)))
-         call hb_xyz(n, A, B, H, coord, xyz)
+         call hb_xyz(n, A, B, H, coord, xyz, icell)
+         ka = (A - 1)*l123 + icell(1)
+         kb = (B - 1)*l123 + icell(2)
+         kh = (H - 1)*l123 + icell(3)
          do j  =  1, 3
          xyz(j, 1)  =  xyz(j, 1)  +  step
          call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
          xyz(j, 1)  =  xyz(j, 1)-step*2.
          call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
          xyz(j, 1)  =  xyz(j, 1)  +  step
-         g(j, A)  =  g(j, A)  +  (er-el)/(2.0d0*step)
+         g(j, ka)  =  g(j, ka)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
          xyz(j, 2)  =  xyz(j, 2)  +  step
@@ -314,7 +318,7 @@
          xyz(j, 2)  =  xyz(j, 2)-step*2.
          call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
          xyz(j, 2)  =  xyz(j, 2)  +  step
-         g(j, B)  =  g(j, B)  +  (er-el)/(2.0d0*step)
+         g(j, kb)  =  g(j, kb)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
          xyz(j, 3)  =  xyz(j, 3)  +  step
@@ -322,7 +326,7 @@
          xyz(j, 3)  =  xyz(j, 3)-step*2.
          call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
          xyz(j, 3)  =  xyz(j, 3)  +  step
-         g(j, H)  =  g(j, H)  +  (er-el)/(2.0d0*step)
+         g(j, kh)  =  g(j, kh)  +  (er-el)/(2.0d0*step)
          end do
       end do
       end if
@@ -356,20 +360,22 @@
 
 !ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
-      subroutine hb_xyz(n, A, B, H, coord, xyz)
+      subroutine hb_xyz(n, A, B, H, coord, xyz, icell)
 !
 !  Coordinates for one A...H-B triple: atom A, the image of B nearest to A,
 !  and the image of H nearest to the midpoint of A and that image of B.
 !  For molecules these are simply the coordinates of A, B, and H.
+!  icell gives the cell image (1 to l123, the central cell is (l123 + 1)/2) of A, B and H.
 !
-      use molkst_C, only : id, l1u, l2u, l3u
+      use molkst_C, only : id, l1u, l2u, l3u, l123
       use common_arrays_C, only : tvec
       implicit none
-      integer :: n, A, B, H, ik, jk, kl, k
+      integer :: n, A, B, H, ik, jk, kl, k, icell(3), kkkk
       double precision :: coord(3, n), xyz(3, 3), x(3), xm(3), r2, rmin
       xyz(:, 1)  =  coord(:, A)
       xyz(:, 2)  =  coord(:, B)
       xyz(:, 3)  =  coord(:, H)
+      icell = (l123 + 1)/2
       if (id == 0) return
       do k = 2, 3
         if (k == 2) then
@@ -380,9 +386,11 @@
           x(:) = coord(:, H)
         end if
         rmin = (x(1) - xm(1))**2 + (x(2) - xm(2))**2 + (x(3) - xm(3))**2
+        kkkk = 0
         do ik = -l1u, l1u
           do jk = -l2u, l2u
             do kl = -l3u, l3u
+              kkkk = kkkk + 1
               if (k == 2) then
                 x(:) = coord(:, B) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
               else
@@ -392,6 +400,7 @@
               if (r2 < rmin) then
                 rmin = r2
                 xyz(:, k) = x(:)
+                icell(k) = kkkk
               end if
             end do
           end do
