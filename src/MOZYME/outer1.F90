@@ -79,10 +79,8 @@ subroutine outer1 (ni_loc, nj, c1, c2, w, kr, e1b, e2a, enuc, mode, direct)
       !                                            SOLID-STATE TERM
       !
       w(1) = 0.d0
-      do i = 1, 10
-        e1b(i) = 0.d0
-        e2a(i) = 0.d0
-      end do
+      e1b = 0.d0
+      e2a = 0.d0
       do i = -l1u, l1u
         do j = -l2u, l2u
           do k = -l3u, l3u
@@ -103,7 +101,7 @@ subroutine outer1 (ni_loc, nj, c1, c2, w, kr, e1b, e2a, enuc, mode, direct)
       e1b(10) = -w(1) * tore(nj)
       e1b(15) = -w(1) * tore(nj)
       e1b(21) = -w(1) * tore(nj)
-      e1b(26) = -w(1) * tore(nj)
+      e1b(28) = -w(1) * tore(nj)
       e1b(36) = -w(1) * tore(nj)
       e1b(45) = -w(1) * tore(nj)
       e2a(1) = -w(1) * tore(ni_loc)
@@ -112,7 +110,7 @@ subroutine outer1 (ni_loc, nj, c1, c2, w, kr, e1b, e2a, enuc, mode, direct)
       e2a(10) = -w(1) * tore(ni_loc)
       e2a(15) = -w(1) * tore(ni_loc)
       e2a(21) = -w(1) * tore(ni_loc)
-      e2a(26) = -w(1) * tore(ni_loc)
+      e2a(28) = -w(1) * tore(ni_loc)
       e2a(36) = -w(1) * tore(ni_loc)
       e2a(45) = -w(1) * tore(ni_loc)
       enuc = tore(ni_loc) * tore(nj) * w(1)
