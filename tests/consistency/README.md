@@ -58,6 +58,18 @@ cmake -DCONSISTENCY_TESTS=ON .. && ctest -L release -j 8    # full matrix, befor
   (`EPS=78.4`) for the molecules.
 - Keywords: `<method> 1SCF [GRADIENTS] PRECISE GEO-OK NOSYM LET THREADS=1 AUX(PRECISION=9)`;
   energies and gradients are read from the AUX file at full precision.
+- SCF criterion for MOZYME: MOPAC removes PRECISE when MOZYME is on
+  (`run_mopac.F90`), which would leave MOZYME at its default criterion of 1e-2
+  kcal/mol. An unconverged density makes a first-order error in the analytic
+  gradient but only a second-order one in the energy, so that looks like a gradient
+  bug. MOZYME cases therefore use `SCFCRT=1e-5` in place of PRECISE (`--scfcrt`
+  changes it; 0 restores the old behaviour).
+  - MOZYME's occupied–virtual test (PLS < 5·SCFCRT) often stalls near 1e-3 while
+    the energy is converged to 1e-6. MOPAC then stops with "FAILED TO ACHIEVE
+    SCF".
+  - When that happens, the evaluation is retried with the criterion ×3, up to 1e-2.
+  - The criterion used is recorded: `scf_grad` for the analytic gradient,
+    `scf_max` per coordinate, and `scf_fd_max` per case.
 
 ## Step size and classification
 

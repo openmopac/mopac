@@ -55,6 +55,16 @@ N_ATOM_COORDS = 12          # random atom coordinates per case
 SEED = 20261215
 TOL_ABS = 0.05              # kcal/mol/Angstrom
 TOL_REL = 0.001             # times |analytic|
+# MOPAC removes PRECISE when MOZYME is on (run_mopac.F90), which leaves MOZYME at its default
+# SCF criterion of 1e-2 kcal/mol (MOZYME/scfcri.F90). An explicit SCFCRT= is honoured, so MOZYME
+# cases get this one; MOPAC warns below 1e-5. Conventional SCF keeps PRECISE.
+# MOZYME's test on the occupied-virtual Fock block (PLS < 5*SCFCRT) can stall near 1e-3 while
+# the energy is converged to 1e-6, and MOPAC then refuses to print results. A MOZYME evaluation
+# whose SCF fails is therefore retried with the criterion loosened by SCF_LADDER_FACTOR, up to
+# MOPAC's default; the criterion each evaluation used is recorded.
+MOZYME_SCFCRT = 1e-5
+SCF_LADDER_FACTOR = 3.0
+MOZYME_DEFAULT_SCFCRT = 1e-2
 
 # Known issues, as of 2026-12-15 (see CONSISTENCY_TESTS_20261215.md in the session notes). A
 # failing case is an expected failure ("xfail") if every failing coordinate matches one entry:
@@ -110,8 +120,22 @@ class MopacError(RuntimeError):
     pass
 
 
-def keywords(method, mozyme, cosmo, grad, extra=''):
-    kw = [method, '1SCF', 'PRECISE', 'GEO-OK', 'NOSYM', 'LET', 'THREADS=1', 'AUX(PRECISION=9)']
+class ScfFailed(MopacError):
+    pass
+
+
+def scf_keyword(mozyme, scfcrt=None):
+    """The SCF-criterion keyword a case runs with: SCFCRT=x for MOZYME (scfcrt=0: none, i.e.
+    MOPAC's MOZYME default of 1e-2), PRECISE for conventional SCF."""
+    if not mozyme:
+        return 'PRECISE'
+    scfcrt = MOZYME_SCFCRT if scfcrt is None else scfcrt
+    return f'SCFCRT={scfcrt:.1E}'.replace('E', 'D') if scfcrt else 'PRECISE'
+
+
+def keywords(method, mozyme, cosmo, grad, extra='', scfcrt=None):
+    kw = [method, '1SCF', scf_keyword(mozyme, scfcrt), 'GEO-OK', 'NOSYM', 'LET', 'THREADS=1',
+          'AUX(PRECISION=9)']
     if grad:
         kw.insert(2, 'GRADIENTS')
     if mozyme:
@@ -146,6 +170,8 @@ def run_mopac(mopac, workdir, name, kw, atoms, tv, timeout=1800):
     if p.returncode != 0 or not m:
         out_path = os.path.join(workdir, name + '.out')
         out = open(out_path, errors='replace').read() if os.path.exists(out_path) else ''
+        if 'FAILED TO ACHIEVE SCF' in out:
+            raise ScfFailed('SCF failed: ' + (re.findall(r'SCF CRITERION =\s*\S+', out) or [''])[-1])
         msg = [ln.strip() for ln in out.splitlines()
                if re.search(r'error|not available|cannot|unable|fault|stop', ln, re.I)][-4:]
         tail = (p.stderr or '').strip().splitlines()[-6:]
@@ -202,21 +228,44 @@ def classify(case):
 
 
 def run_case(mopac, system, method, mozyme=False, cosmo=False, step=DEFAULT_STEP, n_atom_coords=N_ATOM_COORDS,
-             build='', workdir=None, keep=False, extra='', log=None):
+             build='', workdir=None, keep=False, extra='', log=None, scfcrt=None):
     periodic = system in PERIODIC
     atoms, tv = read_geo(system)
     case = dict(build=build, system=system, method=method, mozyme=mozyme, cosmo=cosmo, step=step,
-                id=case_id(system, method, mozyme, cosmo), mopac=os.path.abspath(mopac))
+                id=case_id(system, method, mozyme, cosmo), mopac=os.path.abspath(mopac),
+                scf=scf_keyword(mozyme, scfcrt))
     t0 = time.time()
+    scf_used = []          # criteria of every evaluation, for MOZYME
+    state = dict(crit=(MOZYME_SCFCRT if scfcrt is None else scfcrt) if mozyme else None)
+
+    def evaluate(name, grad, at, t):
+        """Run MOPAC; for MOZYME, loosen SCFCRT on SCF failure. Returns (heat, grad, criterion)."""
+        while True:
+            crit = state['crit']
+            try:
+                h, g = run_mopac(mopac, workdir, name, keywords(method, mozyme, cosmo, grad, extra, crit), at, t)
+                return h, g, crit
+            except ScfFailed:
+                if not crit or crit >= MOZYME_DEFAULT_SCFCRT:
+                    raise
+                state['crit'] = min(crit*SCF_LADDER_FACTOR, MOZYME_DEFAULT_SCFCRT)
+                if log:
+                    log(f'  SCF failed at SCFCRT={crit:.1e}; retrying at {state["crit"]:.1e}')
+
     own = workdir is None
     workdir = workdir or tempfile.mkdtemp(prefix='fdcheck_')
     os.makedirs(workdir, exist_ok=True)
     try:
-        heat0, grad = run_mopac(mopac, workdir, 'grad', keywords(method, mozyme, cosmo, True, extra), atoms, tv)
+        heat0, grad, crit = evaluate('grad', True, atoms, tv)
+        case['scf_grad'] = crit
+        # the criterion MOPAC actually used, where it prints one (MOZYME with SCFCRT=)
+        out = os.path.join(workdir, 'grad.out')
+        m = re.search(r'SCF CRITERION =\s*(\S+)', open(out, errors='replace').read()) if os.path.exists(out) else None
+        if m:
+            case['scf_criterion'] = float(m.group(1).replace('D', 'E'))
         nexp = 3*len(atoms) + (9 if periodic else 0)
         if grad is None or len(grad) != nexp:
             raise MopacError(f'expected {nexp} gradient components, got {None if grad is None else len(grad)}')
-        kw = keywords(method, mozyme, cosmo, False, extra)
 
         def fd(index, h):
             e = []
@@ -228,7 +277,9 @@ def run_case(mopac, system, method, mozyme=False, cosmo=False, step=DEFAULT_STEP
                 else:
                     k = index - 3*len(atoms)
                     t[k // 3][k % 3] += sgn*h
-                e.append(run_mopac(mopac, workdir, 'fd', kw, at, t)[0])
+                heat, _, crit = evaluate('fd', False, at, t)
+                e.append(heat)
+                scf_used.append(crit)
             return (e[0] - e[1])/(2*h)
 
         rows = []
@@ -246,12 +297,16 @@ def run_case(mopac, system, method, mozyme=False, cosmo=False, step=DEFAULT_STEP
                     row['status'] = 'fail'
                 else:
                     row['status'] = 'noisy'
+            if mozyme:
+                row['scf_max'] = state['crit']     # the loosest criterion used so far (it only grows)
             rows.append(row)
             if log:
                 log(f"  {label:10s} analytic {a:12.5f}  FD {f1:12.5f}  diff {a - f1:10.5f}  {row['status']}"
                     + (f"  (FD small step {row['fd_small']:.5f})" if 'fd_small' in row else ''))
         case['heat'] = heat0
         case['rows'] = rows
+        if mozyme:
+            case['scf_fd_max'] = max(c for c in scf_used if c) if any(scf_used) else None
         for kind in ('atom', 'Tv'):
             d = [abs(r['diff']) for r in rows if r['kind'] == kind]
             case[f'max_{kind}'] = max(d) if d else None
@@ -334,6 +389,14 @@ def write_report(results, path, builds=None):
             if any(cells):
                 lines.append(f'| {row} | ' + ' | '.join(cells) + ' |')
         lines.append('')
+        moz = [r for r in rs.values() if r.get('mozyme') and r.get('rows')]
+        if moz:
+            g = sorted({r.get('scf_grad') for r in moz}, key=lambda c: c or 0)
+            f = [r.get('scf_fd_max') for r in moz]
+            lines += ['MOZYME SCF criterion (kcal/mol): analytic gradient '
+                      + ', '.join(f'{c:.1e}' if c else 'default 1e-2 (no SCFCRT)' for c in g)
+                      + (f"; FD evaluations up to {max(c for c in f if c):.1e}" if any(f) else '')
+                      + '. Per case: `scf_grad`, `scf_fd_max` in the results.', '']
         bad = [r for r in rs.values() if r['status'] in ('fail', 'noisy', 'error', 'xfail')]
         if bad:
             lines += ['Failures and errors:', '']
@@ -345,7 +408,8 @@ def write_report(results, path, builds=None):
                                key=lambda x: -abs(x['diff']))[:4]
                 det = '; '.join(f"{x['label']} a={x['analytic']:.3f} fd={x['fd']:.3f}"
                                 + (f" fd'={x['fd_small']:.3f}" if 'fd_small' in x else '') for x in worst)
-                lines.append(f"- `{r['id']}` {r['status']}{' (' + r['known'] + ')' if 'known' in r else ''}: {det}")
+                scf = f" [SCFCRT grad {r['scf_grad']:.1e}]" if r.get('scf_grad') else ''
+                lines.append(f"- `{r['id']}` {r['status']}{' (' + r['known'] + ')' if 'known' in r else ''}{scf}: {det}")
             lines.append('')
     with open(path, 'w') as f:
         f.write('\n'.join(lines))
@@ -368,7 +432,8 @@ def cmd_matrix(args):
 
     def one(t):
         b, p, system, method, mozyme, cosmo = t
-        r = run_case(p, system, method, mozyme, cosmo, step=args.step, n_atom_coords=args.n_atom_coords, build=b)
+        r = run_case(p, system, method, mozyme, cosmo, step=args.step, n_atom_coords=args.n_atom_coords, build=b,
+                     scfcrt=args.scfcrt)
         with lock:
             with open(args.results, 'a') as f:
                 f.write(json.dumps(r) + '\n')
@@ -388,7 +453,7 @@ def cmd_run(args):
           flush=True)
     r = run_case(args.mopac, args.system, args.method, args.mozyme, args.cosmo, step=args.step,
                  n_atom_coords=args.n_atom_coords, build=args.build, workdir=args.workdir, keep=args.keep,
-                 extra=args.extra, log=lambda s: print(s, flush=True))
+                 extra=args.extra, log=lambda s: print(s, flush=True), scfcrt=args.scfcrt)
     if args.json:
         with open(args.json, 'a') as f:
             f.write(json.dumps(r) + '\n')
@@ -426,6 +491,9 @@ def main(argv=None):
     for p in (r, m):
         p.add_argument('--step', type=float, default=DEFAULT_STEP)
         p.add_argument('--n-atom-coords', type=int, default=N_ATOM_COORDS)
+        p.add_argument('--scfcrt', type=float, default=None,
+                       help=f'SCF criterion for MOZYME cases, kcal/mol (default {MOZYME_SCFCRT}; '
+                            '0 = MOPAC default 1e-2)')
     rep = sub.add_parser('report', help='markdown report from a results file')
     rep.add_argument('--results', required=True)
     rep.add_argument('--report', required=True)
