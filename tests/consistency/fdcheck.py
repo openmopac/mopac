@@ -73,11 +73,12 @@ MOZYME_DEFAULT_SCFCRT = 1e-2
 # within the bound max_abs, or max_rel*|analytic|: a known issue that grows is a failure.
 KNOWN_ISSUES = [
     dict(id='NDDO-periodic', methods=['PM6', 'PM6-D3', 'PM6-D3H4', 'PM6-DH+', 'PM6-DH2', 'AM1', 'RM1'],
-         systems=['water_box', 'lif'], mozyme=False, kind=None, max_abs=3.5, max_rel=0.003,
-         note='periodic gradient error of the NDDO core, conventional SCF: Tv about 3 on rattled LiF (PM6; '
-              'AM1 2.5), 0.4 on the water box, atoms up to 0.2. Reported for plain PM6 as 0.24-0.39 on the '
-              'ideal LiF lattice, where symmetry hides most of it. Also bounds what is left of the '
-              'dispersion methods once #342 fixes their own terms'),
+         systems=['water_box', 'lif'], kind=None, max_abs=3.5, max_rel=0.003,
+         note='periodic gradient error of the NDDO core: Tv about 3 on rattled LiF (PM6 conventional; AM1 '
+              '2.5, conventional and MOZYME), 0.1-0.4 on the water box, atoms up to 0.2. Reported for plain '
+              'PM6 as 0.24-0.39 on the ideal LiF lattice, where symmetry hides most of it. Also bounds what '
+              'is left of the dispersion methods once #342 fixes their own terms. MOZYME matches conventional '
+              'once its SCF is tight (SCFCRT), so the entry covers both'),
     dict(id='PM7-Tv', methods=['PM7'], systems=['water_box', 'lif'], kind='Tv', max_abs=8.0,
          note='PM7 periodic Tv error (about 14 on the 32-water box; 0.33-0.38 on LiF after #342; on the '
               'water box #342 removes a missing dispersion Tv term that partly cancelled K3, so it rises)'),
