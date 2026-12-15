@@ -106,7 +106,6 @@ jobs:
         run: |
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DTHREADS_KEYWORD=OFF \
             -DENABLE_COVERAGE=ON
 
       - name: Build MOPAC with Make
@@ -119,7 +118,12 @@ jobs:
 #          cd build
 #          valgrind -s --track-origins=yes --leak-check=yes ./mopac-api-test
 
+      # OpenMP is on, so that the multi-threaded code paths are covered too. With one
+      # thread MOPAC runs its serial code, so each test uses 2 threads; ctest's -j keeps
+      # the cores busy.
       - name: Test MOPAC with CTest
+        env:
+          OMP_NUM_THREADS: 2
         run: |
           cd build
           ctest -V -j $NUM_CORES
