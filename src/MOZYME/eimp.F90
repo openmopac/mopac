@@ -21,14 +21,34 @@ subroutine eimp ()
 !
   use molkst_C, only: numat
   use common_arrays_C, only : p, f
-  use MOZYME_C, only : iorbs
+  use MOZYME_C, only : iorbs, lijbo, pl_ptr, pl_j, pl_ij
   implicit none
-  integer :: i, j, k, l, m
+  integer :: i, j, k, l, m, n
   double precision :: sum
   integer, external :: ijbo
   !
   !  OpenMP: each (i, j) block writes only its own element p(k+1).
   !
+  if (lijbo) then
+    !  Only the pairs with ijbo(i,j) >= 0 (pair lists from mozyme_pair_lists)
+!$omp parallel do schedule(dynamic, 16) private(i, k, l, m, n, sum)
+    do i = 1, numat
+      do n = pl_ptr(i), pl_ptr(i+1) - 1
+        k = pl_ij(n)
+        l = iorbs(i) * iorbs(pl_j(n))
+        if (l /= 0) then
+          l = k + l
+          sum = 0.d0
+          do m = k + 1, l
+            sum = sum + f(m) ** 2
+          end do
+          p(k+1) = sum
+        end if
+      end do
+    end do
+!$omp end parallel do
+    return
+  end if
 !$omp parallel do schedule(dynamic, 16) private(i, j, k, l, m, sum)
   do i = 1, numat
     do j = 1, i - 1

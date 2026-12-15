@@ -19,11 +19,11 @@ double precision function helecz ()
 !   from e = 0.5P(H + F)
 !
     use molkst_C, only: numat
-    use MOZYME_C, only : iorbs
+    use MOZYME_C, only : iorbs, lijbo, nijbo, pl_ptr, pl_j, pl_ij
     use common_arrays_C, only : p, h, f
 !$  use omp_lib
     implicit none
-    integer :: i, j, k, l, l1, l2, m
+    integer :: i, j, k, l, l1, l2, m, n
     double precision :: ed, ee
     double precision, allocatable :: ee_a(:), ed_a(:)
     integer :: nt
@@ -34,6 +34,17 @@ double precision function helecz ()
     ed = 0.0d00
     ee = 0.0d00
     do i = 1, numat
+      if (lijbo) then
+        !  Only the pairs with ijbo(i,j) >= 0, in the same (ascending j) order
+        do n = pl_ptr(i), pl_ptr(i+1) - 1
+          k = pl_ij(n)
+          l = k + iorbs(i) * iorbs(pl_j(n))
+          do m = k + 1, l
+            ee = ee + p(m) * (h(m)+f(m))
+          end do
+        end do
+        k = nijbo (i, i)
+      else
       do j = 1, i - 1
           k = ijbo (i, j)
           if (k >= 0) then
@@ -44,6 +55,7 @@ double precision function helecz ()
           end if
       end do
         k = ijbo (i, i)
+      end if
         do l1 = 1, iorbs(i)
           do l2 = 1, l1 - 1
             k = k + 1
@@ -59,10 +71,20 @@ double precision function helecz ()
     !  order, so the result does not depend on the number of threads.
     !
     allocate (ee_a(numat), ed_a(numat))
-!$omp parallel do schedule(dynamic, 16) private(i, j, k, l, l1, l2, m, ee, ed)
+!$omp parallel do schedule(dynamic, 16) private(i, j, k, l, l1, l2, m, n, ee, ed)
     do i = 1, numat
       ed = 0.0d00
       ee = 0.0d00
+      if (lijbo) then
+        do n = pl_ptr(i), pl_ptr(i+1) - 1
+          k = pl_ij(n)
+          l = k + iorbs(i) * iorbs(pl_j(n))
+          do m = k + 1, l
+            ee = ee + p(m) * (h(m)+f(m))
+          end do
+        end do
+        k = nijbo (i, i)
+      else
       do j = 1, i - 1
           k = ijbo (i, j)
           if (k >= 0) then
@@ -73,6 +95,7 @@ double precision function helecz ()
           end if
       end do
         k = ijbo (i, i)
+      end if
         do l1 = 1, iorbs(i)
           do l2 = 1, l1 - 1
             k = k + 1

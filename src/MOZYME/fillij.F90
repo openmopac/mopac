@@ -322,4 +322,41 @@
       if (id /= 0) then
         n2elec = n2elec * 2
       end if
+      if (lijbo .and. .not. count) call mozyme_pair_lists ()
     end subroutine fillij
+!
+  subroutine mozyme_pair_lists ()
+!
+!   Build the per-atom lists of the atoms j < i with nijbo(i,j) >= 0 (see MOZYME_C).
+!   They must be rebuilt whenever nijbo changes: by fillij, and when big_swap
+!   copies a saved nijbo back.  Column i of nijbo is read (nijbo is symmetric),
+!   so the scan is contiguous.
+!
+      use molkst_C, only: numat
+      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij
+      implicit none
+      integer :: i, j, n
+      if (allocated(pl_ptr)) deallocate (pl_ptr)
+      if (allocated(pl_j))   deallocate (pl_j)
+      if (allocated(pl_ij))  deallocate (pl_ij)
+      allocate (pl_ptr(numat + 1))
+      n = 0
+      do i = 1, numat
+        pl_ptr(i) = n + 1
+        do j = 1, i - 1
+          if (nijbo(j, i) >= 0) n = n + 1
+        end do
+      end do
+      pl_ptr(numat + 1) = n + 1
+      allocate (pl_j(Max(n, 1)), pl_ij(Max(n, 1)))
+      n = 0
+      do i = 1, numat
+        do j = 1, i - 1
+          if (nijbo(j, i) >= 0) then
+            n = n + 1
+            pl_j(n) = j
+            pl_ij(n) = nijbo(j, i)
+          end if
+        end do
+      end do
+    end subroutine mozyme_pair_lists

@@ -795,7 +795,7 @@ end subroutine fz2
 subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
      & kopt, ione, coord)
     use molkst_C, only: numat, norbs, mpack, numcal, l_feather
-    use MOZYME_C, only : nijbo, &
+    use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, &
        & direct, semidr
     use parameters_C, only: am, dd, ad, tore
     use cosmo_C, only: useps
@@ -840,7 +840,10 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     double precision, dimension (171) :: fdummy
     double precision, dimension (2025) :: wjloc
     ! OpenMP work arrays
-    logical, allocatable :: calcia(:)
+    logical, allocatable :: calcia(:), calcjr(:)
+    ! Pair lists: jx runs over the partners of atom ii, jj = the partner, kij = ijbo(ii, jj)
+    logical :: far
+    integer :: jx, njx, npl, kij
     integer, allocatable :: krst(:), kren(:), dpos(:)
     double precision, allocatable :: fd(:), fdc(:,:)
     integer :: it, nt, ia, kd, ndiag, ith
@@ -919,7 +922,14 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     !  each atom's integrals in wj (kr, when integrals are stored) are worked
     !  out first, serially, exactly as the serial loop advanced them.
     !
-    allocate (calcia(numat), krst(numat+1), kren(numat))
+    allocate (calcia(numat), calcjr(numat), krst(numat+1), kren(numat))
+    !
+    !  far: pairs beyond CUTOF2 (ijbo < 0) contribute point-charge (and, for ijbo = -2,
+    !  dipole) terms, so every pair jj < ii must be visited.  When they contribute nothing
+    !  (EWALD: far = .not. l_ewald), only the pairs in the lists, ijbo >= 0, are visited,
+    !  in the same order.
+    !
+    far = .true.
     ndiag = 0
     do ia = 1, numat
       ndiag = ndiag + (iorbs(ia)*(iorbs(ia)+1))/2
@@ -945,6 +955,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       if (calci .and. ired < numat) then
         ired = ired + 1
       end if
+      !  calcj for atom jj in the pair loop below is this same sequence: calcjr(jj)
+      calcjr(ii) = calci
         if (mode == 0) then
           calci = .true.
         end if
@@ -952,9 +964,29 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       krst(ii) = kr
       iab = iorbs(ii)
       if (iab /= 0 .and. .not. direct) then
-        do jj = 1, ii - ione
+        !
+        !  With semidr, pairs with ijbo < 0 have no stored integrals: only the
+        !  listed pairs (and ii itself when ione = 0) move kr.
+        !
+        npl = pl_ptr(ii+1) - pl_ptr(ii)
+        if (semidr) then
+          njx = npl + 1 - ione
+        else
+          njx = ii - ione
+        end if
+        do jx = 1, njx
+          if (.not. semidr) then
+            jj = jx
+            kij = nijbo(jj, ii)
+          else if (jx <= npl) then
+            jj = pl_j(pl_ptr(ii) + jx - 1)
+            kij = pl_ij(pl_ptr(ii) + jx - 1)
+          else
+            jj = ii
+            kij = nijbo(ii, ii)
+          end if
           jba = iorbs(jj)
-          if (nijbo(ii, jj) >= 0) then
+          if (kij >= 0) then
             if (iab > 5 .or. jba > 5) then
               kr = kr + (iab*(iab+1)) / 2 * (jba*(jba+1)) / 2
             else if (iab >= 3 .and. jba >= 3) then
@@ -968,7 +1000,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
             end if
           else if (iorbs(ii)*iorbs(jj) > 0) then
             if (.not. semidr) kr = kr + 1
-            if (nijbo(ii, jj) == -2 .and. .not. semidr) then
+            if (kij == -2 .and. .not. semidr) then
               if (iorbs(ii) > 1) then
                 if (iorbs(jj) > 1) then
                   kr = kr + 6
@@ -994,7 +1026,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
 !$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
 !$omp   private(lj, ljj, lk, m, sum, sumdia, sumoff, ade, aee, da, r, ri2) &
 !$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
-!$omp   private(wjloc, fd, ia, kd, ith, rij) &
+!$omp   private(wjloc, fd, ia, kd, ith, rij, jx, njx, npl, kij) &
 !$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
     ith = 1
 !$  ith = omp_get_thread_num() + 1
@@ -1015,18 +1047,27 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       kr = krst(ii)
         iab = iorbs(ii)
         if (iab /= 0) then
-          jred = 1
           iim1 = ii - ione
-          do jj = 1, iim1
-  !          if (ii == 13 .and. jj == 7) then
-  !            continue
-  !          end if
-            calcj = (kopt(jred) == jj)
-            if (calcj .and. jred < numat) then
-              jred = jred + 1
+          npl = pl_ptr(ii+1) - pl_ptr(ii)
+          if (far) then
+            njx = iim1
+          else
+            njx = npl + 1 - ione
+          end if
+          do jx = 1, njx
+            if (far) then
+              jj = jx
+              kij = nijbo(jj, ii)   ! = nijbo(ii, jj) (symmetric), read down the column
+            else if (jx <= npl) then
+              jj = pl_j(pl_ptr(ii) + jx - 1)
+              kij = pl_ij(pl_ptr(ii) + jx - 1)
+            else
+              jj = ii
+              kij = nijbo(ii, ii)
             end if
+            calcj = calcjr(jj)
             jba = iorbs(jj)
-            if (nijbo(ii, jj) >= 0) then
+            if (kij >= 0) then
               if (direct .and. (calci .or. calcj)) then
                 call rotate(nat(ii), nat(jj), coord(1, ii), coord(1, jj), wjloc, kr, e1b, e2a, enuc)
               end if
@@ -1042,7 +1083,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   i = nijbo (ii, ii) + 1
                   j = nijbo (jj, jj) + 1
-                  ij = nijbo (ii, jj) + 1
+                  ij = kij + 1
                      !
                   if (direct) then
                     call focd2z (iab, jba, fd(cmap(i)), fd(cmap(j)), f(ij), ptot(i), &
@@ -1087,7 +1128,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !  EXTRACT INTERSECTION OF ATOMS II AND JJ IN THE SPIN
                   !  DENSITY MATRIX
                   !
-                  l = nijbo (ii, jj) + 1
+                  l = kij + 1
                   if (ii /= jj) then
 
                     if (direct) then
@@ -1111,7 +1152,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   sumdia = 0.d0
                   sumoff = 0.d0
-                  l = nijbo (ii, jj)
+                  l = kij
                   lj = nijbo (jj, jj) + 1
                   li = nijbo (ii, ii)
                   k = 0
@@ -1139,7 +1180,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     !  EXTRACT INTERSECTION OF ATOMS II AND JJ IN THE SPIN
                     !  DENSITY MATRIX
                     !
-                    l = nijbo (ii, jj)
+                    l = kij
                     k = 0
                     do i = 1, 4
                       sum = 0.d0
@@ -1170,7 +1211,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     !  EXTRACT INTERSECTION OF ATOMS II AND JJ IN THE SPIN
                     !  DENSITY MATRIX
                     !
-                    l = nijbo (ii, jj)
+                    l = kij
                     k = 0
                     do i = 1, 4
                       sum = 0.d0
@@ -1198,7 +1239,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   sumdia = 0.d0
                   sumoff = 0.d0
-                  l = nijbo (ii, jj)
+                  l = kij
                   lj = nijbo (jj, jj)
                   li = nijbo (ii, ii) + 1
                   k = 0
@@ -1224,7 +1265,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     !  EXTRACT INTERSECTION OF ATOMS II AND JJ IN THE SPIN
                     !  DENSITY MATRIX
                     !
-                    l = nijbo (ii, jj)
+                    l = kij
                     k = 0
                     do i = 1, 4
                       sum = 0.d0
@@ -1254,7 +1295,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     !  EXTRACT INTERSECTION OF ATOMS II AND JJ IN THE SPIN
                     !  DENSITY MATRIX
                     !
-                    l = nijbo (ii, jj)
+                    l = kij
                     k = 0
                     do i = 1, 4
                       sum = 0.d0
@@ -1277,7 +1318,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !                         LIGHT-ATOM - LIGHT-ATOM
                   !
                   lii = nijbo (ii, ii) + 1
-                  lij = nijbo (ii, jj) + 1
+                  lij = kij + 1
                   ljj = nijbo (jj, jj) + 1
                      !
                   if (direct) then
@@ -1350,7 +1391,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   kr = kr + 1
                 end if
                   !
-                if (nijbo(ii, jj) ==-2) then
+                if (kij ==-2) then
                   !
                   !   DIPOLE, IF NEEDED
                   !
@@ -1525,7 +1566,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         end if
       end do
     end if
-    deallocate (calcia, krst, kren, dpos, fdc)
+    deallocate (calcia, calcjr, krst, kren, dpos, fdc)
     if (direct) then
       kr = 0
       ired = 1

@@ -58,6 +58,16 @@ module MOZYME_C
     nijbo          ! If it exists, nijbo holds the statring address of array elements
                    ! for atoms i and j in otomic orbital arrays such as P, H, F, etc.
 !
+!  Pair lists (built by mozyme_pair_lists whenever nijbo changes, used only when lijbo is TRUE):
+!  for atom i, entries pl_ptr(i) to pl_ptr(i+1)-1 hold, in ascending order, the atoms j < i
+!  with nijbo(i,j) >= 0 (pl_j) and nijbo(i,j) itself (pl_ij).  Loops over these lists visit
+!  the same pairs, in the same order, as a loop over all j < i that skips nijbo(i,j) < 0.
+!
+  integer, dimension (:), allocatable :: &
+    pl_ptr,      &
+    pl_j,        &
+    pl_ij
+!
 !  Protein-specific data
 !
   integer, parameter :: &
