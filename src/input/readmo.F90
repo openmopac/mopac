@@ -28,7 +28,7 @@
 !
       use molkst_C, only : ndep, numat, numcal, numcal0, natoms, nvar, keywrd, dh, &
       & verson, is_PARAM, line, nl_atoms, l_feather, backslash, &
-      & moperr, maxatoms, koment, title, method_pm6, refkey, l_feather_1, &
+      & moperr, maxatoms, koment, title, method_pm6, refkey, &
       isok, method_pm6_dh2, caltyp, keywrd_quoted, &
       method_pm7, jobnam, method_PM7_ts, arc_hof_1, keywrd_txt, txtmax, refkey_ref, &
       ncomments, itemp_1, nbreaks, numat_old, maxtxt, use_ref_geo, &
@@ -790,7 +790,6 @@
 !  parameterized without it, and with it MOZYME and conventional PM6 gave different heats.
 !
       l_feather = (method_PM7 .or. method_pm6_org)
-      l_feather_1 = (index(keywrd, " MACRO") /= 0)
       write (iw, &
       '(/24X,A,'' CALCULATION RESULTS'',2/1X,15(''*****''),''****'' )') "     "//trim(caltyp)
 !
