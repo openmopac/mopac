@@ -17,6 +17,13 @@ Systems (all 20-60 atoms):
 The periodic boxes are made by random insertion (fixed seed) and a short PM6
 relaxation of the atoms (MOPAC, CYCLES=150), then sheared, so the geometry is
 physical but not at a minimum and every gradient component is non-zero.
+
+Every periodic system is then rattled: each atom is displaced by uniform(-0.03, 0.03) A
+per component (fixed seed). Minimum-image terms (D3, H-bond, MM corrections) have kinks
+where two images are equidistant, as on the ideal LiF lattice; there central FD averages
+the two sides while the analytic gradient takes one, which is not a bug in either.
+
+    python3 make_systems.py --rattle-only     rattle the committed periodic .geo files in place
 """
 import os
 import re
@@ -141,6 +148,32 @@ def hbface_box(mopac, workdir):
     return wrapped, tv
 
 
+RATTLE = 0.03
+RATTLE_SEED = {'water_box': 101, 'lif': 102, 'hbface_box': 103}
+
+
+def rattle(atoms, system):
+    """Fixed-seed uniform displacement of every atom, to move off high-symmetry points."""
+    rng = np.random.default_rng(RATTLE_SEED[system])
+    return [(s, np.asarray(x, dtype=float) + rng.uniform(-RATTLE, RATTLE, 3)) for s, x in atoms]
+
+
+def rattle_committed(out):
+    for system in RATTLE_SEED:
+        path = os.path.join(out, system + '.geo')
+        lines = open(path).read().splitlines()
+        if 'rattled' in lines[0]:
+            print(f'{system}: already rattled')
+            continue
+        atoms, tv = [], []
+        for line in lines[1:]:
+            f = line.split()
+            (tv if f[0] == 'Tv' else atoms).append((f[0], [float(v) for v in f[1:4]]))
+        write_geo(path, lines[0][2:] + f'; rattled +-{RATTLE} A seed {RATTLE_SEED[system]}',
+                  rattle(atoms, system), [v for _, v in tv])
+        print(f'{system}: rattled')
+
+
 def lif():
     src = open(os.path.join(HERE, '..', 'mopac_api_test.F90')).read()
     body = src[src.index('subroutine test_crystal1'):src.index('end subroutine test_crystal1')]
@@ -166,6 +199,9 @@ def yne():
 
 
 def main():
+    if sys.argv[1] == '--rattle-only':
+        rattle_committed(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'systems'))
+        return
     mopac = sys.argv[1]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'systems')
     work = os.path.join(out, '_work')
@@ -178,6 +214,7 @@ def main():
     write_geo(os.path.join(out, 'hbface_box.geo'), '8 formamide + 4 H2O, sheared, every atom wrapped into the cell, seed 42', atoms, tv)
     write_geo(os.path.join(out, 'lif.geo'), 'LiF 54 atoms, test_crystal1 in tests/mopac_api_test.F90', *lif())
     write_geo(os.path.join(out, 'yne.geo'), 'CC#Cc1ccc(cc1)C(=O)NCCO, RDKit ETKDG seed 7 + MMFF', yne())
+    rattle_committed(out)
 
 
 if __name__ == '__main__':

@@ -48,6 +48,12 @@ cmake -DCONSISTENCY_TESTS=ON .. && ctest -L release -j 8    # full matrix, befor
   | `lif` | periodic | the 54-atom LiF cell of `test_crystal1` in `tests/mopac_api_test.F90` |
   | `hbface_box` | periodic | 8 formamide + 4 H₂O with every atom wrapped into the cell, so covalent bonds and H-bonds cross the faces |
 
+- The periodic systems are rattled: each atom is displaced by uniform(−0.03, 0.03) Å
+  with a fixed seed. On an ideal lattice, minimum-image terms (D3, H-bond, MM) have
+  kinks where images are equidistant. There central FD averages the two sides while
+  the analytic gradient takes one, which looks like a bug but is not. Symmetry also
+  hides real errors there: on ideal LiF the PM6 Tv error is 0.23, on the rattled
+  cell about 3.
 - Variants: conventional and MOZYME for every system; with and without COSMO
   (`EPS=78.4`) for the molecules.
 - Keywords: `<method> 1SCF [GRADIENTS] PRECISE GEO-OK NOSYM LET THREADS=1 AUX(PRECISION=9)`;

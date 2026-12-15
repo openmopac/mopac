@@ -62,12 +62,15 @@ TOL_REL = 0.001             # times |analytic|
 # entry to builds with those labels (as given to --mopac label=path). The error must also stay
 # within the bound max_abs, or max_rel*|analytic|: a known issue that grows is a failure.
 KNOWN_ISSUES = [
-    dict(id='NDDO-Tv', methods=['PM6', 'PM6-DH+', 'PM6-DH2', 'AM1', 'RM1'], systems=['water_box', 'lif'],
-         kind='Tv', max_abs=1.0, max_rel=0.003,
-         note='periodic Tv gradient error of the NDDO core (reported for plain PM6 as 0.24-0.39 on LiF; '
-              'also AM1, RM1, and PM6-DH+/DH2 once their own terms are fixed)'),
+    dict(id='NDDO-periodic', methods=['PM6', 'PM6-D3', 'PM6-D3H4', 'PM6-DH+', 'PM6-DH2', 'AM1', 'RM1'],
+         systems=['water_box', 'lif'], mozyme=False, kind=None, max_abs=3.5, max_rel=0.003,
+         note='periodic gradient error of the NDDO core, conventional SCF: Tv about 3 on rattled LiF (PM6; '
+              'AM1 2.5), 0.4 on the water box, atoms up to 0.2. Reported for plain PM6 as 0.24-0.39 on the '
+              'ideal LiF lattice, where symmetry hides most of it. Also bounds what is left of the '
+              'dispersion methods once #342 fixes their own terms'),
     dict(id='PM7-Tv', methods=['PM7'], systems=['water_box', 'lif'], kind='Tv', max_abs=8.0,
-         note='PM7 periodic Tv error (about 14 on the 32-water box; 0.38 on LiF after #342)'),
+         note='PM7 periodic Tv error (about 14 on the 32-water box; 0.33-0.38 on LiF after #342; on the '
+              'water box #342 removes a missing dispersion Tv term that partly cancelled K3, so it rises)'),
     dict(id='Hbond-images', methods=['PM7', 'PM6-DH+', 'PM6-D3H4', 'PM6-ORG'], systems=['water_box'],
          kind=None, max_abs=40.0,
          note='EH_plus (PM7, PM6-DH+) / H_bonds4 (PM6-D3H4, PM6-ORG) H-bond angles computed without '
