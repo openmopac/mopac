@@ -28,7 +28,7 @@
 !
       use parameters_C, only : tore
 !
-      USE molmec_C, only : nnhco, nhco, htype
+      USE molmec_C, only : nnhco
 !
       USE funcon_C, only : fpc_9, a0, ev
 !
@@ -64,9 +64,9 @@
       double precision, dimension(3,2) :: cdi
       double precision, dimension(numat) :: q
       integer :: ndi(2), ione
-      double precision :: chnge, chnge2, const, aa, ee, deriv, del, angle, refh, &
-        heat, sum, sumx, sumy, sumz, half, rij, der, dstat(3) = 0.d0
-      double precision, external :: derp, nsp2_atom_correction, Si_O_H_bond_correction
+      double precision :: chnge, chnge2, const, aa, ee, deriv, del, &
+        sum, sumx, sumy, sumz, half, rij, der, dstat(3) = 0.d0
+      double precision, external :: derp, Si_O_H_bond_correction
       logical :: debug, force, large, refeps, point
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
@@ -307,51 +307,15 @@
       if (nnhco /= 0) then
 !
 !   NOW ADD IN MOLECULAR-MECHANICS CORRECTION TO THE H-N-C=O TORSION
+!   (in a solid, to the image slots of the atoms that the torsion uses)
 !
-        del = 1.D-8
-        do i = 1, nnhco
-          do j = 1, 4
-            do k = 1, 3
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) - del
-              call dihed (coord, nhco(1,i), nhco(2,i), nhco(3,i), nhco(4,i), &
-                angle)
-              refh = htype*sin(angle)**2
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) + del*2.D0
-              call dihed (coord, nhco(1,i), nhco(2,i), nhco(3,i), nhco(4,i), &
-                angle)
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) - del
-              heat = htype*sin(angle)**2
-              sum = (refh - heat)/(2.D0*del)
-              dxyz(k,nhco(j,i)) = dxyz(k,nhco(j,i)) - sum
-            end do
-          end do
-        end do
+        call nhco_correction_deriv(dxyz)
       end if
       if (method_pm6 .and. N_3_present) then
 !
-!   Add in the nitrogen sp2 correction
+!   Add in the nitrogen sp2 correction (same atoms and images as nsp2_correction)
 !
-        del = 1.d-8
-        do i = 1, numat
-          if (nat(i) == 7 .and. nbonds(i) == 4) then
-            jj = 0
-            if (nat(ibonds(2,i)) == 1) jj = 1
-            if (nat(ibonds(3,i)) == 1) jj = jj + 1
-            if (nat(ibonds(4,i)) == 1) jj = jj + 1
-            if ( jj < 2) then
-              do j = 1,4
-                do k = 1, 3
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) - del
-                  sum = nsp2_atom_correction(coord, i, ibonds(2,i), ibonds(3,i), ibonds(4,i))
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) + 2.d0*del
-                  sum = (sum - nsp2_atom_correction(coord, i ,ibonds(2,i), ibonds(3,i), ibonds(4,i)))/(2.d0*del)
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) - del
-                  dxyz(k,ibonds(j,i)) = dxyz(k,ibonds(j,i)) - sum
-                end do
-              end do
-            end if
-          end if
-        end do
+        call nsp2_correction_deriv(dxyz)
       end if
       if (method_pm7 .and. Si_O_H_present) then
 !
