@@ -340,13 +340,20 @@ contains
 !
 !  v_A = sum_B Phi_AB q_B for the geometry given to ewald_setup
 !
+!  The reciprocal-space sum, O(n n_k), is shared out over the OpenMP threads in
+!  contiguous blocks of k.  Each thread sums into its own copy of v; the first copy
+!  starts from v, and the copies are added in thread order, so the result does not
+!  depend on the scheduling and with one thread is the serial sum.
+!
+!$  use omp_lib
     integer, intent(in) :: n
     double precision, intent(in) :: q(n)
     double precision, intent(out) :: v(n)
-    integer :: ip, a, b, k
+    integer :: ip, a, b, k, nt, ith, it, m12(2)
     double precision :: qtot
     complex(kind(1.d0)) :: s
-    complex(kind(1.d0)), allocatable :: t(:)
+    complex(kind(1.d0)), allocatable :: t(:), t12(:)
+    double precision, allocatable :: vt(:,:)
     v = 0.d0
     do ip = 1, ew_npair
       a = pi_list(ip)
@@ -360,14 +367,39 @@ contains
     end do
     qtot = sum(q)
     v = v - 2.d0*ew_alpha/sqrt(pi)*q - pi/(ew_volume*ew_alpha**2)*qtot
-    allocate(t(n))
+    nt = 1
+!$  if (.not. omp_in_parallel()) nt = omp_get_max_threads()
+    allocate(vt(n, nt))
+!$omp parallel num_threads(nt) default(shared) private(ith, k, s, t, t12, m12)
+    ith = 1
+!$  ith = omp_get_thread_num() + 1
+    allocate(t(n), t12(n))
+    if (ith == 1) then
+      vt(:,1) = v
+    else
+      vt(:,ith) = 0.d0
+    end if
+    m12 = huge(1)
+!$omp do schedule(static)
     do k = 1, ew_nk
-      t = eik1(:,kint(1,k))*eik2(:,kint(2,k))*eik3(:,kint(3,k))
+!     k runs over m3 fastest, so eik1*eik2 is reused along m3 (same rounding as the triple product)
+      if (kint(1,k) /= m12(1) .or. kint(2,k) /= m12(2)) then
+        m12 = kint(1:2,k)
+        t12 = eik1(:,m12(1))*eik2(:,m12(2))
+      end if
+      t = t12*eik3(:,kint(3,k))
       s = sum(q*t)
 !     Re(conj(t) s)
-      v = v + kfac(k)*(dble(t)*dble(s) + aimag(t)*aimag(s))
+      vt(:,ith) = vt(:,ith) + kfac(k)*(dble(t)*dble(s) + aimag(t)*aimag(s))
     end do
-    deallocate(t)
+!$omp end do
+    deallocate(t, t12)
+!$omp end parallel
+    v = vt(:,1)
+    do it = 2, nt
+      v = v + vt(:,it)
+    end do
+    deallocate(vt)
   end subroutine ewald_potential
 !
   subroutine ewald_energy_gradient(n, xyz, q, e, g, dedh)
@@ -377,10 +409,14 @@ contains
 !  dedh  = dE/dh(c,k), derivative with respect to component c of lattice vector k,
 !          at fixed Cartesian positions of the atoms in the central cell
 !
+!$  use omp_lib
     integer, intent(in) :: n
     double precision, intent(in) :: xyz(3,n), q(n)
     double precision, intent(out) :: e, g(3,n), dedh(3,3)
-    integer :: nb(3), dmax(3), a, b, d1, d2, d3, c1, c2, c3, s1, s2, s3, k, i, j
+    integer :: nb(3), dmax(3), a, b, d1, d2, d3, c1, c2, c3, s1, s2, s3, k, i, j, &
+      nt, ith, it, m12(2)
+    double precision, allocatable :: gt(:,:,:), et(:), wvt(:,:,:)
+    complex(kind(1.d0)), allocatable :: t12(:)
     integer, allocatable :: ibin(:,:), head(:,:,:), next(:)
     double precision, allocatable :: frac(:,:)
     double precision :: dv(3), ds(3), r2, r, rc2, f, fp, c, bnorm(3), wv(3,3), &
@@ -453,26 +489,62 @@ contains
 !
 !  Reciprocal space
 !
-    allocate(t(n))
+!  Threaded over blocks of k as in ewald_potential: per-thread e, g and wv, the
+!  first starting from the real-space values, added in thread order.
+!
+    nt = 1
+!$  if (.not. omp_in_parallel()) nt = omp_get_max_threads()
+    allocate(gt(3, n, nt), et(nt), wvt(3, 3, nt))
+!$omp parallel num_threads(nt) default(shared) &
+!$omp   private(ith, k, s, t, t12, m12, sk2, ek, a, c, k2, i)
+    ith = 1
+!$  ith = omp_get_thread_num() + 1
+    allocate(t(n), t12(n))
+    if (ith == 1) then
+      et(1) = e
+      gt(:,:,1) = g
+      wvt(:,:,1) = wv
+    else
+      et(ith) = 0.d0
+      gt(:,:,ith) = 0.d0
+      wvt(:,:,ith) = 0.d0
+    end if
+    m12 = huge(1)
+!$omp do schedule(static)
     do k = 1, ew_nk
-      t = eik1(:,kint(1,k))*eik2(:,kint(2,k))*eik3(:,kint(3,k))
+      if (kint(1,k) /= m12(1) .or. kint(2,k) /= m12(2)) then
+        m12 = kint(1:2,k)
+        t12 = eik1(:,m12(1))*eik2(:,m12(2))
+      end if
+      t = t12*eik3(:,kint(3,k))
       s = sum(q*t)
       sk2 = dble(s)**2 + aimag(s)**2
       ek = 0.5d0*kfac(k)*sk2
-      e = e + ek
+      et(ith) = et(ith) + ek
 !     dE/dr_A = -kfac q_A k [sin(k.r_A) Re S - cos(k.r_A) Im S]
       do a = 1, n
         c = -kfac(k)*q(a)*(aimag(t(a))*dble(s) - dble(t(a))*aimag(s))
-        g(:,a) = g(:,a) + c*kvec(:,k)
+        gt(:,a,ith) = gt(:,a,ith) + c*kvec(:,k)
       end do
       k2 = kvec(1,k)**2 + kvec(2,k)**2 + kvec(3,k)**2
       c = 2.d0*(1.d0/(4.d0*ew_alpha**2) + 1.d0/k2)
       do i = 1, 3
-        wv(i,i) = wv(i,i) - ek
-        wv(:,i) = wv(:,i) + ek*c*kvec(:,k)*kvec(i,k)
+        wvt(i,i,ith) = wvt(i,i,ith) - ek
+        wvt(:,i,ith) = wvt(:,i,ith) + ek*c*kvec(:,k)*kvec(i,k)
       end do
     end do
-    deallocate(t)
+!$omp end do
+    deallocate(t, t12)
+!$omp end parallel
+    e = et(1)
+    g = gt(:,:,1)
+    wv = wvt(:,:,1)
+    do it = 2, nt
+      e = e + et(it)
+      g = g + gt(:,:,it)
+      wv = wv + wvt(:,:,it)
+    end do
+    deallocate(gt, et, wvt)
 !
 !  wv(a,b) = dE/d(eps_ab) for an affine strain (atoms move with the cell).
 !  dE/dh at fixed r = (W - sum_A g_A r_A^T) h^-T
