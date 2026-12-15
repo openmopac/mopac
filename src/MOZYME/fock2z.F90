@@ -239,6 +239,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     ith = 1
 !$  ith = omp_get_thread_num() + 1
     allocate (fd(Max(ndiag,1)))
+    fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
     !  The first thread's copy starts from F itself, so that with one thread
     !  every element is summed in exactly the serial order.
     if (ith == 1) then
@@ -998,6 +999,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     ith = 1
 !$  ith = omp_get_thread_num() + 1
     allocate (fd(Max(ndiag,1)))
+    fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
     !  The first thread's copy starts from F itself, so that with one thread
     !  every element is summed in exactly the serial order.
     if (ith == 1) then
