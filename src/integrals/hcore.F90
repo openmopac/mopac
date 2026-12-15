@@ -18,7 +18,7 @@
 !   M o d u l e s
 !-----------------------------------------------
       USE molkst_C, only : numcal, numat, norbs, id, l1u, l2u, l3u, &
-      & keywrd, enuclr, n2elec, efield, mpack, line
+      & keywrd, enuclr, n2elec, efield, mpack, line, l_ewald
       use common_arrays_C, only : nfirst, nlast, nat, uspd, &
       & coord, h, w, wk, tvec
       use cosmo_C, only : useps
@@ -26,6 +26,7 @@
       USE parameters_C, only : tore, dd
       use MOZYME_C, only : cutofs
       use overlaps_C, only : cutof1, cutof2
+      use ewald_C, only : ew_rsr2
       USE chanel_C, only : iw
 
 !-----------------------------------------------
@@ -157,6 +158,7 @@
       enuclr = 0.d0
       h(:mpack) = 0.d0
       kr = 1
+      if (l_ewald) call ewald_cutoff_conventional()
       do i = 1, numat
         ia = nfirst(i)
         ib = nlast(i)
@@ -225,6 +227,10 @@
               do jj = -l2u, l2u
                 do k = -l3u, l3u
                   xj = coord(:,j) + tvec(:,1)*ii + tvec(:,2)*jj + tvec(:,3)*k
+                  if (l_ewald) then
+                    if ((xj(1) - coord(1,i))**2 + (xj(2) - coord(2,i))**2 + &
+                      (xj(3) - coord(3,i))**2 > ew_rsr2) cycle
+                  end if
                   call h1elec (ni, nj, coord(1,i), xj, dibits)
                   di = di + dibits
                 end do
@@ -246,7 +252,11 @@
             call rotate (ni, nj, coord(1,i), coord(1,j), w(kr), kr, e1b, e2a, enuc)
           else
             kro = kr
-            call solrot (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            if (l_ewald) then
+              call solrot_ewald (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            else
+              call solrot (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            end if
             jj = 0
             w(kro:kr - 1) = wjd(:kr-kro)
             wk(kro:kr - 1) = wkd(:kr-kro)
@@ -286,6 +296,10 @@
           call wstore (w(kr), kr, ni, ii)
         end if
       end do
+!
+!  EWALD: long-range electrostatics of the net atomic charges (core part)
+!
+      if (l_ewald) call ewald_hcore_conventional()
       if (useps) then
 ! In the following routine the dielectric correction to the core-core-
 ! interaction is added to ENUCLR

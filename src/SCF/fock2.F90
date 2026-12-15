@@ -17,7 +17,7 @@
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
-      use molkst_C, only : numcal, norbs, mpack, n2elec, id, numat_ref => numat
+      use molkst_C, only : numcal, norbs, mpack, n2elec, id, numat_ref => numat, l_ewald
       use cosmo_C, only : useps
 
 !***********************************************************************
@@ -369,6 +369,11 @@
           call fock1(f, ptot, p, mpack, w(kk+1), kk, ia, ib, i)
         end if
       end do
+!
+!  EWALD: potential of the electron populations on the diagonal (whole system only;
+!  DHC's two-atom Fock matrices, mode 1, have no long-range term)
+!
+      if (l_ewald .and. mode == 2 .and. .not. deriv) call ewald_fock_conventional(f, ptot, numat, nfirst, nlast)
       if (useps) then
         call addfck (f,ptot)
       end if
