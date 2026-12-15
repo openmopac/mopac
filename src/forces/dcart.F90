@@ -13,6 +13,102 @@
 ! See the License for the specific language governing permissions and
 ! limitations under the License.
 
+      module dcart_acc_C
+!
+!  Per-thread accumulation of dcart's gradient terms.  A thread's terms go into
+!  a hash table of the entries (atom, image) it has touched; each new entry
+!  starts from zero, as the dense per-thread copy did.  Once a thread holds more
+!  than a third of the entries the table is turned into a dense array.  With
+!  EWALD a thread touches only the images near the central cell, so this saves
+!  most of the nt dense copies of numat*l123 entries.
+!
+      implicit none
+      type gacc_t
+        integer :: n = 0, cap = 0, nmax = 0, ntot = 0
+        integer, allocatable :: key(:)
+        double precision, allocatable :: val(:,:), dense(:,:)
+      end type gacc_t
+      contains
+      subroutine gacc_init(a, ntot)
+        type(gacc_t), intent(inout) :: a
+        integer, intent(in) :: ntot
+        a%ntot = ntot
+        a%nmax = ntot/3
+        a%n = 0
+        a%cap = 4096
+        allocate (a%key(a%cap), a%val(3, a%cap))
+        a%key = 0
+        if (a%nmax < 64) call gacc_to_dense(a)
+      end subroutine gacc_init
+      subroutine gacc_add(a, e, k, d)
+        type(gacc_t), intent(inout) :: a
+        integer, intent(in) :: e, k
+        double precision, intent(in) :: d
+        integer :: s
+        if (allocated(a%dense)) then
+          a%dense(k, e) = a%dense(k, e) + d
+          return
+        end if
+        s = gacc_slot(a, e)
+        a%val(k, s) = a%val(k, s) + d
+        if (a%n > a%nmax) call gacc_to_dense(a)
+      end subroutine gacc_add
+      integer function gacc_slot(a, e) result(s)
+        type(gacc_t), intent(inout) :: a
+        integer, intent(in) :: e
+        integer, allocatable :: key(:)
+        double precision, allocatable :: val(:,:)
+        integer :: i, t
+        do
+          s = gacc_hash(e, a%cap)
+          do
+            if (a%key(s) == e) return
+            if (a%key(s) == 0) exit
+            s = s + 1
+            if (s > a%cap) s = 1
+          end do
+          if (2*(a%n + 1) <= a%cap) then
+            a%key(s) = e
+            a%val(:, s) = 0.d0
+            a%n = a%n + 1
+            return
+          end if
+!  Table half full: double it and insert the entries again
+          call move_alloc(a%key, key)
+          call move_alloc(a%val, val)
+          a%cap = 2*a%cap
+          allocate (a%key(a%cap), a%val(3, a%cap))
+          a%key = 0
+          do i = 1, size(key)
+            if (key(i) == 0) cycle
+            t = gacc_hash(key(i), a%cap)
+            do while (a%key(t) /= 0)
+              t = t + 1
+              if (t > a%cap) t = 1
+            end do
+            a%key(t) = key(i)
+            a%val(:, t) = val(:, i)
+          end do
+          deallocate (key, val)
+        end do
+      end function gacc_slot
+      integer function gacc_hash(e, cap)
+        integer, intent(in) :: e, cap
+        gacc_hash = int(iand(ishft(int(e, 8)*2654435761_8, -12), int(cap - 1, 8))) + 1
+      end function gacc_hash
+      subroutine gacc_to_dense(a)
+        type(gacc_t), intent(inout) :: a
+        integer :: i
+        allocate (a%dense(3, a%ntot))
+        a%dense = 0.d0
+        do i = 1, a%cap
+          if (a%key(i) /= 0) a%dense(:, a%key(i)) = a%val(:, i)
+        end do
+        deallocate (a%key, a%val)
+        a%cap = 0
+      end subroutine gacc_to_dense
+      end module dcart_acc_C
+
       subroutine dcart(coord, dxyz)
 !-----------------------------------------------
 !   M o d u l e s
@@ -25,6 +121,7 @@
       cutofp, method_pm6, method_PM7, mozyme, density, N_3_present, Si_O_H_present
 !
       use MOZYME_C, only : iorbs, part_dxyz, mode, jopt
+      use dcart_acc_C, only : gacc_t, gacc_init, gacc_add
 !
       use parameters_C, only : tore
 !
@@ -71,7 +168,7 @@
       logical :: debug, force, large, refeps, point
       ! OpenMP work arrays
       logical, allocatable :: act(:)
-      double precision, allocatable :: dxyz_c(:,:,:)
+      type(gacc_t), allocatable :: gb(:)
       integer :: nt, ith, it
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
@@ -128,10 +225,13 @@
       end if
       q(:numat) = tore(nat(:numat)) - q(:numat)
 !
-!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii.  Each thread
-!  adds its terms into its own copy of the gradient, dxyz_c(:,:,thread); the copies are
-!  added to dxyz in thread order at the end, so that the result does not
-!  depend on timing.  Atoms skipped by MOZYME (jopt) are found first.
+!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii.  The first
+!  thread adds its terms into dxyz itself; each other thread adds its terms into
+!  its own accumulator gb(thread) (dcart_acc_C), which holds only the entries
+!  the thread touches.  These are added to dxyz in thread order at the end, so
+!  that the result does not depend on timing, and every component is summed as
+!  with one dense copy of the gradient per thread.  Atoms skipped by MOZYME
+!  (jopt) are found first.
 !
       allocate (act(numat))
       i2 = 1
@@ -148,21 +248,14 @@
       if (id /= 0) der = derp (cutofp)   ! sets derp's saved constants before the threads start
       nt = 1
 !$    nt = omp_get_max_threads()
-      allocate (dxyz_c(3, numtot, nt))
+      allocate (gb(nt))
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
 !$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it)
       ith = 1
 !$    ith = omp_get_thread_num() + 1
-      !  Each thread adds into its own slice dxyz_c(:, :, ith).  The first
-      !  thread's slice starts from dxyz itself, so that with one thread every
-      !  component is summed in exactly the serial order.
-      if (ith == 1) then
-        dxyz_c(:, :, 1) = dxyz(:, :numtot)
-      else
-        dxyz_c(:, :, ith) = 0.d0
-      end if
+      if (ith > 1) call gacc_init(gb(ith), numtot)
       aa = 0.d0
 !$omp do schedule(static, 1)
       do ii = 1, numat
@@ -300,8 +393,8 @@
                     ee = q(ii) * q(jj) * fpc_9 * ev * a0 * der
                     do k = 1, 3
                       deriv = half * ee * (cdi(k, 1)-cdi(k, 2)) / rij
-                      dxyz_c(k, iii+icuc, ith) = dxyz_c(k, iii+icuc, ith) - deriv
-                      dxyz_c(k, jjj+kkkk, ith) = dxyz_c(k, jjj+kkkk, ith) + deriv
+                      call gadd(ith, iii+icuc, k, -deriv)
+                      call gadd(ith, jjj+kkkk, k, deriv)
                     end do
                     cycle
                   end if
@@ -312,8 +405,12 @@
                          & + tvec(l, 2) * jk + tvec(l, 3) * kl
                   end do
                   call delsta (nat, iorbs, p, cdi, dstat, ii, jj)
-                  dxyz_c(1:3, iii+icuc, ith) = dxyz_c(1:3, iii+icuc, ith) - dstat(1:3)
-                  dxyz_c(1:3, jjj+kkkk, ith) = dxyz_c(1:3, jjj+kkkk, ith) + dstat(1:3)
+                  do k = 1, 3
+                    call gadd(ith, iii+icuc, k, -dstat(k))
+                  end do
+                  do k = 1, 3
+                    call gadd(ith, jjj+kkkk, k, dstat(k))
+                  end do
                 else
                   if (.not. force) then
                    cdi(1,1) = cdi(1,1) + chnge2
@@ -331,8 +428,8 @@
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
-                    dxyz_c(k,iii+icuc,ith) = dxyz_c(k,iii+icuc,ith) - deriv
-                    dxyz_c(k,jjj+kkkk,ith) = dxyz_c(k,jjj+kkkk,ith) + deriv
+                    call gadd(ith, iii+icuc, k, -deriv)
+                    call gadd(ith, jjj+kkkk, k, deriv)
                   end do
                 end if
               end do
@@ -342,16 +439,35 @@
       end do
 !$omp end do
 !$omp barrier
+!
+!  dxyz now holds the first thread's sum.  The dense copies were added in
+!  thread order with zero for the entries a thread did not touch; adding zero
+!  changes nothing except that -0 becomes +0, which "+ 0.d0" does here once.
+!
+      if (nt > 1) then
 !$omp do schedule(static)
-      do j = 1, numtot
-        dxyz(:, j) = dxyz_c(:, j, 1)
-        do it = 2, nt
-          dxyz(:, j) = dxyz(:, j) + dxyz_c(:, j, it)
+        do j = 1, numtot
+          dxyz(:, j) = dxyz(:, j) + 0.d0
         end do
-      end do
 !$omp end do
+        do it = 2, nt
+          if (allocated(gb(it)%dense)) then
+!$omp do schedule(static)
+            do j = 1, numtot
+              dxyz(:, j) = dxyz(:, j) + gb(it)%dense(:, j)
+            end do
+!$omp end do
+          else
+!$omp do schedule(static)
+            do j = 1, gb(it)%cap
+              if (gb(it)%key(j) /= 0) dxyz(:, gb(it)%key(j)) = dxyz(:, gb(it)%key(j)) + gb(it)%val(:, j)
+            end do
+!$omp end do
+          end if
+        end do
+      end if
 !$omp end parallel
-      deallocate (act, dxyz_c)
+      deallocate (act, gb)
       if (nnhco /= 0) then
 !
 !   NOW ADD IN MOLECULAR-MECHANICS CORRECTION TO THE H-N-C=O TORSION
@@ -501,6 +617,17 @@
         (dxyz(j,i) + dxyz(j,i+1) + dxyz(j,i+2),j=1,3),i = 1, numtot - 2, 3)
       end if
       return
+      contains
+      subroutine gadd(ith, e, k, d)
+!  Add d to component k of gradient entry e, for thread ith
+        integer, intent(in) :: ith, e, k
+        double precision, intent(in) :: d
+        if (ith == 1) then
+          dxyz(k, e) = dxyz(k, e) + d
+        else
+          call gacc_add(gb(ith), e, k, d)
+        end if
+      end subroutine gadd
       end subroutine dcart
 !
       double precision function derp (r)
