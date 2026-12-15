@@ -112,6 +112,11 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 
   N_Hbonds = 0
   E_hb = 0.d0
+!
+!  H_bonds4 sums only over the neighbours of an atom: build their list for this geometry
+!
+  if (nrpairs > 0 .and. (method_pm6_d3h4 .or. method_pm6_d3h4x .or. method_pm6_org) .and. &
+    .not. (method_pm6_dh_plus .or. method_pm7)) call hb4_neighbour_list
   nt = 1
 !$ nt = omp_get_max_threads()
   if (nt > 1 .and. nrpairs > 16 .and. .not. prt .and. .not. (method_pm6_dh_plus .or. method_pm7) .and. &
