@@ -118,7 +118,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !
   use chanel_C, only : iw
   use funcon_C, only : pi
-  use molkst_C, only : keywrd, method_pm7, numat, id, l1u, l2u, l3u
+  use molkst_C, only : keywrd, method_pm7, method_pm6_dh_plus, numat, id, l1u, l2u, l3u
   use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build
   use hb_images_C, only : hb_acc_cell
   use common_arrays_C, only : coord
@@ -129,6 +129,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
   double precision :: RAH, cutoff, x_h(3), x_y(3)
   integer :: cell_h(3), cell_y(3), ik, jk, kl, l1, l2, l3
   logical, external :: connected
+  logical :: self_images
   double precision, external :: hb_angle
   integer, allocatable :: pos_h(:), pos_b(:), jjs(:), kks(:), yy_start(:), yy_list(:), h_first(:), p_next(:)
   logical, allocatable :: maska(:), maskb(:)
@@ -155,6 +156,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
     l1 = 0
     l2 = 0
     l3 = 0
+    self_images = (id /= 0 .and. (method_pm7 .or. method_pm6_dh_plus))
     if (id /= 0) then
       l1 = l1u
       l2 = l2u
@@ -206,16 +208,24 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
           do l = 1, nk
             kk = kks(l)
             k = acc_b(kk)
-            if (k /= i) then
+            if (k /= i .or. self_images) then
 !
 !  X-H...Y with H the image nearest X, and Y in every image within the cutoff of X
 !  (see hb_images_C); in a molecule, only the atoms themselves.
+!
+!  In a solid Y can also be an image of X itself, as it would be in a supercell.  Only PM7
+!  and PM6-DH+ allow this: their gradient is taken separately for each image of an atom
+!  (EH_plus is a function of the nine site positions), but that of H_bonds4 and EC_plus_ER
+!  moves an atom with all its images, so X and its image would be counted twice.  For
+!  them, as before, an atom is never an acceptor of its own H-bond; this matters only when
+!  a translation vector is shorter than their 5.5 Angstrom cutoff.
 !
               call hb_image(coord, j, coord(:, i), cell_h, x_h)
               do ik = -l1, l1
               do jk = -l2, l2
               do kl = -l3, l3
               cell_y = (/ik, jk, kl/)
+              if (k == i .and. ik == 0 .and. jk == 0 .and. kl == 0) cycle
               call hb_pos(coord, k, cell_y, x_y)
               if ((x_y(1) - coord(1, i))**2 + (x_y(2) - coord(2, i))**2 + (x_y(3) - coord(3, i))**2 < cutoff**2) then
                 if (hb_angle(x_y, x_h, coord(:, i)) > pi*0.5d0) then
@@ -224,7 +234,11 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !
 !  (only the H-bonds with hydrogen j need to be looked at)
 !
-                  i1 = h_first(j)
+!  (For an image of X itself, k == i, there is no such pair: H would be bonded to two
+!  images of X.)
+!
+                  i1 = 0
+                  if (k /= i) i1 = h_first(j)
                   do while (i1 /= 0)
                     if (hblist1(i1) == k .and. hblist3(i1) == i) exit
                     i1 = p_next(i1)

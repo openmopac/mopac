@@ -224,7 +224,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
   end function Hydrogen_bond_corrections
   subroutine setup_DH_Plus(nrpairs, nrbondsa, nrbondsb, l_h_bonds, covrad)
   use molkst_C, only : numat, id
-  use common_arrays_C, only: hblist, cell_ijk
+  use common_arrays_C, only: hblist, cell_ijk, coord
   use hb_images_C, only : hb_acc_cell
   implicit none
   integer :: nrpairs, nrbondsa(nrpairs), nrbondsb(nrpairs)
@@ -234,8 +234,10 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 !   Local variables
 !
   integer :: i, j, i1, k, l, bondlist(10,3), nrbondsc, bondcell(3,10,2), cell_a(3), cell_b(3)
-  double precision :: xa_dist, xb_dist, xh_dist, xc_dist, sum, sum1, old_dist
-  double precision, external :: distance, bonding
+  double precision :: xa_dist, xb_dist, xh_dist, xc_dist, sum, sum1, old_dist, &
+    x_x(3), x_h(3), x_y(3), x_c(3)
+  integer :: cell(3)
+  double precision, external :: distance, bonding, hb_r
   logical :: hbs1_ok, hbs2_ok
   hbs1_ok = .false.
   hbs2_ok = .false.
@@ -336,12 +338,22 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end do
     end do
     if (hblist(i, 10) == -666) cycle
+!
+!  The distances to H that choose the neighbours below are taken in this H-bond's images,
+!  as EH_plus uses them (see eh_plus_sites): X in the central cell, H the image nearest X,
+!  Y in image hb_acc_cell, a neighbour of X (or Y) the image nearest X (or Y), and a
+!  neighbour of that neighbour the image nearest it.  In a molecule these are the atoms'
+!  own positions, and the distances are those "distance" gives.
+!
+    x_x = coord(:, hblist(i, 1))
+    call hb_image(coord, hblist(i, 9), x_x, cell, x_h)
+    call hb_pos(coord, hblist(i, 5), hb_acc_cell(:, i), x_y)
 ! hbs1 part
     hbs1_ok = .true.
     if (nrbondsa(i) == 3 .or. nrbondsa(i) == 4) then
       old_dist = -1
       do k = 1, nrbondsa(i)
-        xh_dist = distance(bondlist(k, 1), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 1), x_x)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 2) = bondlist(k, 1)
@@ -349,7 +361,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end do
       old_dist = -1
       do k = 1, nrbondsa(i)
-        xh_dist = distance(bondlist(k, 1), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 1), x_x)
         if (xh_dist > old_dist .and. bondlist(k, 1) /= hblist(i, 2)) then
           old_dist = xh_dist
           hblist(i, 3) = bondlist(k, 1)
@@ -357,7 +369,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end do
       old_dist = -1
       do k = 1, nrbondsa(i)
-        xh_dist = distance(bondlist(k, 1), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 1), x_x)
         if (xh_dist > old_dist .and. bondlist(k, 1) /= hblist(i, 2) .and. bondlist(k, 1) /= hblist(i, 3)) then
           old_dist = xh_dist
           hblist(i, 4) = bondlist(k, 1)
@@ -366,7 +378,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     else if (nrbondsa(i) == 2) then
       old_dist = -1
       do k = 1, nrbondsa(i)
-        xh_dist = distance(bondlist(k, 1), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 1), x_x)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 2) = bondlist(k, 1)
@@ -377,7 +389,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
           hblist(i, 3) = bondlist(k, 1)
         end if
       end do
-      if (distance(hblist(i, 1), hblist(i, 9)) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_x, x_h) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
           hblist(i, 4) = hblist(i, 9)
       else
           hblist(i, 4) = hblist(i, 1)
@@ -393,21 +405,22 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
           bondlist(nrbondsc, 3) = k
         end if
       end do
+      call hb_image(coord, hblist(i, 2), x_x, cell, x_c)
       old_dist = -1
       do k = 1, nrbondsc
-        xh_dist = distance(bondlist(k, 3), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 3), x_c)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 3) = bondlist(k, 3)
         end if
       end do
-      if (distance(hblist(i, 1), hblist(i, 9)) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_x, x_h) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
           hblist(i, 4) = hblist(i, 9)
       else
           hblist(i, 4) = hblist(i, 1)
       end if
     else if (nrbondsa(i) == 0) then
-      if (distance(hblist(i, 1), hblist(i, 9)) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_x, x_h) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
         hblist(i, 2) = hblist(i, 9)
         hblist(i, 3) = hblist(i, 9)
         hblist(i, 4) = hblist(i, 9)
@@ -424,7 +437,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     if (nrbondsb(i) == 3 .or. nrbondsb(i) == 4) then
       old_dist = -1
       do k = 1, nrbondsb(i)
-        xh_dist = distance(bondlist(k, 2), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 2), x_y)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 6) = bondlist(k, 2)
@@ -432,7 +445,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end do
       old_dist = -1
       do k = 1, nrbondsb(i)
-        xh_dist = distance(bondlist(k, 2), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 2), x_y)
         if (xh_dist > old_dist .and. bondlist(k, 2) /= hblist(i, 6)) then
           old_dist = xh_dist
           hblist(i, 7) = bondlist(k, 2)
@@ -440,7 +453,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end do
       old_dist = -1
       do k = 1, nrbondsb(i)
-        xh_dist = distance(bondlist(k, 2), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 2), x_y)
         if (xh_dist > old_dist .and. bondlist(k, 2) /= hblist(i, 6) .and. bondlist(k, 2) /= hblist(i, 7)) then
           old_dist = xh_dist
           hblist(i, 8) = bondlist(k, 2)
@@ -449,7 +462,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     else if (nrbondsb(i) == 2) then
       old_dist = -1
       do k = 1, nrbondsb(i)
-        xh_dist = distance(bondlist(k, 2), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 2), x_y)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 6) = bondlist(k, 2)
@@ -460,7 +473,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
           hblist(i, 7) = bondlist(k, 2)
         end if
       end do
-      if (distance(hblist(i, 5), hblist(i, 9)) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_y, x_h) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
           hblist(i, 8) = hblist(i, 9)
       else
           hblist(i, 8) = hblist(i, 5)
@@ -482,21 +495,22 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
           end if
       !  end select
       end do
+      call hb_image(coord, hblist(i, 6), x_y, cell, x_c)
       old_dist = -1
       do k = 1, nrbondsc
-        xh_dist = distance(bondlist(k, 3), hblist(i, 9))
+        xh_dist = dist_h(bondlist(k, 3), x_c)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
           hblist(i, 7) = bondlist(k, 3)
         end if
       end do
-      if (distance(hblist(i, 5), hblist(i, 9)) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_y, x_h) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
           hblist(i, 8) = hblist(i, 9)
       else
           hblist(i, 8) = hblist(i, 5)
       end if
     else if (nrbondsb(i) == 0) then
-      if (distance(hblist(i, 5), hblist(i, 9)) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
+      if (hb_r(x_y, x_h) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
           hblist(i, 6) = hblist(i, 9)
           hblist(i, 7) = hblist(i, 9)
           hblist(i, 8) = hblist(i, 9)
@@ -516,6 +530,18 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 !
     l_h_bonds = .false.
   end if
+  contains
+  double precision function dist_h(k, ref)
+!
+!  Distance from the image of atom k nearest the point ref to this H-bond's H (x_h)
+!
+    integer, intent(in) :: k
+    double precision, intent(in) :: ref(3)
+    integer :: c(3)
+    double precision :: pos(3)
+    call hb_image(coord, k, ref, c, pos)
+    dist_h = hb_r(pos, x_h)
+  end function dist_h
 end subroutine setup_DH_Plus
   subroutine H4_threaded(nrpairs, l_grad, delta, E_hb_out)
 !
