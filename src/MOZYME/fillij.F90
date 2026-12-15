@@ -333,12 +333,15 @@
 !   so the scan is contiguous.
 !
       use molkst_C, only: numat
-      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij
+      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j
       implicit none
       integer :: i, j, n
+      integer, allocatable :: fill(:)
       if (allocated(pl_ptr)) deallocate (pl_ptr)
       if (allocated(pl_j))   deallocate (pl_j)
       if (allocated(pl_ij))  deallocate (pl_ij)
+      if (allocated(nf_ptr)) deallocate (nf_ptr)
+      if (allocated(nf_j))   deallocate (nf_j)
       allocate (pl_ptr(numat + 1))
       n = 0
       do i = 1, numat
@@ -359,4 +362,37 @@
           end if
         end do
       end do
+!
+!  Full lists: for atom i, the partners j < i, then i, then the partners j > i,
+!  each part in ascending order.
+!
+      allocate (nf_ptr(numat + 1), fill(numat))
+      fill = 0
+      do i = 1, numat
+        do n = pl_ptr(i), pl_ptr(i+1) - 1
+          fill(pl_j(n)) = fill(pl_j(n)) + 1
+        end do
+      end do
+      nf_ptr(1) = 1
+      do i = 1, numat
+        nf_ptr(i+1) = nf_ptr(i) + (pl_ptr(i+1) - pl_ptr(i)) + 1 + fill(i)
+      end do
+      allocate (nf_j(nf_ptr(numat+1) - 1))
+      do i = 1, numat
+        n = nf_ptr(i)
+        do j = pl_ptr(i), pl_ptr(i+1) - 1
+          nf_j(n) = pl_j(j)
+          n = n + 1
+        end do
+        nf_j(n) = i
+        fill(i) = n + 1
+      end do
+      do i = 1, numat
+        do n = pl_ptr(i), pl_ptr(i+1) - 1
+          j = pl_j(n)
+          nf_j(fill(j)) = i
+          fill(j) = fill(j) + 1
+        end do
+      end do
+      deallocate (fill)
     end subroutine mozyme_pair_lists

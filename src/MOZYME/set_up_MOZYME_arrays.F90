@@ -143,7 +143,7 @@
   subroutine delete_MOZYME_arrays()
     use molkst_C, only : numat
     use MOZYME_C, only : jopt, ncocc, ncvir, nncf, nnce, icocc, icvir, kopt, &
-    ncf, nce, cocc, cvir, ions, iopt, nijbo, pl_ptr, pl_j, pl_ij, &
+    ncf, nce, cocc, cvir, ions, iopt, nijbo, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j, &
     part_dxyz, p1, p2, p3, ws, partf, parth, &
     partp, idiag, nfmo, fmo, ifmo, iorbs
 !
@@ -204,5 +204,7 @@
     if (allocated(pl_ptr))     deallocate(pl_ptr)
     if (allocated(pl_j))       deallocate(pl_j)
     if (allocated(pl_ij))      deallocate(pl_ij)
+    if (allocated(nf_ptr))     deallocate(nf_ptr)
+    if (allocated(nf_j))       deallocate(nf_j)
     return
   end subroutine delete_MOZYME_arrays

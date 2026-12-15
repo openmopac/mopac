@@ -68,6 +68,13 @@ module MOZYME_C
     pl_j,        &
     pl_ij
 !
+!  Full neighbour lists (also built by mozyme_pair_lists): entries nf_ptr(i) to nf_ptr(i+1)-1
+!  of nf_j hold, in ascending order, every atom j (i itself included) with nijbo(i,j) >= 0.
+!
+  integer, dimension (:), allocatable :: &
+    nf_ptr,      &
+    nf_j
+!
 !  Protein-specific data
 !
   integer, parameter :: &
