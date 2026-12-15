@@ -71,7 +71,7 @@
       logical :: debug, force, large, refeps, point
       ! OpenMP work arrays
       logical, allocatable :: act(:)
-      double precision, allocatable :: dxyz_t(:,:), dxyz_c(:,:,:)
+      double precision, allocatable :: dxyz_c(:,:,:)
       integer :: nt, ith, it
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
@@ -129,7 +129,7 @@
       q(:numat) = tore(nat(:numat)) - q(:numat)
 !
 !  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii.  Each thread
-!  adds its terms into its own copy of the gradient, dxyz_t; the copies are
+!  adds its terms into its own copy of the gradient, dxyz_c(:,:,thread); the copies are
 !  added to dxyz in thread order at the end, so that the result does not
 !  depend on timing.  Atoms skipped by MOZYME (jopt) are found first.
 !
@@ -152,17 +152,16 @@
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
-!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
-!$omp   private(dxyz_t)
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it)
       ith = 1
 !$    ith = omp_get_thread_num() + 1
-      allocate (dxyz_t(3, numtot))
-      !  The first thread's copy starts from dxyz itself, so that with one
-      !  thread every component is summed in exactly the serial order.
+      !  Each thread adds into its own slice dxyz_c(:, :, ith).  The first
+      !  thread's slice starts from dxyz itself, so that with one thread every
+      !  component is summed in exactly the serial order.
       if (ith == 1) then
-        dxyz_t = dxyz
+        dxyz_c(:, :, 1) = dxyz(:, :numtot)
       else
-        dxyz_t = 0.d0
+        dxyz_c(:, :, ith) = 0.d0
       end if
       aa = 0.d0
 !$omp do schedule(static, 1)
@@ -301,8 +300,8 @@
                     ee = q(ii) * q(jj) * fpc_9 * ev * a0 * der
                     do k = 1, 3
                       deriv = half * ee * (cdi(k, 1)-cdi(k, 2)) / rij
-                      dxyz_t(k, iii+icuc) = dxyz_t(k, iii+icuc) - deriv
-                      dxyz_t(k, jjj+kkkk) = dxyz_t(k, jjj+kkkk) + deriv
+                      dxyz_c(k, iii+icuc, ith) = dxyz_c(k, iii+icuc, ith) - deriv
+                      dxyz_c(k, jjj+kkkk, ith) = dxyz_c(k, jjj+kkkk, ith) + deriv
                     end do
                     cycle
                   end if
@@ -313,8 +312,8 @@
                          & + tvec(l, 2) * jk + tvec(l, 3) * kl
                   end do
                   call delsta (nat, iorbs, p, cdi, dstat, ii, jj)
-                  dxyz_t(1:3, iii+icuc) = dxyz_t(1:3, iii+icuc) - dstat(1:3)
-                  dxyz_t(1:3, jjj+kkkk) = dxyz_t(1:3, jjj+kkkk) + dstat(1:3)
+                  dxyz_c(1:3, iii+icuc, ith) = dxyz_c(1:3, iii+icuc, ith) - dstat(1:3)
+                  dxyz_c(1:3, jjj+kkkk, ith) = dxyz_c(1:3, jjj+kkkk, ith) + dstat(1:3)
                 else
                   if (.not. force) then
                    cdi(1,1) = cdi(1,1) + chnge2
@@ -332,8 +331,8 @@
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
-                    dxyz_t(k,iii+icuc) = dxyz_t(k,iii+icuc) - deriv
-                    dxyz_t(k,jjj+kkkk) = dxyz_t(k,jjj+kkkk) + deriv
+                    dxyz_c(k,iii+icuc,ith) = dxyz_c(k,iii+icuc,ith) - deriv
+                    dxyz_c(k,jjj+kkkk,ith) = dxyz_c(k,jjj+kkkk,ith) + deriv
                   end do
                 end if
               end do
@@ -342,8 +341,6 @@
         end do
       end do
 !$omp end do
-      dxyz_c(:, :, ith) = dxyz_t
-      deallocate (dxyz_t)
 !$omp barrier
 !$omp do schedule(static)
       do j = 1, numtot
