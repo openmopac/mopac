@@ -784,7 +784,12 @@
         end if
         keywrd = trim(keywrd_txt)
       end if
-      l_feather = (method_PM7 .or. method_pm6_org .or. index(keywrd, " MOZ") /= 0 .and. (index(keywrd, " PM6") /= 0))
+!
+!  The smooth NDDO-to-point-charge transition ("feathering") is part of the definition of
+!  PM7 and PM6-ORG.  It must not depend on MOZYME: PM6 and the PM6-based models were
+!  parameterized without it, and with it MOZYME and conventional PM6 gave different heats.
+!
+      l_feather = (method_PM7 .or. method_pm6_org)
       l_feather_1 = (index(keywrd, " MACRO") /= 0)
       write (iw, &
       '(/24X,A,'' CALCULATION RESULTS'',2/1X,15(''*****''),''****'' )') "     "//trim(caltyp)

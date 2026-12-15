@@ -101,7 +101,7 @@
     escf = 0.d0
     solv_energy = 0.d0
     iflepo = 0
-    l_feather = (method_PM7 .or. method_pm6_org .or. index(keywrd, " MOZ") /= 0 .and. (index(keywrd, " PM6") /= 0))
+    l_feather = (method_PM7 .or. method_pm6_org)
     t_par(1)  = "Used in ccrep for scalar correction of C-C triple bonds."
     t_par(2)  = "Used in ccrep for exponent correction of C-C triple bonds."
     t_par(3)  = "Used in ccrep for scalar correction of O-H term."
