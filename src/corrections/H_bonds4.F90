@@ -37,6 +37,15 @@
   double precision, pointer :: hb_xyz(:,:) => null()
 !$omp threadprivate(hb_xyz)
   end module hb4_coords_C
+  module hb_images_C
+!
+!  hb_acc_cell(:, n): the cell image of the acceptor Y of H-bond n, X-H...Y, with the donor X
+!  in the central cell (0 in a molecule).  In a solid, Y can be within the H-bond cutoff of
+!  X-H in more than one image (when the cutoff is more than half the cell); each image is an
+!  H-bond of its own, as it would be in a supercell.  Set by find_H__Y_bonds.
+!
+  integer, allocatable :: hb_acc_cell(:,:)
+  end module hb_images_C
   module hb4_neighbours_C
 !
 !  Neighbour lists for the hydrogen-bond corrections, built in O(numat) time with a cell list.
@@ -240,11 +249,17 @@
   end if
   end function hb_dist
 
-  double precision function H_bonds4(H_i, i, j, d_list, nd_list)
+  double precision function H_bonds4(H_i, i, j, cell_y, d_list, nd_list, d_cell)
 !
 ! Rezac J., Hobza P., "Advanced Corrections of Hydrogen Bonding and
 ! Dispersion for Semiempirical Quantum Mechanical Methods", J. Chem.
 ! Theory and Comp 8, 141-151 (2012).
+!
+!  j is the donor X of X-H_i...i, and the acceptor i is in image cell_y.  On exit,
+!  d_list(1:nd_list) holds the atoms the energy depends on, and d_cell(:, 1:nd_list) the cell
+!  image of each (see hb_image): X is in the central cell, H_i is the image nearest X, and the neighbours that the valence
+!  sums use are the images nearest the atom they are summed around.  The distances and the
+!  angle of X-H_i...i are taken from those positions.
 !
   use common_arrays_C, only: coord, nat
   use hb4_coords_C, only : hb_xyz
@@ -252,12 +267,14 @@
   use molkst_C, only : numat, N_Hbonds, numcal, method_PM6_D3H4, method_PM7, method_PM8, &
     method_pm6_d3h4x, method_pm6_org
   implicit none
-  integer, intent (in) :: H_i, i, j
-  integer, intent (out) :: d_list(20), nd_list
+  integer, intent (in) :: H_i, i, j, cell_y(3)
+  integer, intent (out) :: d_list(20), nd_list, d_cell(3,20)
 !
 !  Local variables
 !
-  integer :: d_i, a_i, k, kk, o1, o2, cc, icalcn = -1
+  integer :: d_i, a_i, k, kk, o1, o2, cc, icalcn = -1, cell_i(3), cell_h(3), cell_d(3), cell_a(3), &
+    cell_o1(3), cell_cc(3), cell_o2(3)
+  double precision :: x_i(3), x_j(3), x_h(3)
   double precision :: rda, rih, rjh, angle, rdh, rah, e_radial, a, x, e_angular, &
     e_para, e_bond_switch, e_scale_w, e_scale_chd, e_scale_cha, rdhs, ravgs, &
     hydrogens, others, slope, v, fv, fv2, f_o1, f_o2, f_cc, cdist, &
@@ -265,7 +282,7 @@
   double precision :: M_PI = 3.141592653589793d0, &
     para_oh_o = 2.32d0, para_oh_n = 3.10d0, para_nh_o = 1.07d0, para_nh_n = 2.01d0, &
     multiplier_wh_o = 0.42d0, multiplier_nh4 = 3.61d0, multiplier_coo = 1.41d0
-  double precision, external :: hb_dist, cvalence_contribution
+  double precision, external :: hb_dist, cvalence_contribution, hb_r, hb_angle
   save :: icalcn
     cv_cc = 0.d0
     if (icalcn /= numcal) then
@@ -305,9 +322,25 @@
 !
     if (.not. allocated(nb_start)) call hb4_neighbour_list
     if (size(nb_start) /= numat + 1) call hb4_neighbour_list
+!
+!  X (atom j) in the central cell, H in the image nearest X, the acceptor in image cell_y
+!
+    cell_i = cell_y
+    if (associated(hb_xyz)) then
+      x_j = hb_xyz(:, j)
+      call hb_image(hb_xyz, H_i, x_j, cell_h, x_h)
+      call hb_pos(hb_xyz, i, cell_i, x_i)
+    else
+      x_j = coord(:, j)
+      call hb_image(coord, H_i, x_j, cell_h, x_h)
+      call hb_pos(coord, i, cell_i, x_i)
+    end if
     d_list(1) = i
     d_list(2) = j
     d_list(3) = H_i
+    d_cell(:,1) = cell_i
+    d_cell(:,2) = 0
+    d_cell(:,3) = cell_h
     nd_list = 3
 !
 ! Iterate over donor/acceptor pairs
@@ -316,7 +349,7 @@
     if (.not. associated(hb_xyz)) N_Hbonds = 0
 ! Calculate donor-acceptor distance
 !
-    rda = hb_dist(i, j)
+    rda = hb_r(x_i, x_j)
 !
 ! Iterate over hydrogens
 !
@@ -324,13 +357,9 @@
 !
 ! Distances to hydrogen
 !
-    rih = hb_dist(i, h_i)
-    rjh = hb_dist(j, h_i)
-    if (associated(hb_xyz)) then
-      call bangle(hb_xyz, i, h_i, j, angle)
-    else
-      call bangle(coord, i, h_i, j, angle)
-    end if
+    rih = hb_r(x_i, x_h)
+    rjh = hb_r(x_j, x_h)
+    angle = hb_angle(x_i, x_h, x_j)
     angle = M_PI - angle
     if (angle >= M_PI/2.d0) then
       continue
@@ -342,11 +371,15 @@
     if (rih < rjh) then
       d_i = i
       a_i = j
+      cell_d = cell_i
+      cell_a = 0
       rdh = rih
       rah = rjh
     else
       d_i = j
       a_i = i
+      cell_d = 0
+      cell_a = cell_i
       rdh = rjh
       rah = rih
     end if
@@ -413,9 +446,9 @@
       do kk = nb_start(d_i), nb_start(d_i + 1) - 1
         k = nb_list(kk)
         if (nat(k) == 1) then
-          hydrogens = hydrogens + cvalence_contribution(d_i, k, d_list, nd_list)
+          hydrogens = hydrogens + cvalence_contribution(d_i, cell_d, k, d_list, nd_list, d_cell)
         else
-          others = others + cvalence_contribution(d_i, k, d_list, nd_list)
+          others = others + cvalence_contribution(d_i, cell_d, k, d_list, nd_list, d_cell)
         end if
       end do
 !
@@ -448,7 +481,7 @@
       v = 0.d0
       do kk = nb_start(d_i), nb_start(d_i + 1) - 1
         k = nb_list(kk)
-        v = v + cvalence_contribution(d_i, k, d_list, nd_list)
+        v = v + cvalence_contribution(d_i, cell_d, k, d_list, nd_list, d_cell)
       end do
       if (v > 3.d0) then
         v = v - 3.d0
@@ -464,6 +497,7 @@
     f_o2 = 0.d0
     f_cc = 0.d0
     o1 = a_i
+    cell_o1 = cell_a
     o2 = -1
     cc = -1
     if (nat(a_i) == 8) then
@@ -475,7 +509,7 @@
       cv_o1 = 0.d0
       do kk = nb_start(o1), nb_start(o1 + 1) - 1
         k = nb_list(kk)
-        v = cvalence_contribution(o1, k, d_list, nd_list)
+        v = cvalence_contribution(o1, cell_o1, k, d_list, nd_list, d_cell)
         cv_o1 = cv_o1 + v! Sum O1 valence
         sum = hb_dist(o1, k)
         if (v > 0.d0 .and. nat(k) == 6 .and. sum < cdist) then
@@ -487,11 +521,12 @@
 ! If C found, look for the second O
 !
       if (cc /= -1) then
+        call hb_rel_cell(o1, cell_o1, cc, cell_cc)
         odist = 9.9d9
         cv_cc = 0.d0
         do kk = nb_start(cc), nb_start(cc + 1) - 1
           k = nb_list(kk)
-          v = cvalence_contribution(cc, k, d_list, nd_list)
+          v = cvalence_contribution(cc, cell_cc, k, d_list, nd_list, d_cell)
           cv_cc = cv_cc + v
           sum = hb_dist(cc, k)
           if ((v > 0.d0) .and. (k /= o1) .and. (nat(k) == 8) .and. (sum < odist)) then
@@ -508,9 +543,10 @@
 ! Get O2 valence
 !
         cv_o2 = 0.d0
+        call hb_rel_cell(cc, cell_cc, o2, cell_o2)
         do kk = nb_start(o2), nb_start(o2 + 1) - 1
           k = nb_list(kk)
-          cv_o2 = cv_o2 +cvalence_contribution(o2, k, d_list, nd_list)
+          cv_o2 = cv_o2 +cvalence_contribution(o2, cell_o2, k, d_list, nd_list, d_cell)
         end do
         f_o1 = max(1.d0 - abs(1.d0 - cv_o1), 0.d0)
         f_o2 = max(1.d0 - abs(1.d0 - cv_o2), 0.d0)
@@ -627,13 +663,16 @@
   end function poly
 
 
-   function cvalence_contribution(atom_a, atom_b, d_list, nd_list)
+   function cvalence_contribution(atom_a, cell_a, atom_b, d_list, nd_list, d_cell)
+!
+!  atom_a is in image cell_a; atom_b is taken in the image nearest atom_a.
+!
     use common_arrays_C, only: nat
     use radii_C, only : covalent_radii
     implicit none
-    integer, intent (in) :: atom_a, atom_b
-    integer, intent (inout) :: d_list(20), nd_list
-    integer :: i
+    integer, intent (in) :: atom_a, atom_b, cell_a(3)
+    integer, intent (inout) :: d_list(20), nd_list, d_cell(3,20)
+    integer :: i, cell_b(3)
     double precision :: r, ri, rj, r0, r1, x, cvalence_contribution
     double precision, external :: hb_dist
     ri = covalent_radii(nat(atom_a))
@@ -648,13 +687,49 @@
     else
       x = (r - r0)/(r1 - r0)
       cvalence_contribution = 1.d0 - (-20.d0*x**7 + 70.d0*x**6 -84.d0*x**5 + 35.d0*x**4)
-      do i = 1, nd_list
-        if (d_list(i) == atom_b) exit
-      end do
-      if (i > nd_list) then
-        nd_list = nd_list + 1
-        d_list(nd_list) = atom_b
-      end if
+!
+!  In the switching region the contribution depends on the positions of both atoms:
+!  both go in the list of atoms whose gradient is wanted (atom_a can be the carboxylate
+!  C or the second O, which are not otherwise in the list).
+!
+      call add_to_d_list(atom_a, cell_a)
+      call hb_rel_cell(atom_a, cell_a, atom_b, cell_b)
+      call add_to_d_list(atom_b, cell_b)
     end if
     return
+    contains
+    subroutine add_to_d_list(atom, cell)
+      integer, intent(in) :: atom, cell(3)
+      do i = 1, nd_list
+        if (d_list(i) == atom) return
+      end do
+      if (nd_list < size(d_list)) then
+        nd_list = nd_list + 1
+        d_list(nd_list) = atom
+        d_cell(:,nd_list) = cell
+      end if
+    end subroutine add_to_d_list
   end function cvalence_contribution
+  subroutine hb_rel_cell(a, cell_a, b, cell_b)
+!
+!  cell_b: the image of atom b nearest atom a, when atom a is in image cell_a
+!  (on the thread's coordinates hb_xyz if they are set, as hb_dist)
+!
+  use common_arrays_C, only : coord
+  use hb4_coords_C, only : hb_xyz
+  use molkst_C, only : id
+  implicit none
+  integer, intent(in) :: a, b, cell_a(3)
+  integer, intent(out) :: cell_b(3)
+  double precision :: r, v(3)
+  if (id == 0) then
+    cell_b = 0
+    return
+  end if
+  if (associated(hb_xyz)) then
+    call distance_v(hb_xyz, b, a, r, v, cell_b)
+  else
+    call distance_v(coord, b, a, r, v, cell_b)
+  end if
+  cell_b = cell_b + cell_a
+  end subroutine hb_rel_cell
