@@ -19,7 +19,7 @@
       use molkst_C, only : numat, nclose, nopen, fract, nalpha, nelecs, nbeta, &
       & norbs, nvar, gnorm, iflepo, enuclr,elect, ndep, nscf, numcal, numcal0, escf, &
       & keywrd, os, verson, time0, moperr, last, iscf, id, pressure, mol_weight, &
-      jobnam, line, mers, uhf, method_indo, &
+      jobnam, line, mers, uhf, method_indo, cell_spacing, small_cell, &
       density, formula, mozyme, mpack, stress, &
       sz, ss2, maxtxt, E_disp, E_hb, E_hh, l_normal_html, &
       no_pKa, nalpha_open, nbeta_open, use_ref_geo, N_Hbonds, caltyp, &
@@ -181,6 +181,8 @@
       '(10X,''FINAL STRESS            ='',F17.5,'' KCAL/MOL''  ,'' ='',F14.5,'' KJ/MOL'')') stress, stress*4.184D0
         write (iw, &
       '(10X,''FINAL HEAT OF FORMATION ='',F17.5,'' KCAL/MOL''  ,'' ='',F14.5,'' KJ/MOL'')') escf - stress, (escf - stress)*4.184D0
+        if (id > 0 .and. cell_spacing < small_cell) write(iw,'(10x,a,f0.2,a)') &
+          "NOTE: Small unit cell (", cell_spacing, " Angstroms): the heat may change in a larger cell"
         call  geo_diff(sum, rms, .false.)
         sum = 0.d0
         rms = 0.d0
@@ -210,6 +212,8 @@
         if(.not. method_indo) then
           write (iw, &
           '(4/10X,''FINAL HEAT OF FORMATION ='',F17.5,'' KCAL/MOL''  ,'' ='',F14.5,'' KJ/MOL'')') escf, escf*4.184D0
+          if (id > 0 .and. cell_spacing < small_cell) write(iw,'(10x,a,f0.2,a)') &
+            "NOTE: Small unit cell (", cell_spacing, " Angstroms): the heat may change in a larger cell"
         endif
       end if
       elect = elect + solv_energy
