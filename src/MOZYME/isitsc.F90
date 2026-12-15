@@ -22,8 +22,15 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
     integer, intent (inout) :: iemax, iemin
     double precision, intent (in) :: emin, escf, selcon, tstart
     double precision, external :: seconds
-    logical :: scf1 = .false., tlimit
+    logical :: scf1 = .false., tlimit, stalled
+    !
+    !  Default MOZYME criteria (scfcri, without PRECISE), and the window, in iterations, over
+    !  which PLS must fall by 10% to count as still converging (see below).
+    !
+    double precision, parameter :: selcon_default = 1.d-2, fmo_default = 5.d0*selcon_default
+    integer, parameter :: n_stall = 10
     integer :: i, iemax1, iemin1
+    double precision :: pls_hist(2*n_stall) = 0.d0
     double precision :: energy_test, fmo_test, tnow
     double precision, dimension (10) :: escf0
     data escf0 / 10 * 0.d0 /
@@ -34,11 +41,26 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
    !
     energy_test = selcon
     fmo_test = selcon * 5.0d0
+    !
+    !  With a criterion tighter than the default (PRECISE, SCFCRT, RELSCF), the 2 by 2 rotations
+    !  of diagg2 can leave PLS, the largest occ-vir element, on a plateau above fmo_test
+    !  (about 1.d-3; the largest element changes sign on every iteration).  The SCF is then as
+    !  converged as diagg2 can make it: accept it once the smallest PLS of the last n_stall
+    !  iterations is not 10% below the smallest of the n_stall before them, and the default
+    !  criteria are satisfied, rather than iterate to itrmax and fail.  Iteration 1 is not used:
+    !  when the SCF starts from an earlier density, its PLS can be far below the later ones.
+    !
+    pls_hist(2:) = pls_hist(:2*n_stall - 1)
+    pls_hist(1) = ovmax
+    stalled = (selcon < selcon_default .and. niter > 2*n_stall .and. ovmax < fmo_default .and. &
+      Abs (energy_diff) < selcon_default)
+    if (stalled) stalled = (minval(pls_hist(:n_stall)) > 0.9d0*minval(pls_hist(n_stall + 1:)))
+    if (stalled) scf1 = .true.
 
     tlimit = index(keywrd,' CYCLES') + index(keywrd,' BIGCYCLES') == 0
     tnow = seconds(2)
     if (ovmax < fmo_test .and. Abs (energy_diff) < energy_test &
-         & .and. scf1 .or. niter > itrmax &
+         & .and. scf1 .or. stalled .or. niter > itrmax &
          & .or. (tlimit .and. tnow - tstart >= tleft)) then
       okscf = .true.
       if (scf1) then

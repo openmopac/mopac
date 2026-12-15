@@ -196,6 +196,8 @@ module MOZYME_C
     odd_h,       &      !  Control print of banner for quentionable number of hydrogen atoms
     lstart_res(-20:maxres), &  !
     use_three_point_extrap
+  logical :: precise_scf = .false. ! True if PRECISE was requested.  run_mopac removes PRECISE
+                                   ! from keywrd for MOZYME, so scfcri cannot see it there.
 !
 !++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 !

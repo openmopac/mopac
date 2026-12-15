@@ -49,7 +49,7 @@
       USE chanel_C, only : ir, iw, iarc, output_fn, end_fn, iend, &
         archive_fn, log, ilog, xyz_fn, job_fn, log_fn
 !
-      use MOZYME_C, only : rapid, nres, refnuc, uni_res
+      use MOZYME_C, only : rapid, nres, refnuc, uni_res, precise_scf
 !
       use meci_C, only : nmos, lab
 !
@@ -495,7 +495,12 @@
         end if
       end if
       if (mozyme) then
-        if (index(keywrd, " PRECISE") /= 0) then
+!
+!  PRECISE is removed for MOZYME, but its tighter SCF criterion is kept (precise_scf):
+!  the analytic gradient is only correct for a converged density.
+!
+        precise_scf = (index(keywrd, " PRECISE") /= 0)
+        if (precise_scf) then
           call l_control("PRECISE", len_trim("PRECISE"), -1)
           if (index(keywrd, " LET") == 0) call l_control("LET", len_trim("LET"), 1)
         end if

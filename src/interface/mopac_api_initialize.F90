@@ -55,7 +55,7 @@ submodule (mopac_api:mopac_api_operations) mopac_api_initialize
     rhf, uhf, & ! logical flags for spin restrictions
     atheat, & ! total atomic heat of formation
     keywrd_txt, keywrd_quoted, koment, title, refkey, allkey ! other text extracted from input files
-  use MOZYME_C, only : nres, uni_res, refnuc
+  use MOZYME_C, only : nres, uni_res, refnuc, precise_scf
   use parameters_C, only : tore, & ! number of valence electrons per element
     ios, iop, iod, & ! number of s, p, and d valence electrons per element (data)
     ams, & ! standard atomic masses (data)
@@ -128,6 +128,8 @@ contains
     fpc(:) = fpcref(1,:)
     ! assemble virtual keyword line
     keywrd = trim(keywrd) // " LET NOSYM GEO-OK"
+    ! PRECISE is never used here; clear the flag that a MOZYME job run by run_mopac may have set
+    precise_scf = .false.
     write(num2str,'(i6)') system%charge
     keywrd = trim(keywrd) // " CHARGE=" // adjustl(num2str)
     if (system%pressure /= 0.d0) then
