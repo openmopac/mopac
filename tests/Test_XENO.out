@@ -1,16 +1,20 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v22.0.6                                **
+ **                              MOPAC v23.2.6                                **
  **                                                                           **
  *******************************************************************************
- **          Digital Object Identifier (DOI): 10.5281/zenodo.6511958          **
- **    Visit the DOI location for information on how to cite this program.    **
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
  *******************************************************************************
 
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE:                                Thu Apr 13 11:25:40 2023  *
+ *  CALCULATION DONE: (MAX THREADS = 11)             Wed Dec 16 16:10:11 2026  *
  *  XENO       - RENAME PROTEIN FRAGMENTS AND SMALL MOLECULES
  *  START_RES  - STARTING RESIDUE NUMBERS DEFINED
  *  Keyword:     START_RES=(10B 20B 30B 31B 32B 33B) 
@@ -20,9 +24,10 @@
  *  0SCF       - AFTER READING AND PRINTING DATA, STOP
  *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
  *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  OUTPUT=    - REDUCE OUTPUT FOR SYSTEMS OF MORE THAN 100000 ATOMS
  *  HTML       - WRITE HTML SCRIPT TO READ PDB FILE USING JSMOL
  *******************************************************************************
- START_RES=(10B 20B 30B 31B 32B 33B)  CHAINS=(BBBBBB)          0scf HTML residues XENO=(B11=H2S;B33=BEN)
+ START_RES=(10B 20B 30B 31B 32B 33B)  CHAINS=(BBBBBB)          0scf HTML residues XENO=(B11=H2S;B33=BEN) OUTPUT=100000
 
 
    ATOM   CHEMICAL          X               Y               Z
@@ -532,7 +537,7 @@
 *REMARK  MOPAC 2012, Version: 15.339W Date: Dec 05 2015 10:16
 *REMARK   3 PO4 = Phosphate res:   31
 *REMARK   3 BEN = Not identified; C 6 H 6            =    12 atoms res:   33
- START_RES=(10B 20B 30B 31B 32B 33B)  CHAINS=(BBBBBB)          0scf HTML
+ START_RES=(10B 20B 30B 31B 32B 33B)  CHAINS=(BBBBBB)          0scf HTML OUTPUT=100000
 
 
   N(ATOM      1  N   ASP B  10)   0.00000000 +1   0.00000000 +1   0.00000000 +1

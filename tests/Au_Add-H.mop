@@ -1,4 +1,4 @@
- MOZYME  METAL=(Na,AU(+3)) add-h site=(salt) 
+ MOZYME  METAL=(Na,AU(+3)) add-h site=(salt) OUTPUT=100000
  Test of Au(+3)
 
   N(ATOM      1  N   GLY A   1) -25.75799354 +1   6.90300325 +1  -6.72399890 +1

@@ -337,6 +337,8 @@ module molkst_C
      prt_normal_coords, & ! TRUE if normal coordinates in a FORCE matrix calculation to be printed
      prt_orientation,   & ! TRUE if orientation in a FORCE matrix calculation to be printed
      prt_velocity,      & ! TRUE if velocity vector in IRC/DRC to be printed
+     prt_eigenvalues,   & ! TRUE if the eigenvalues are to be printed
+     l_reduced_output = .false., & ! TRUE if OUTPUT, or more than OUTPUT=n atoms (default 100), reduces the output
      dummy_present,     & !
      l_normal_html,     & ! TRUE if a normal HTML file is to be generated. After it's generated, set FALSE
      is_PARAM=.false.,  & !  This will be set "TRUE" in a PARAM run

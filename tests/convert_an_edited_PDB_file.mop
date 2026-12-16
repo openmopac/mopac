@@ -1,4 +1,4 @@
- add-H RESEQ HTML
+ add-H RESEQ HTML OUTPUT=100000
  Test that ADD-H and RESEQ work correctly.
 
 HEADER  

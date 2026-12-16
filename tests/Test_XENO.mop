@@ -3,7 +3,7 @@
 *  Change residue B11 from Glu to His, correct B12, and identify the ligand group HET, B33, as benzene.
 *  Then print it out as a new PDB file.
 *
-         0scf HTML residues XENO=(B11=H2S;B33=BEN) 
+         0scf HTML residues XENO=(B11=H2S;B33=BEN) OUTPUT=100000
 
 
 HEADER  data-set: G:\tm\Check on TERs

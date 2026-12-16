@@ -1601,11 +1601,14 @@ subroutine wrtcon (allkey)
 end subroutine wrtcon
 subroutine wrtout (allkey)
   use molkst_C, only : keywrd, mozyme, maxtxt, line, prt_coords, prt_gradients, prt_cart, prt_charges, prt_pops, &
-    prt_topo, prt_force, prt_normal_coords, prt_orientation, prt_velocity, backslash, is_PARAM
+    prt_topo, prt_force, prt_normal_coords, prt_orientation, prt_velocity, backslash, is_PARAM, &
+    prt_eigenvalues, l_reduced_output, natoms
+  use common_arrays_C, only : labels
   use chanel_C, only: iw0, iw, log, input_fn
   implicit none
   character (len=1000), intent (inout) :: allkey
-  integer :: i, j
+  integer :: i, j, n_real, n_limit
+  logical :: l_auto
   logical, external :: myword
   double precision, external :: reada
   intrinsic Index, Nint
@@ -1623,7 +1626,41 @@ subroutine wrtout (allkey)
     write (iw,'(" *  AUX        - OUTPUT AUXILIARY INFORMATION")')
     if (myword(allkey, " AUX")) i = i + 1
   end if
-  if (index(allkey, " OUTPUT") > 0) then
+!
+!  Reduced output: with OUTPUT, or automatically when the system has more than n atoms,
+!  where n is 100 or set by OUTPUT=n.  LARGE turns the automatic reduction off.
+!
+  n_limit = 100
+  i = index(keywrd, " OUTPUT=")
+  if (i /= 0) n_limit = nint(reada(keywrd, i + 8))
+  n_real = 0
+  if (allocated(labels) .and. natoms > 0) &
+    n_real = count(labels(:min(natoms, size(labels))) /= 99 .and. labels(:min(natoms, size(labels))) /= 107)
+  l_auto = (index(keywrd, " OUTPUT=") /= 0 .or. index(allkey, " OUTPUT") == 0) .and. &
+    n_real > n_limit .and. index(keywrd, " LARGE") == 0
+  l_reduced_output = .false.
+  if (index(keywrd, " OUTPUT=") /= 0) then
+    if (myword(allkey, " OUTPUT")) continue  ! OUTPUT=n only sets the limit
+    if (.not. l_auto) write (iw,'(" *  OUTPUT=    - REDUCE OUTPUT FOR SYSTEMS OF MORE THAN ",i0," ATOMS")') n_limit
+  end if
+  if (l_auto) then
+    l_reduced_output = .true.
+    prt_coords        = .false.
+    prt_cart          = .false.
+    prt_charges       = .false.
+    prt_pops          = .false.
+    prt_topo          = .false.
+    prt_eigenvalues   = .false.
+    prt_gradients     = (index(keywrd, " GRAD") /= 0)  ! asked for by keyword
+    prt_force         = .true.
+    prt_normal_coords = .true.
+    prt_orientation   = .true.
+    prt_velocity      = .true.
+    write (iw,'(" *  OUTPUT     - REDUCED OUTPUT: THE SYSTEM HAS MORE THAN ",i0," ATOMS")') n_limit
+    write (iw,'(" *               (USE LARGE FOR FULL OUTPUT, OUTPUT=n TO CHANGE THE LIMIT,")')
+    write (iw,'(" *                OR OUTPUT(letters) TO CHOOSE WHAT IS PRINTED)")')
+  else if (index(allkey, " OUTPUT") > 0) then
+    l_reduced_output = .true.
     i = index(allkey, " OUTPUT(") + 1
     if (i > 1) then
       j = index(allkey(i + 4:), ") ") + i + 3
@@ -1641,6 +1678,7 @@ subroutine wrtout (allkey)
     prt_normal_coords = (index(line, "N") /= 0)
     prt_orientation   = (index(line, "O") /= 0)
     prt_velocity      = (index(line, "V") /= 0)
+    prt_eigenvalues   = (index(line, "E") /= 0)
     if (prt_gradients .or. i > 1) then
       write (iw,'(" *  OUTPUT     - REDUCE OUTPUT, BUT PRINT:")')
     else
@@ -1656,6 +1694,7 @@ subroutine wrtout (allkey)
     if (prt_normal_coords) write (iw,'(" *           N - NORMAL COORDINATES")')
     if (prt_orientation)   write (iw,'(" *           O - ORIENTATION)")')
     if (prt_velocity)      write (iw,'(" *           V - VELOCITY)")')
+    if (prt_eigenvalues)   write (iw,'(" *           E - EIGENVALUES")')
     if (.not. myword(allkey, " OUTPUT")) return ! An impossible option
     if (index(keywrd, " FORCE ") /= 0 .and. .not. prt_force ) then
       if (index(keywrd, " GEO-OK") + index(keywrd, " ISOTOPE") == 0) then
@@ -1674,6 +1713,7 @@ subroutine wrtout (allkey)
     prt_normal_coords = .TRUE.
     prt_orientation   = .TRUE.
     prt_velocity      = .TRUE.
+    prt_eigenvalues   = .TRUE.
   end if
   if (myword(allkey, " MOPAC"))   write (iw,'(" *  MOPAC      - USE OLD MOPAC CONVENTION FOR FIRST THREE ATOMS")')
   if (myword(allkey, " NOINT"))   write (iw,'(" *  NOINTER    - THIS KEYWORD HAS BEEN REPLACED BY PRTINT")')
