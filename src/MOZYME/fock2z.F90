@@ -34,7 +34,7 @@ end subroutine fock2z
 !
 subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
      & ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks, l_ewald
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, l_ewald, n_omp_blocks
     use cosmo_C, only : useps
     use parameters_C, only: am, dd, ad, tore
     use funcon_C, only: ev, a0
@@ -803,8 +803,8 @@ end subroutine fz2
 !
 subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
      & kopt, ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks, l_ewald
-    use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, &
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, l_ewald, n_omp_blocks
+    use MOZYME_C, only : sp_ptr, sp_j, sp_v, sp_diag, pl_ptr, pl_j, pl_ij, &
        & direct, semidr
     use parameters_C, only: am, dd, ad, tore
     use cosmo_C, only: useps
@@ -853,6 +853,9 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     ! Pair lists: jx runs over the partners of atom ii, jj = the partner, kij = ijbo(ii, jj)
     logical :: far
     integer :: jx, njx, npl, kij
+    !  Row ii of nijbo (sparse, MOZYME_C) copied into a work array, -1 elsewhere
+    integer, allocatable :: wrow(:), wrt(:)
+    integer :: lastr, lastt
     integer, allocatable :: krst(:), kren(:), dpos(:)
     double precision, allocatable :: fd(:), fdc(:,:)
     integer :: it, nt, ia, kd, ndiag, ith, ib, nb
@@ -911,7 +914,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     l = 0
     do ii = 1, numat
       q(ii) = tore(nat(ii)) - qe(ii)
-      i = nijbo (ii, ii)
+      i = sp_diag(ii)
       iab = iorbs(ii)
       m = 0
       do j = 1, iab
@@ -952,7 +955,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     if (.not. allocated(cmap)) allocate (cmap(mpack))
     kd = 0
     do ia = 1, numat
-      i = nijbo (ia, ia)
+      i = sp_diag(ia)
       do j = 1, (iorbs(ia)*(iorbs(ia)+1))/2
         kd = kd + 1
         dpos(kd) = i + j
@@ -961,6 +964,9 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     end do
     kr = 0
     ired = 1
+    allocate (wrow(numat))
+    wrow = -1
+    lastr = 0
     do ii = 1, numat
       calci = (kopt(ired) == ii)
       if (calci .and. ired < numat) then
@@ -973,6 +979,18 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         end if
       calcia(ii) = calci
       krst(ii) = kr
+      !  row ii of nijbo in wrow (MOZYME_C), for the loop over every jj below
+      if (.not. direct .and. .not. semidr) then
+        if (lastr > 0) then
+          do kd = sp_ptr(lastr), sp_ptr(lastr+1) - 1
+            wrow(sp_j(kd)) = -1
+          end do
+        end if
+        do kd = sp_ptr(ii), sp_ptr(ii+1) - 1
+          wrow(sp_j(kd)) = sp_v(kd)
+        end do
+        lastr = ii
+      end if
       iab = iorbs(ii)
       if (iab /= 0 .and. .not. direct) then
         !
@@ -988,13 +1006,13 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         do jx = 1, njx
           if (.not. semidr) then
             jj = jx
-            kij = nijbo(jj, ii)
+            kij = wrow(jj)
           else if (jx <= npl) then
             jj = pl_j(pl_ptr(ii) + jx - 1)
             kij = pl_ij(pl_ptr(ii) + jx - 1)
           else
             jj = ii
-            kij = nijbo(ii, ii)
+            kij = sp_diag(ii)
           end if
           jba = iorbs(jj)
           if (kij >= 0) then
@@ -1028,6 +1046,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       end if
     end do
     krst(numat+1) = kr
+    deallocate (wrow)
     krinc = 0
     nb = Min(n_omp_blocks, Max(numat, 1))
     !  values that each block starts from (they were firstprivate per thread)
@@ -1039,9 +1058,12 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
 !$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
 !$omp   private(lj, ljj, lk, m, sum, sumdia, sumoff, ade, aee, da, r, ri2) &
 !$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
-!$omp   private(wjloc, fd, ia, kd, ith, rij, jx, njx, npl, kij) &
+!$omp   private(wjloc, fd, ia, kd, ith, rij, jx, njx, npl, kij, wrt, lastt) &
 !$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
     allocate (fd(Max(ndiag,1)))
+    allocate (wrt(numat))
+    wrt = -1
+    lastt = 0
     fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
     !  The atoms are dealt out to n_omp_blocks blocks (atom ii to block mod(ii-1, nb)+1), a
     !  number that does not depend on the number of threads.  Each block is done by one
@@ -1062,6 +1084,18 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     do ii = ib, numat, nb
       calci = calcia(ii)
       kr = krst(ii)
+      !  row ii of nijbo in wrt (MOZYME_C), for the loop over every jj below
+      if (far) then
+        if (lastt > 0) then
+          do kl = sp_ptr(lastt), sp_ptr(lastt+1) - 1
+            wrt(sp_j(kl)) = -1
+          end do
+        end if
+        do kl = sp_ptr(ii), sp_ptr(ii+1) - 1
+          wrt(sp_j(kl)) = sp_v(kl)
+        end do
+        lastt = ii
+      end if
         iab = iorbs(ii)
         if (iab /= 0) then
           iim1 = ii - ione
@@ -1074,13 +1108,13 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
           do jx = 1, njx
             if (far) then
               jj = jx
-              kij = nijbo(jj, ii)   ! = nijbo(ii, jj) (symmetric), read down the column
+              kij = wrt(jj)   ! = nijbo(ii, jj), row ii (wrt)
             else if (jx <= npl) then
               jj = pl_j(pl_ptr(ii) + jx - 1)
               kij = pl_ij(pl_ptr(ii) + jx - 1)
             else
               jj = ii
-              kij = nijbo(ii, ii)
+              kij = sp_diag(ii)
             end if
             calcj = calcjr(jj)
             jba = iorbs(jj)
@@ -1098,8 +1132,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   !   Use "d"-orbital specific code
                   !
-                  i = nijbo (ii, ii) + 1
-                  j = nijbo (jj, jj) + 1
+                  i = sp_diag(ii) + 1
+                  j = sp_diag(jj) + 1
                   ij = kij + 1
                      !
                   if (direct) then
@@ -1126,18 +1160,18 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   if (ii == jj) then
                     if (direct) then
-                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(nijbo(ii, ii)+1)), &
+                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(sp_diag(ii)+1)), &
                      & fdummy)
                     else
-                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(nijbo(ii, ii)+1)), &
+                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(sp_diag(ii)+1)), &
                      & fdummy)
                     end if
                   else if (direct) then
-                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(nijbo(ii, ii)+1)), &
-                   & fd(cmap(nijbo(jj, jj)+1)))
+                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(sp_diag(ii)+1)), &
+                   & fd(cmap(sp_diag(jj)+1)))
                   else
-                     call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(nijbo(ii, ii)+1)), &
-                   & fd(cmap(nijbo(jj, jj)+1)))
+                     call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(sp_diag(ii)+1)), &
+                   & fd(cmap(sp_diag(jj)+1)))
                   end if
                   !
                   !  EXCHANGE TERMS
@@ -1170,8 +1204,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   sumdia = 0.d0
                   sumoff = 0.d0
                   l = kij
-                  lj = nijbo (jj, jj) + 1
-                  li = nijbo (ii, ii)
+                  lj = sp_diag(jj) + 1
+                  li = sp_diag(ii)
                   k = 0
 
 
@@ -1257,8 +1291,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   sumdia = 0.d0
                   sumoff = 0.d0
                   l = kij
-                  lj = nijbo (jj, jj)
-                  li = nijbo (ii, ii) + 1
+                  lj = sp_diag(jj)
+                  li = sp_diag(ii) + 1
                   k = 0
 
                   if (direct) then
@@ -1334,9 +1368,9 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   !                         LIGHT-ATOM - LIGHT-ATOM
                   !
-                  lii = nijbo (ii, ii) + 1
+                  lii = sp_diag(ii) + 1
                   lij = kij + 1
-                  ljj = nijbo (jj, jj) + 1
+                  ljj = sp_diag(jj) + 1
                      !
                   if (direct) then
                         !
@@ -1362,8 +1396,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
               !
               !   Use point-charge approximation
               !
-              i1 = nijbo (ii, ii)
-              j1 = nijbo (jj, jj)
+              i1 = sp_diag(ii)
+              j1 = sp_diag(jj)
 
               if (iorbs(ii)*iorbs(jj) > 0 .and. .not. l_ewald) then  ! EWALD: no short-range term beyond CUTOF2
 
@@ -1400,8 +1434,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     j1 = j1 + j
                     fd(cmap(j1)) = fd(cmap(j1)) + qe(ii) * w1
                   end do
-                  i1 = nijbo (ii, ii)
-                  j1 = nijbo (jj, jj)
+                  i1 = sp_diag(ii)
+                  j1 = sp_diag(jj)
                 end if
 
                 if ( .not. semidr) then
@@ -1554,7 +1588,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
             end if
           end do
           if (.not. direct) then
-            i = nijbo (ii, ii) + 1
+            i = sp_diag(ii) + 1
             ilim = (iab*(iab+1)) / 2
             call fock1_for_MOZYME (fd(cmap(i)), ptot(i), wj(kr+1), kr, iab, ilim)
           end if
@@ -1564,7 +1598,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       fdc(1:ndiag, ib) = fd(1:ndiag)
     end do
 !$omp end do
-    deallocate (fd)
+    deallocate (fd, wrt)
 !$omp do schedule(static)
     do kd = 1, ndiag
       sum = fdc(kd, 1)
@@ -1590,7 +1624,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
       do ii = 1, numat
           iab = iorbs(ii)
           if (iab /= 0) then
-            i = nijbo (ii, ii) + 1
+            i = sp_diag(ii) + 1
             ilim = (iab*(iab+1)) / 2
             call fock1_for_MOZYME (f(i), ptot(i), wj(kr+1), kr, iab, ilim)
           end if

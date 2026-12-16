@@ -19,7 +19,7 @@ double precision function helecz ()
 !   from e = 0.5P(H + F)
 !
     use molkst_C, only: numat
-    use MOZYME_C, only : iorbs, lijbo, nijbo, pl_ptr, pl_j, pl_ij
+    use MOZYME_C, only : iorbs, lijbo, sp_diag, pl_ptr, pl_j, pl_ij
     use common_arrays_C, only : p, h, f
 !$  use omp_lib
     use molkst_C, only: omp_paths
@@ -44,7 +44,7 @@ double precision function helecz ()
             ee = ee + p(m) * (h(m)+f(m))
           end do
         end do
-        k = nijbo (i, i)
+        k = sp_diag(i)
       else
       do j = 1, i - 1
           k = ijbo (i, j)
@@ -84,7 +84,7 @@ double precision function helecz ()
             ee = ee + p(m) * (h(m)+f(m))
           end do
         end do
-        k = nijbo (i, i)
+        k = sp_diag(i)
       else
       do j = 1, i - 1
           k = ijbo (i, j)

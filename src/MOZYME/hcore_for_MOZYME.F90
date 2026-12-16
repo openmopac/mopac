@@ -41,6 +41,7 @@ subroutine hcore_for_MOZYME ()
   double precision, dimension (2025) :: wjd, wkd
   double precision, dimension (9, 9) :: di, dibits
   double precision, allocatable :: vqc(:)
+  integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
   double precision, external :: reada
   integer, external :: ijbo
   ! OpenMP work arrays
@@ -178,6 +179,8 @@ subroutine hcore_for_MOZYME ()
   nt = 1
 !$ nt = omp_get_max_threads()
   if (.not. lpar) then
+  allocate (wnb(numat))
+  wnb = -1
   kr = 1
  !
   mm = 0
@@ -241,6 +244,7 @@ subroutine hcore_for_MOZYME ()
     !
     jred = 1
     im1 = i - ione
+    call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
     do j = 1, im1
       half = 1.d0
       if (i == 46 .and. j < 888) then
@@ -255,10 +259,10 @@ subroutine hcore_for_MOZYME ()
         !
         !   Molecular system
         !
-        if (ijbo(i, j) >= 0) then
+        if (wnb(j) >= 0) then
           if (calcij) then
             call h1elec (ni, nj, coord(1, i), coord(1, j), di)
-            ii = ijbo (i, j)
+            ii = wnb(j)
             if (i == j) then
               do i1 = 1, iorbs(i)
                 do j1 = 1, i1
@@ -284,7 +288,7 @@ subroutine hcore_for_MOZYME ()
           else if ( .not. direct) then
             kr = kr + (natorb(ni)*(natorb(ni)+1))/2 * (natorb(nj)*(natorb(nj)+1))/2
           end if
-        else if (ijbo(i, j) ==-2) then
+        else if (wnb(j) ==-2) then
           if (calcij) then
             call outer2 (ni, nj, coord(1, i), coord(1, j), w(kr), kr, e1b, e2a, enuc, id, semidr)
             enuclr = enuclr + enuc
@@ -341,7 +345,7 @@ subroutine hcore_for_MOZYME ()
         !
         !   Solid-state system
         !
-        if (ijbo(i, j) >= 0) then
+        if (wnb(j) >= 0) then
           if (calcij) then
             di = 0.D0
             do ii = -l1u, l1u
@@ -357,7 +361,7 @@ subroutine hcore_for_MOZYME ()
                 end do
               end do
             end do
-            ii = ijbo (i, j)
+            ii = wnb(j)
             if (i == j) then
               do i1 = 1, iorbs(i)
                 do j1 = 1, i1
@@ -405,7 +409,7 @@ subroutine hcore_for_MOZYME ()
           !
           e1b = 0.d0
           e2a = 0.d0
-        else if (ijbo(i, j) ==-2) then
+        else if (wnb(j) ==-2) then
           if (calcij) then
             ks = kr
             call outer2 (ni, nj, coord(1, i), coord(1, j), wj(kr), kr, &
@@ -464,6 +468,7 @@ subroutine hcore_for_MOZYME ()
         end if
       end if
     end do
+    call nijbo_row_out (i, wnb)
     ii = iorbs(i)
     ii = (ii*(ii+1)) / 2
     if (id /= 0) then
@@ -549,9 +554,10 @@ subroutine hcore_for_MOZYME ()
 !$omp parallel default(shared) &
 !$omp   private(calcij, calcj, i1, i2, ii, im1, io1, j, j1, jj, jo1, jred) &
 !$omp   private(k, kro, ks, nj, kr, i, ni, enuc, half, xj, e1b, e2a) &
-!$omp   private(wjd, wkd, di, dibits, hd, wl, wkl, en_l, ith, kd, ia) &
+!$omp   private(wjd, wkd, di, dibits, hd, wl, wkl, en_l, ith, kd, ia, wnb) &
 !$omp   firstprivate(calci)
-  allocate (hd(Max(ndiag,1)), wl(8192), wkl(8192))
+  allocate (hd(Max(ndiag,1)), wl(8192), wkl(8192), wnb(numat))
+  wnb = -1
   !  Fixed blocks of atoms (atom i to block mod(i-1, nb)+1), each done by one thread in atom
   !  order into its own hd, added in block order: H does not depend on the number of threads.
 !$omp do schedule(dynamic, 1)
@@ -563,6 +569,7 @@ subroutine hcore_for_MOZYME ()
     en_l = 0.d0
     jred = 1
     im1 = i - ione
+    call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
     do j = 1, im1
       call grow_w (wl, wkl, kr + 2100)
       half = 1.d0
@@ -575,10 +582,10 @@ subroutine hcore_for_MOZYME ()
         !
         !   Molecular system
         !
-        if (ijbo(i, j) >= 0) then
+        if (wnb(j) >= 0) then
           if (calcij) then
             call h1elec (ni, nj, coord(1, i), coord(1, j), di)
-            ii = ijbo (i, j)
+            ii = wnb(j)
             if (i == j) then
               do i1 = 1, iorbs(i)
                 do j1 = 1, i1
@@ -604,7 +611,7 @@ subroutine hcore_for_MOZYME ()
           else if ( .not. direct) then
             kr = kr + (natorb(ni)*(natorb(ni)+1))/2 * (natorb(nj)*(natorb(nj)+1))/2
           end if
-        else if (ijbo(i, j) ==-2) then
+        else if (wnb(j) ==-2) then
           if (calcij) then
             call outer2 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, e1b, e2a, enuc, id, semidr)
             en_l = en_l + enuc
@@ -653,7 +660,7 @@ subroutine hcore_for_MOZYME ()
         !
         !   Solid-state system
         !
-        if (ijbo(i, j) >= 0) then
+        if (wnb(j) >= 0) then
           if (calcij) then
             di = 0.D0
             do ii = -l1u, l1u
@@ -669,7 +676,7 @@ subroutine hcore_for_MOZYME ()
                 end do
               end do
             end do
-            ii = ijbo (i, j)
+            ii = wnb(j)
             if (i == j) then
               do i1 = 1, iorbs(i)
                 do j1 = 1, i1
@@ -717,7 +724,7 @@ subroutine hcore_for_MOZYME ()
           !
           e1b = 0.d0
           e2a = 0.d0
-        else if (ijbo(i, j) ==-2) then
+        else if (wnb(j) ==-2) then
           if (calcij) then
             ks = kr
             call outer2 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, &
@@ -769,6 +776,7 @@ subroutine hcore_for_MOZYME ()
         end if
       end if
     end do
+    call nijbo_row_out (i, wnb)
     call grow_w (wl, wkl, kr + 2100)
     ii = iorbs(i)
     ii = (ii*(ii+1)) / 2
@@ -792,7 +800,7 @@ subroutine hcore_for_MOZYME ()
     hdc(1:ndiag, ib) = hd(1:ndiag)
   end do
 !$omp end do
-  deallocate (hd, wl, wkl)
+  deallocate (hd, wl, wkl, wnb)
 !$omp do schedule(static)
   do kd = 1, ndiag
     do ia = 1, nb

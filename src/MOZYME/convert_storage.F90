@@ -23,6 +23,7 @@ subroutine convert_mat_packed_to_triangle (matrix_packed, matrix_triangle)
     use molkst_C, only: numat, norbs, mpack
     use common_arrays_C, only: nfirst, nlast
     implicit none
+    integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
     double precision, dimension (norbs*(norbs+1)/2), intent (out) :: &
          & matrix_triangle
     double precision, dimension (mpack), intent (in) :: matrix_packed
@@ -34,9 +35,14 @@ subroutine convert_mat_packed_to_triangle (matrix_packed, matrix_triangle)
       matrix_triangle(i) = 0.d0
     end do
     do i = 1, numat
+      if (.not. allocated(wnb)) then
+        allocate (wnb(numat))
+        wnb = -1
+      end if
+      call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
       do j = 1, i
-        if (ijbo(i, j) >= 0) then
-          ij = ijbo (i, j)
+        if (wnb(j) >= 0) then
+          ij = wnb(j)
           il = nfirst(i)
           iu = nlast(i)
           jl = nfirst(j)
@@ -49,6 +55,7 @@ subroutine convert_mat_packed_to_triangle (matrix_packed, matrix_triangle)
           end do
         end if
       end do
+      call nijbo_row_out (i, wnb)
     end do
 end subroutine convert_mat_packed_to_triangle
 

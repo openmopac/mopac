@@ -209,7 +209,7 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
      & ac, fmo_expanded)
   use molkst_C, only: numat, norbs
   use common_arrays_C, only : f, nfirst, nlast
-  use MOZYME_C, only : lijbo, nijbo, iorbs
+  use MOZYME_C, only : lijbo, iorbs
   !
   !.. Implicit Declarations ..
   implicit none
@@ -226,6 +226,7 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
   integer :: i, i1, i2, i4, ii, j, j1, j2, &
        & jj, jx, k, k1, kk, kl, l, loopi, loopj, kj
   integer :: i1j1, i1j2, i2j1, i2j2
+  integer, allocatable :: w1(:), w2(:)   ! rows of nijbo (see nijbo_row_in)
   integer :: k_fmo
   double precision :: flim, sum, cutoff
   integer, external :: ijbo
@@ -237,6 +238,9 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
   ! For each lmo do ...
   fmo_expanded = 0.0d0
   k_fmo = 1
+  allocate (w1(numat), w2(numat))
+  w1 = -1
+  w2 = -1
   do i = 1, nlmo
     loopi = ncxxx(i)
     !
@@ -266,12 +270,13 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
         ws(nfirst(j1)+jx-1) = 0.0d00
       end do
       kl = loopi
+      if (lijbo) call nijbo_row_in (j1, w1)
       !
       ! For each neighboring atom in the lmo do ...
       do kk = nncx(i) + 1, nncx(i) + ncx(i)
         k1 = icxxx(kk)
         if (lijbo) then
-          kj = nijbo (k1, j1)
+          kj = w1(k1)
         else
           kj = ijbo (k1, j1)
         end if
@@ -316,6 +321,7 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
         end if
         kl = kl + iorbs(k1)
       end do
+      if (lijbo) call nijbo_row_out (j1, w1)
     end do
     !
     ! Evaluate C * (F * C)
@@ -324,6 +330,10 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
       i2 = icxxx(nncx(i)+2)
     else
       i2 = i1
+    end if
+    if (lijbo) then
+      call nijbo_row_in (i1, w1)
+      call nijbo_row_in (i2, w2)
     end if
     !
     ! For each second orbital do ...
@@ -337,10 +347,10 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
           j2 = j1
         end if
         if (lijbo) then
-          i1j1 = nijbo (i1, j1)
-          i1j2 = nijbo (i1, j2)
-          i2j1 = nijbo (i2, j1)
-          i2j2 = nijbo (i2, j2)
+          i1j1 = w1(j1)
+          i1j2 = w1(j2)
+          i2j1 = w2(j1)
+          i2j2 = w2(j2)
         else
           i1j1 = ijbo (i1, j1)
           i1j2 = ijbo (i1, j2)
@@ -390,7 +400,12 @@ subroutine FlmoFromFao (nlmo, ncx, nncx, ncxxx, n_dim, &
         end if
         k_fmo = k_fmo + 1
     end do
+    if (lijbo) then
+      call nijbo_row_out (i1, w1)
+      call nijbo_row_out (i2, w2)
+    end if
   end do
+  deallocate (w1, w2)
 end subroutine FlmoFromFao
 
 !-------------------------------------------------------------------------------

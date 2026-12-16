@@ -175,6 +175,7 @@
       logical, allocatable :: act(:)
       type(gacc_t), allocatable :: gb(:)
       integer :: nt, ith, it, ib, nb
+      integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
 !***********************************************************************
@@ -256,7 +257,11 @@
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
-!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq, kmin, rmin)
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq, kmin, rmin, wnb)
+      if (mozyme) then
+        allocate (wnb(numat))
+        wnb = -1
+      end if
       aa = 0.d0
 !$omp do schedule(dynamic, 1)
       do ib = 1, nb
@@ -271,6 +276,7 @@
         ndi(2) = nat(ii)
         cdi(:,2) = coord(:,ii)
         j2 = 1
+        if (mozyme) call nijbo_row_in (ii, wnb)   ! wnb(jj) = nijbo(ii, jj), see MOZYME_C
         do jj = 1, im1
           if (mozyme) then
             if (mode == 0 .or. jopt(j2) == jj) then
@@ -291,7 +297,7 @@
 !   GET FIRST ATOM
           ndi(1) = nat(jj)
           if (mozyme) then
-            if (ijbo(ii, jj) >= 0) then
+            if (wnb(jj) >= 0) then
                   ! GET FIRST ATOM
               k = ijbo (jj, jj)
               ij = 0
@@ -317,7 +323,7 @@
                 end do
               else
                 ij = iorbs(jj)
-                k = ijbo (ii, jj)
+                k = wnb(jj)
                 do i = 1, iorbs(ii)
                   ij = ij + 1
                   l = (ij*(ij-1)) / 2
@@ -480,6 +486,7 @@
             end do
           end do
         end do
+        if (mozyme) call nijbo_row_out (ii, wnb)
       end do
       end do
 !$omp end do
@@ -510,6 +517,7 @@
           end if
         end do
       end if
+      if (allocated(wnb)) deallocate (wnb)
 !$omp end parallel
       deallocate (act, gb)
       if (nnhco /= 0) then

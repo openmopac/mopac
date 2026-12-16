@@ -19,6 +19,7 @@ subroutine vecprt_for_MOZYME(aa, numm)
     use elemts_C, only: elemnt
     use common_arrays_C, only : nat, nfirst, nlast, l_atom
     implicit none
+    integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
     double precision, dimension (mpack), intent (in) :: aa
     integer, intent (in) :: numm
     integer, parameter :: maxarr = 200
@@ -82,10 +83,15 @@ subroutine vecprt_for_MOZYME(aa, numm)
       end do
       ij = 0
       do i = 1, numat
+        if (.not. allocated(wnb)) then
+          allocate (wnb(numat))
+          wnb = -1
+        end if
+        call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
         do j = 1, i - 1
-          if (ijbo(i, j) >= 0) then
+          if (wnb(j) >= 0) then
             ij = ij + 1
-            l = ijbo (i, j)
+            l = wnb(j)
             do ii = nfirst(i), nlast(i)
               do jj = nfirst(j), nlast(j)
                 l = l + 1
@@ -95,6 +101,7 @@ subroutine vecprt_for_MOZYME(aa, numm)
             end do
           end if
         end do
+        call nijbo_row_out (i, wnb)
         ij = ij + 1
         l = ijbo (i, i)
         do ii = nfirst(i), nlast(i)

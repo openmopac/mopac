@@ -25,13 +25,36 @@
     !**********************************************************************
       use overlaps_C, only: cutof1, cutof2
       use common_arrays_C, only: coord
-      use MOZYME_C, only : lijbo, nijbo, iij, numij, ijall, iijj
+      use MOZYME_C, only : lijbo, iij, numij, ijall, iijj, sp_ptr, sp_j, sp_v, sp_diag
       implicit none
       integer, intent (in) :: ii, jj
       integer :: ik, il, iu, j, ind_i, ind_j, jm1, jm2
       double precision :: r
       if (lijbo) then
-        ijbo = nijbo(ii, jj)
+!
+!  nijbo(ii, jj) from the sparse nijbo (MOZYME_C): the diagonal directly, otherwise a
+!  binary search for jj in row ii.  A pair that is not listed has nijbo = -1.
+!  (Loops over many j for one atom i should copy row i into a work array instead.)
+!
+        if (ii == jj) then
+          ijbo = sp_diag(ii)
+          return
+        end if
+        il = sp_ptr(ii)
+        iu = sp_ptr(ii+1) - 1
+        ijbo = -1
+        do while (il <= iu)
+          j = (il + iu)/2
+          ik = sp_j(j)
+          if (ik == jj) then
+            ijbo = sp_v(j)
+            return
+          else if (ik < jj) then
+            il = j + 1
+          else
+            iu = j - 1
+          end if
+        end do
         return
       end if
 !
@@ -81,3 +104,27 @@
       ijbo = iijj(j)
       return
     end function ijbo
+!
+!  Row i of nijbo (sparse, MOZYME_C) into a work array w(numat) that is -1 elsewhere, and
+!  back to -1.  A loop that needs nijbo(i, j) for many j reads w(j) between the two calls.
+!
+    subroutine nijbo_row_in (i, w)
+      use MOZYME_C, only : sp_ptr, sp_j, sp_v
+      implicit none
+      integer, intent (in) :: i
+      integer, intent (inout) :: w(*)
+      integer :: k
+      do k = sp_ptr(i), sp_ptr(i+1) - 1
+        w(sp_j(k)) = sp_v(k)
+      end do
+    end subroutine nijbo_row_in
+    subroutine nijbo_row_out (i, w)
+      use MOZYME_C, only : sp_ptr, sp_j
+      implicit none
+      integer, intent (in) :: i
+      integer, intent (inout) :: w(*)
+      integer :: k
+      do k = sp_ptr(i), sp_ptr(i+1) - 1
+        w(sp_j(k)) = -1
+      end do
+    end subroutine nijbo_row_out

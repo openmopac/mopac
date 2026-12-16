@@ -924,13 +924,13 @@ subroutine Locate_TS
     use common_arrays_C, only : coord, geo, nbonds, ibonds, xparam, f, p, dxyz, pa, pb
     use MOZYME_C, only : icocc, icvir, ncocc, ncvir, nncf, nnce, cocc, cvir, &
         cocc_dim, icocc_dim, icvir_dim, cvir_dim, ncf, nce,  iijj, &
-        partf, partp, nijbo, iij, ijall, numij, iorbs, &
+        partf, partp, sp_ptr, sp_j, sp_v, sp_diag, iij, ijall, numij, iorbs, &
         nbonds_1, ibonds_1, icocc_1, icvir_1, ncocc_1, ncvir_1, &
         nncf_1, nnce_1, nce_1, ncf_1,  norred, nelred, &
-        nijbo_1, iijj_1, iij_1, ijall_1, numij_1, iorbs_1, &
+        sp_ptr_1, sp_j_1, sp_v_1, sp_diag_1, iijj_1, iij_1, ijall_1, numij_1, iorbs_1, &
         nbonds_2, ibonds_2, icocc_2, icvir_2, ncocc_2, ncvir_2, &
         nncf_2, nnce_2, nce_2, ncf_2,  parth, parth_1, parth_2, &
-        nijbo_2, iijj_2, iij_2, ijall_2, numij_2, iorbs_2, &
+        sp_ptr_2, sp_j_2, sp_v_2, sp_diag_2, iijj_2, iij_2, ijall_2, numij_2, iorbs_2, &
         geo_1, geo_2, dxyz_1, dxyz_2, &
         cocc_1, cvir_1, cocc_2, cvir_2, xparam_1, xparam_2, &
         partf_1, partp_1, f_1, p_1, refnuc, &
@@ -977,7 +977,10 @@ subroutine Locate_TS
         call copy_i_1(ijall,         ijall_1)
         call copy_i_1(numij,         numij_1)
         call copy_i_1(iorbs,         iorbs_1)
-        call copy_i_2(nijbo,         nijbo_1, numat)
+        call copy_i_1(sp_ptr, sp_ptr_1)
+        call copy_i_1(sp_j, sp_j_1)
+        call copy_i_1(sp_v, sp_v_1)
+        call copy_i_1(sp_diag, sp_diag_1)
         call copy_r_1(cocc,           cocc_1)
         call copy_r_1(cvir,           cvir_1)
         call copy_r_1(xparam,       xparam_1)
@@ -1017,7 +1020,10 @@ subroutine Locate_TS
         call copy_i_1(ijall,         ijall_2)
         call copy_i_1(numij,         numij_2)
         call copy_i_1(iorbs,         iorbs_2)
-        call copy_i_2(nijbo,         nijbo_2, numat)
+        call copy_i_1(sp_ptr, sp_ptr_2)
+        call copy_i_1(sp_j, sp_j_2)
+        call copy_i_1(sp_v, sp_v_2)
+        call copy_i_1(sp_diag, sp_diag_2)
         call copy_r_1(cocc,           cocc_2)
         call copy_r_1(cvir,           cvir_2)
         call copy_r_1(xparam,       xparam_2)
@@ -1058,7 +1064,10 @@ subroutine Locate_TS
         call copy_i_1(ijall_1,         ijall)
         call copy_i_1(numij_1,         numij)
         call copy_i_1(iorbs_1,         iorbs)
-        call copy_i_2(nijbo_1,         nijbo, numat)
+        call copy_i_1(sp_ptr_1, sp_ptr)
+        call copy_i_1(sp_j_1, sp_j)
+        call copy_i_1(sp_v_1, sp_v)
+        call copy_i_1(sp_diag_1, sp_diag)
         call copy_r_1(cocc_1,           cocc)
         call copy_r_1(cvir_1,           cvir)
         call copy_r_1(xparam_1,       xparam)
@@ -1096,7 +1105,10 @@ subroutine Locate_TS
         call copy_i_1(ijall_2,         ijall)
         call copy_i_1(numij_2,         numij)
         call copy_i_1(iorbs_2,         iorbs)
-        call copy_i_2(nijbo_2,         nijbo, numat)
+        call copy_i_1(sp_ptr_2, sp_ptr)
+        call copy_i_1(sp_j_2, sp_j)
+        call copy_i_1(sp_v_2, sp_v)
+        call copy_i_1(sp_diag_2, sp_diag)
         call copy_r_1(cocc_2,           cocc)
         call copy_r_1(cvir_2,           cvir)
         call copy_r_1(xparam_2,       xparam)
@@ -1109,7 +1121,7 @@ subroutine Locate_TS
         if (allocated(pb)) pb = pa
       end if
       coord(:,:numat) = geo(:,:numat)
-      if (allocated(nijbo)) call mozyme_pair_lists ()  !  nijbo was replaced: rebuild its pair lists
+      if (allocated(sp_diag)) call mozyme_pair_lists ()  !  nijbo was replaced: rebuild its pair lists
     end if
   contains
 !

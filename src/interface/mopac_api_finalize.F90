@@ -41,6 +41,7 @@ submodule (mopac_api:mopac_api_operations) mopac_api_finalize
     freq, cnorml ! vibrational properties
 
   implicit none
+  integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
 
 contains
 
@@ -177,10 +178,15 @@ contains
         if (valenc > 0.01d0) then
           bond_index(i+1) = bond_index(i+1) + 1
         end if
+        if (.not. allocated(wnb)) then
+          allocate (wnb(numat))
+          wnb = -1
+        end if
+        call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
         do j = 1, numat
           jo = iorbs(j)
-          if (i /= j .and. ijbo (i, j) >= 0) then
-            kl = ijbo (i, j) + 1
+          if (i /= j .and. wnb(j) >= 0) then
+            kl = wnb(j) + 1
             ku = kl + io * jo - 1
             sum = 0.d0
             do k = kl, ku
@@ -191,6 +197,7 @@ contains
             end if
           end if
         end do
+        call nijbo_row_out (i, wnb)
       end do
       ! 2nd pass to populate bond_atom and bond_order
       properties%bond_atom = create_int(bond_index(numat+1))
@@ -215,10 +222,15 @@ contains
           end do
         end if
         kk = bond_index(i) + 1
+        if (.not. allocated(wnb)) then
+          allocate (wnb(numat))
+          wnb = -1
+        end if
+        call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
         do j = 1, numat
           jo = iorbs(j)
-          if (i /= j .and. ijbo (i, j) >= 0) then
-            kl = ijbo (i, j) + 1
+          if (i /= j .and. wnb(j) >= 0) then
+            kl = wnb(j) + 1
             ku = kl + io * jo - 1
             sum = 0.d0
             do k = kl, ku
@@ -235,6 +247,7 @@ contains
             kk = kk + 1
           end if
         end do
+        call nijbo_row_out (i, wnb)
       end do
     else
       call bonds()

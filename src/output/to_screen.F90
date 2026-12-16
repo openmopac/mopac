@@ -88,6 +88,7 @@
 #endif
 !
   implicit none
+  integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
   character (len=*) :: text
 
   integer :: i, j, k, l, hook = 50, if, im1, jj, ii, jf, ij, opt_hook, ni, nj, &
@@ -640,9 +641,14 @@
           bi(7) = bi(5)
           bi(8) = bi(5)
           bi(9) = bi(5)
+          if (.not. allocated(wnb)) then
+            allocate (wnb(numat))
+            wnb = -1
+          end if
+          call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
           do j = 1, i - 1
             jj = iorbs(j)
-            if (i /= j .and. ijbo (i, j) >= 0) then
+            if (i /= j .and. wnb(j) >= 0) then
               nj = nat(j)
               bj(1) = betas(nj)*0.5D0
               bj(2) = betap(nj)*0.5D0
@@ -653,7 +659,7 @@
               bj(7) = bj(5)
               bj(8) = bj(5)
               bj(9) = bj(5)
-              kl = ijbo (i, j)! starting address in H matrix  minus 1
+              kl = wnb(j)! starting address in H matrix  minus 1
               do i1 = 1, ii
                 do j1 = 1, jj
                   sum =h(kl + (i1 - 1)* jj + j1)/(bi(i1) + bj(j1))
@@ -672,6 +678,7 @@
               end do
             end if
           end do
+          call nijbo_row_out (i, wnb)
 !
 ! Diagonal term
 !
@@ -729,10 +736,15 @@
         ic = 0
         do i = 1, numat
           ii = iorbs(i)
+          if (.not. allocated(wnb)) then
+            allocate (wnb(numat))
+            wnb = -1
+          end if
+          call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
           do j = 1, i
             jj = iorbs(j)
-            if (i /= j .and. ijbo (i, j) >= 0) then
-              kl = ijbo (i, j) + 1
+            if (i /= j .and. wnb(j) >= 0) then
+              kl = wnb(j) + 1
               ku = kl + ii * jj - 1
               sum = 0.d0
               do k = kl, ku
@@ -749,6 +761,7 @@
               end if
             end if
           end do
+          call nijbo_row_out (i, wnb)
           if (.not. compressed) then
             work(i) = 0.d0
             write(hook,"(10f"//fmt9p4//")") (work(j), j=1, i)
@@ -903,10 +916,15 @@
         do i = 1, numat
           if(.not. compressed) overlap2 = 0.d0
           ii = iorbs(i)
+          if (.not. allocated(wnb)) then
+            allocate (wnb(numat))
+            wnb = -1
+          end if
+          call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
           do j = 1, i - 1
             jj = iorbs(j)
-            if (i /= j .and. ijbo (i, j) >= 0) then
-              ij = ijbo (i, j)! starting address in P matrix  minus 1
+            if (i /= j .and. wnb(j) >= 0) then
+              ij = wnb(j)! starting address in P matrix  minus 1
               do i1 = 1, ii
                 do j1 = 1, jj
                   sum = p(ij + ((i1 - 1)*i1)/2 + j1)
@@ -925,6 +943,7 @@
               end do
             end if
           end do
+          call nijbo_row_out (i, wnb)
 !
 ! Diagonal term
 !
