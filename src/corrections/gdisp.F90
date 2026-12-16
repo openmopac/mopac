@@ -99,10 +99,11 @@ end module d3_cache_C
 ! based on material provided by Stefan Grimme, University of Muenster, Germany
 ! v3.1 of the DFTD3 library
 !
-  use common_arrays_C, only: nat, cell_ijk, Vab, coord
+  use common_arrays_C, only: nat, coord
   use molkst_C, only : numat, l123, l1u, l2u, l3u
+  use funcon_C, only : a0
   use d3_cache_C, only : d3_cn
-!$ use omp_lib
+  use atom_grid_C, only : grid_init, grid_near_ts, grid_free
   implicit none
   double precision, parameter :: k1 = 16.d0
   integer, parameter :: max_elem = 94, maxc = 5 ! maximum coordination number references per element
@@ -117,49 +118,96 @@ end module d3_cache_C
 !
 !  Local variables
 !
-  integer :: i, j, linij, iii, jjj, i_cell, j_cell, kkkk
+  integer :: i, j, k, p, q, nc, npair, kkkk, i_cell, j_cell, cell(3)
   double precision :: R0, r2, damp6, damp8, c6, tmp1, tmp2, r, dc6_rest, rij(3), dc6iji, dc6ijj, r6, r7, t6, t8, &
-  rcovij, expterm, dcn,x1, r42, r8, r9
-  double precision, allocatable :: drij(:), dc6i(:), dcol(:,:)
-  integer :: nt, ith, k, cell(3), t
-  double precision :: v(3), rowsum
-  integer :: bcap, blk0, blk1, nb, p
-  integer, allocatable :: boff(:), kbuf(:)
-  double precision, allocatable :: gbuf(:,:)
+  rcovij, expterm, dcn, x1, r42, r8, r9, v(3), rowsum, rthr2, rg
+  integer, allocatable :: pptr(:), pj(:), tptr(:), tl(:), kb(:), cand(:), mk(:), tcur(:)
+  double precision, allocatable :: drij(:), dc6i(:), colb(:), gbuf(:,:)
   double precision, external :: distance
-  integer, external :: lin
 !
 ! In this subroutine, array "coord" is in atomic units, not Angstroms.
 !
-  i = (numat*(numat + 1))/2
-  allocate(drij(i), dc6i(numat))
+!  Cutoffs.  The C6 and C8 terms use the pairs with r**2 <= rthr2, rthr = 15 A,
+!  the cutoff edisp uses for the energy, so that this is the gradient of that
+!  energy (before 2026-12 the cutoff here was 100 bohr).  The coordination-number
+!  term uses the pairs with r**2 < 100 bohr**2, as before.  No other pair adds
+!  anything, so only the pairs (i, j < i) closer than rg, the larger of the two
+!  plus a margin, are visited (pair list from atom_grid_C), in the order of the
+!  loops over all pairs.  Every sum below is formed in that order, whatever the
+!  number of threads.
+!
+  rthr2 = (15.d0/a0)**2
+  rg = Max(sqrt(rthr2), 10.d0)*(1.d0 + 1.d-9) + 1.d-6
   call d3_cn(numat, rcov, nat, cn)
-  dc6i = 0.d0
-  dc6_rest = 0.0d0
-  nt = 1
-!$ nt = omp_get_max_threads()
-  if (nt > 1 .and. numat > 64) then
 !
-!  drij (numat**2/2 words, 2.5 GB at 25k atoms) is set to zero row by row by
-!  the threads that use the rows in loop 1, so that its pages are spread over
-!  the memory of all the threads instead of the one that touched it first.
+!  Pair list: row i holds the j < i, in increasing order, in pj(pptr(i)+1 : pptr(i+1))
 !
-!$omp parallel do schedule(static, 8) private(i)
-    do i = 1, numat
-      drij((i*(i - 1))/2 + 1:(i*(i + 1))/2) = 0.d0
-    end do
-!$omp end parallel do
-    call gdisp_threaded()
-    return
-  end if
-  drij = 0.d0
+  call grid_init (rg, l1u, l2u, l3u)
+  allocate (pptr(numat + 1), dc6i(numat))
+  pptr(1) = 0
+!$omp parallel private(i, nc, cand, mk)
+  allocate (cand(numat), mk(numat))
+  mk = 0
+!$omp do schedule(dynamic, 64)
+  do i = 1, numat
+    call grid_near_ts (i, 1, i - 1, cand, nc, mk)
+    pptr(i + 1) = nc
+  end do
+!$omp end do
+  mk = 0
+!$omp single
+  do i = 1, numat
+    pptr(i + 1) = pptr(i) + pptr(i + 1)
+  end do
+  npair = pptr(numat + 1)
+  allocate (pj(Max(1, npair)), drij(Max(1, npair)), colb(Max(1, npair)))
+!$omp end single
+!$omp do schedule(dynamic, 64)
+  do i = 1, numat
+    call grid_near_ts (i, 1, i - 1, cand, nc, mk)
+    pj(pptr(i) + 1:pptr(i) + nc) = cand(1:nc)
+  end do
+!$omp end do
+  deallocate (cand, mk)
+!$omp end parallel
+  call grid_free ()
+!
+!  Column lists: the pairs (i > k, k), in increasing i, are tl(tptr(k)+1 : tptr(k+1))
+!
+  allocate (tptr(numat + 1), tl(Max(1, npair)), kb(Max(1, npair)))
+  tptr = 0
+  do p = 1, npair
+    tptr(pj(p) + 1) = tptr(pj(p) + 1) + 1
+  end do
+  do k = 1, numat
+    tptr(k + 1) = tptr(k + 1) + tptr(k)
+  end do
+  allocate (tcur(numat))
+  tcur = tptr(1:numat)
   do i = 2, numat
-    do j = 1, i - 1
-      r = distance(j,i)
+    do p = pptr(i) + 1, pptr(i + 1)
+      k = pj(p)
+      tcur(k) = tcur(k) + 1
+      tl(tcur(k)) = p
+    end do
+  end do
+  deallocate (tcur)
+!
+!  Loop 1: dE/dr for each pair (drij), and the sums dc6i.  Atom i's own row
+!  terms come first, then the terms of the rows i > k (colb), in increasing i.
+!
+!$omp parallel do schedule(dynamic, 16) private(i, p, j, r, v, cell, r2, r0, r42, c6, dc6iji, dc6ijj, &
+!$omp   r6, r7, r8, r9, t6, damp6, t8, damp8, tmp1, tmp2, dc6_rest, rowsum)
+  do i = 1, numat
+    rowsum = 0.d0
+    do p = pptr(i) + 1, pptr(i + 1)
+      j = pj(p)
+      drij(p) = 0.d0
+      colb(p) = 0.d0
+      call distance_v(coord, j, i, r, v, cell)
       if (r < 0.1d0) cycle
       r2 = r**2
-      if (r2 > 10000.d0) cycle
-      linij = lin(i,j)
+      if (r2 > rthr2) cycle
       r0 = r0ab(nat(j),nat(i))
       r42=r2r4(nat(i))*r2r4(nat(j))
       call get_dC6_dCNij(maxc, max_elem, c6ab, mxc(nat(i)), &
@@ -178,27 +226,50 @@ end module d3_cache_C
           damp8 =1.d0/( 1.d0+6.d0*t8 )
       tmp1 = s6*6.d0*damp6*C6/r7
       tmp2=s8*6.d0*C6*r42*damp8/r9
-      drij(linij) = drij(linij) - tmp1 - 4.d0*tmp2
-      drij(linij) = drij(linij)  + tmp1*alp6*t6*damp6 +3.d0*tmp2*alp8*t8*damp8
+      drij(p) = drij(p) - tmp1 - 4.d0*tmp2
+      drij(p) = drij(p)  + tmp1*alp6*t6*damp6 +3.d0*tmp2*alp8*t8*damp8
       dc6_rest = s6/r6*damp6 +3.d0*s8*r42/r8*damp8
 !
 !     saving all f_dmp/r6*dC6(ij)/dCN(i) for each atom for later
 !
-      dc6i(i) = dc6i(i) + dc6_rest*dc6iji
-      dc6i(j) = dc6i(j) + dc6_rest*dc6ijj
+      rowsum = rowsum + dc6_rest*dc6iji
+      colb(p) = dc6_rest*dc6ijj
+    end do
+    dc6i(i) = rowsum
+  end do
+!$omp end parallel do
+!$omp parallel do schedule(dynamic, 64) private(k, q)
+  do k = 1, numat
+    do q = tptr(k) + 1, tptr(k + 1)
+      dc6i(k) = dc6i(k) + colb(tl(q))
     end do
   end do
+!$omp end parallel do
+  deallocate (colb)
 !
 ! After calculating all derivatives dE/dr_ij w.r.t. distances,
 ! the grad w.r.t. the coordinates is calculated dE/dr_ij * dr_ij/dxyz_i
 !
-  do i = 2, numat
-    do j = 1, i - 1
-      linij = lin(i,j)
-      r = distance(j,i)
+!  Loop 2.  Each pair (i, j < i) gives g = x1*rij/r, added to atom i's block
+!  (image kkkk) and subtracted from atom j's central block.  distance(j,i) moved
+!  atom j by cell_ijk to bring it near atom i; equivalently, atom i is in image
+!  -cell_ijk (column kkkk) of atom j, which stays in the central cell.  Putting
+!  the two atoms in different images is what gives the derivative with respect
+!  to the translation vectors.  Atom k's blocks get first the terms of its own
+!  row (pass 1, rows in parallel) and then those of the rows i > k, in increasing
+!  i (pass 2, atoms in parallel), as in the loop over all pairs.
+!
+  allocate (gbuf(3, Max(1, npair)))
+!$omp parallel do schedule(dynamic, 16) private(i, p, j, r, v, cell, r2, rij, &
+!$omp   rcovij, expterm, dcn, x1, kkkk, i_cell)
+  do i = 1, numat
+    do p = pptr(i) + 1, pptr(i + 1)
+      j = pj(p)
+      kb(p) = 0
+      call distance_v(coord, j, i, r, v, cell)
       if (r < 0.1d0) cycle
       r2 = r**2
-      rij = Vab
+      rij = v
       r2 = sum(rij*rij)
       r = dsqrt(r2)
       if (r2 < 100.d0) then
@@ -208,172 +279,67 @@ end module d3_cache_C
       else
         dcn = 0.d0
       end if
-      x1 = drij(linij) + dcn*(dc6i(i) + dc6i(j))
-      iii = l123*(i - 1)
-      jjj = l123*(j - 1)
-!
-!  distance(j,i) moved atom j by cell_ijk to bring it near atom i; equivalently, atom i is in
-!  image -cell_ijk (column kkkk) of atom j, which stays in the central cell.  Putting the two
-!  atoms in different images is what gives the derivative with respect to the translation vectors.
-!
-      kkkk = (l3u - cell_ijk(3)) + (2*l3u + 1)*(l2u - cell_ijk(2) + (2*l2u + 1)*(l1u - cell_ijk(1))) + 1
-      i_cell = iii + kkkk
-      j_cell = jjj + (l123 + 1)/2
-      dxyz_temp(:,i_cell) = dxyz_temp(:,i_cell) + x1*rij/r
-      dxyz_temp(:,j_cell) = dxyz_temp(:,j_cell) - x1*rij/r
+      x1 = drij(p) + dcn*(dc6i(i) + dc6i(j))
+      kkkk = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1))) + 1
+      gbuf(:, p) = x1*rij/r
+      kb(p) = kkkk
+      i_cell = l123*(i - 1) + kkkk
+      dxyz_temp(:,i_cell) = dxyz_temp(:,i_cell) + gbuf(:, p)
     end do
   end do
-  return
-
-  contains
-!
-!  gdisp with several threads.
-!
-!  Loop 1: the rows i are shared out between threads.  drij(lin(i,j)) has one
-!  writer.  dc6i(i) gets the row's terms in the serial order; the terms that
-!  the serial code added to dc6i(j) (j < i) go to a per-thread column array
-!  dcol(:, thread), and these are added to dc6i afterwards in thread order.
-!  (With one thread the serial code above is used.)
-!
-!  Loop 2: atom k's gradient block is written by one thread, which adds the
-!  terms in the serial order: first the pairs (k, j < k), then (i > k, k).
-!  Each pair is computed twice, once for each atom; the arithmetic is the
-!  serial code's.
-!
-  subroutine gdisp_threaded()
-  allocate (dcol(numat, nt))
-  dcol = 0.d0
-!$omp parallel private(ith, i, j, r, v, cell, r2, linij, r0, r42, c6, dc6iji, dc6ijj, &
-!$omp   r6, r7, r8, r9, t6, damp6, t8, damp8, tmp1, tmp2, dc6_rest, rowsum)
-  ith = 1
-!$ ith = omp_get_thread_num() + 1
-!$omp do schedule(static, 8)
-  do i = 2, numat
-    rowsum = 0.d0
-    do j = 1, i - 1
-      call distance_v(coord, j, i, r, v, cell)
-      if (r < 0.1d0) cycle
-      r2 = r**2
-      if (r2 > 10000.d0) cycle
-      linij = lin(i,j)
-      r0 = r0ab(nat(j),nat(i))
-      r42=r2r4(nat(i))*r2r4(nat(j))
-      call get_dC6_dCNij(maxc, max_elem, c6ab, mxc(nat(i)), &
-            mxc(nat(j)), cn(i), cn(j), nat(i), nat(j), &
-            c6, dc6iji, dc6ijj)
-      r6 = r2*r2*r2
-      r7 = r6*r
-      r8=r6*r2
-      r9=r8*r
-      t6  =  (r/(rs6*R0))**( - alp6)
-      damp6  = 1.d0/( 1.d0 + 6.d0*t6 )
-      t8 = (r/(rs8*R0))**(-alp8)
-          damp8 =1.d0/( 1.d0+6.d0*t8 )
-      tmp1 = s6*6.d0*damp6*C6/r7
-      tmp2=s8*6.d0*C6*r42*damp8/r9
-      drij(linij) = drij(linij) - tmp1 - 4.d0*tmp2
-      drij(linij) = drij(linij)  + tmp1*alp6*t6*damp6 +3.d0*tmp2*alp8*t8*damp8
-      dc6_rest = s6/r6*damp6 +3.d0*s8*r42/r8*damp8
-      rowsum = rowsum + dc6_rest*dc6iji
-      dcol(j, ith) = dcol(j, ith) + dc6_rest*dc6ijj
-    end do
-    dc6i(i) = rowsum
-  end do
-!$omp end do
-!$omp end parallel
+!$omp end parallel do
+!$omp parallel do schedule(dynamic, 64) private(k, q, p, j_cell)
   do k = 1, numat
-    do t = 1, nt
-      dc6i(k) = dc6i(k) + dcol(k, t)
+    j_cell = l123*(k - 1) + (l123 + 1)/2
+    do q = tptr(k) + 1, tptr(k + 1)
+      p = tl(q)
+      if (kb(p) == 0) cycle
+      dxyz_temp(:,j_cell) = dxyz_temp(:,j_cell) - gbuf(:, p)
     end do
   end do
-  deallocate (dcol)
-
-!
-!  Loop 2.  Each pair (i, j < i) gives g = x1*rij/r, added to atom i's block
-!  (image kkkk) and subtracted from atom j's central block.  In the serial loop
-!  atom k's blocks get first the terms of the pairs (k, j < k), in increasing
-!  j, and then those of the pairs (i > k, k), in increasing i.  The rows are
-!  taken in blocks: pass 1 (rows in parallel) computes g once per pair, keeps it,
-!  and adds the row's own terms to atom i; pass 2 (atoms k in parallel) then
-!  subtracts the block's terms of the rows i > k from atom k, in increasing i.
-!  Every block of dxyz_temp thus gets the serial loop's terms (the same
-!  arithmetic) in the serial loop's order.
-!
-  bcap = 4000000
-  allocate (boff(numat + 1), gbuf(3, Max(bcap, numat)), kbuf(Max(bcap, numat)))
-  blk0 = 2
-  do while (blk0 <= numat)
-    nb = 0
-    blk1 = blk0
-    do while (blk1 <= numat)
-      if (nb + blk1 - 1 > bcap .and. blk1 > blk0) exit
-      boff(blk1) = nb
-      nb = nb + blk1 - 1
-      blk1 = blk1 + 1
-    end do
-    blk1 = blk1 - 1
-!$omp parallel do schedule(dynamic, 16) private(i, j, linij, r, v, cell, r2, rij, &
-!$omp   rcovij, expterm, dcn, x1, kkkk, i_cell, p)
-    do i = blk0, blk1
-      do j = 1, i - 1
-        p = boff(i) + j
-        kbuf(p) = 0
-        linij = lin(i,j)
-        call distance_v(coord, j, i, r, v, cell)
-        if (r < 0.1d0) cycle
-        r2 = r**2
-        rij = v
-        r2 = sum(rij*rij)
-        r = dsqrt(r2)
-        if (r2 < 100.d0) then
-          rcovij = rcov(nat(i)) + rcov(nat(j))
-          expterm = exp( - k1*(rcovij/r - 1.d0))
-          dcn =  - k1*rcovij*expterm/(r*r*(expterm + 1.d0)*(expterm + 1.d0))
-        else
-          dcn = 0.d0
-        end if
-        x1 = drij(linij) + dcn*(dc6i(i) + dc6i(j))
-        kkkk = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1))) + 1
-        gbuf(:, p) = x1*rij/r
-        kbuf(p) = kkkk
-        i_cell = l123*(i - 1) + kkkk
-        dxyz_temp(:,i_cell) = dxyz_temp(:,i_cell) + gbuf(:, p)
-      end do
-    end do
 !$omp end parallel do
-!$omp parallel do schedule(dynamic, 64) private(k, i, j_cell, p)
-    do k = 1, blk1 - 1
-      j_cell = l123*(k - 1) + (l123 + 1)/2   ! atom k stays in the central cell (see the serial loop)
-      do i = Max(blk0, k + 1), blk1
-        p = boff(i) + k
-        if (kbuf(p) == 0) cycle
-        dxyz_temp(:,j_cell) = dxyz_temp(:,j_cell) - gbuf(:, p)
-      end do
-    end do
-!$omp end parallel do
-    blk0 = blk1 + 1
-  end do
-  deallocate (boff, gbuf, kbuf)
-  end subroutine gdisp_threaded
+  deallocate (pptr, pj, drij, dc6i, tptr, tl, kb, gbuf)
+!
+!  Leave Vab, cell_ijk and temp_1..3 as the loop over all pairs left them (its last pair)
+!
+  if (numat > 1) r = distance(numat - 1, numat)
   end subroutine gdisp
 
 
   subroutine ncoord(natoms, rcov, nat, cn)
   use common_arrays_C, only: coord
+  use molkst_C, only : l1u, l2u, l3u
+  use atom_grid_C, only : grid_init, grid_near_ts, grid_free
   implicit none
-  integer nat(*),natoms, i, j, cell(3)
+  integer nat(*),natoms, i, j, cell(3), n, nc
   double precision cn(*), rcov(94)
   double precision r, damp, xn, rr, rco, v(3)
+  integer, allocatable :: cand(:), mk(:)
+!
+!  cn_cut: the pairs farther apart than 40 bohr are left out, as in DFT-D3 (its
+!  cn_thr = 1600 bohr**2).  Before 2026-12 every pair was used; each far pair
+!  added about 2e-7, so in a box of 25,000 atoms every cn was about 0.005 too
+!  large.  grid_near_ts gives the atoms within cn_cut (+ a margin) in increasing
+!  order, so each cn(i) is the sum over those j in the original order.
+!
+  double precision, parameter :: cn_cut = 40.d0
+  call grid_init (cn_cut*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
 !
 !  Each cn(i) is a sum over j in a fixed order, so the atoms i are shared out
 !  between threads; distance_v is the thread-safe form of distance.
 !
-!$omp parallel do schedule(static) if (natoms > 64) private(i, j, xn, r, v, cell, rco, rr, damp)
+!$omp parallel if (natoms > 64) private(i, j, n, nc, xn, r, v, cell, rco, rr, damp, cand, mk)
+  allocate (cand(natoms), mk(natoms))
+  mk = 0
+!$omp do schedule(dynamic, 16)
   do i = 1, natoms
+    call grid_near_ts (i, 1, natoms, cand, nc, mk)
     xn = 0.0d0
-    do j = 1, natoms
+    do n = 1, nc
+      j = cand(n)
         if (j /= i) then
           call distance_v(coord, i, j, r, v, cell)
+          if (r > cn_cut) cycle
 ! covalent distance in Bohr
           rco = rcov(nat(i)) + rcov(nat(j))
           rr = rco/r
@@ -384,7 +350,10 @@ end module d3_cache_C
     end do
     cn(i) = xn
   end do
-!$omp end parallel do
+!$omp end do
+  deallocate (cand, mk)
+!$omp end parallel
+  call grid_free ()
   return
   end subroutine ncoord
 

@@ -336,6 +336,7 @@
 
   function energy_corr_hh_rep(l_grad, dxyz)
     use common_arrays_C, only: nat, cell_ijk, Vab
+    use atom_grid_C, only : grid_init, grid_near, grid_free
     use molkst_C, only : numat, keywrd, e_hh, l123, l1u, l2u, l3u
     use chanel_C, only : iw
     use elemts_C, only: elemnt
@@ -346,27 +347,38 @@
     double precision :: e_corr, r, d_rad, g(3), energy_corr_hh_rep
     integer :: i, j, iii, jjj, i_cell, j_cell, kkkk
     double precision, external :: distance, poly
-    integer :: nt
-!$  integer, external :: omp_get_max_threads
+    integer :: n, nc, ilast, jlast
+    integer, allocatable :: cand(:)
+!
+!  hh_cut: H-H pairs farther apart than 6 A are left out (before 2026-12 every
+!  pair was used).  poly at 6 A is 2e-13 kcal/mol, and falls off as
+!  exp(-1.54*r**1.73).  grid_near gives the atoms within hh_cut (+ a margin)
+!  in increasing order, so the sums have the original order.  The pairs are
+!  few (about 30 per H atom), so one thread does them.
+!
+    double precision, parameter :: hh_cut = 6.d0
     e_hh = 0.d0
     grad_hh = 0.d0
-    nt = 1
-!$  nt = omp_get_max_threads()
-    if (nt > 1 .and. numat > 64) then
-      call hh_rep_threaded(l_grad, grad_hh, e_hh)
-      go to 99
-    end if
+    allocate (cand(numat))
+    call grid_init (hh_cut*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
+    ilast = 0
+    jlast = 0
 !
 ! Iterate over H atoms twice
 !
     do i = 1, numat
       if (nat(i) /= 1) cycle
-      do j = 1, i - 1
+      if (ilast /= 0) jlast = ilast
+      ilast = i
+      call grid_near (i, 1, i - 1, cand, nc)
+      do n = 1, nc
+        j = cand(n)
         if (nat(j) /= 1) cycle
 !
 ! Calculate distance
 !
         r = distance(j, i)
+        if (r > hh_cut) cycle
         if (cell_ijk(1) /= 0) then
           continue
         end if
@@ -393,7 +405,13 @@
         end if
       end do
     end do
-99  energy_corr_hh_rep = e_hh
+    call grid_free ()
+    deallocate (cand)
+!
+!  Leave Vab, cell_ijk and temp_1..3 as the loop over all H-H pairs left them (its last pair)
+!
+    if (jlast /= 0) r = distance(jlast, ilast)
+    energy_corr_hh_rep = e_hh
     if (l_grad) then
       dxyz = dxyz + grad_hh
       if (index(keywrd, " DERIV") > 0) then
@@ -406,108 +424,6 @@
 
   end function energy_corr_hh_rep
 
-  subroutine hh_rep_threaded(l_grad, grad_hh, e_hh)
-!
-!  energy_corr_hh_rep with several threads.  The pairs (i, j < i) of H atoms are
-!  taken in blocks of rows.  For each pair of a block, the distance and vector
-!  (from distance_v, the thread-safe form of distance, with the same arithmetic),
-!  the image of atom i, and poly's energy and derivative are found in parallel
-!  and stored.  They are then added to e_hh and grad_hh one pair at a time in the
-!  serial order, with the statements of the serial loop, so every sum is formed
-!  as in that loop whatever the number of threads.  (This is a separate routine
-!  so that the serial loop is compiled as before.)
-!
-  use common_arrays_C, only: nat, coord
-  use molkst_C, only : numat, l123, l1u, l2u, l3u
-  implicit none
-  logical, intent (in) :: l_grad
-  double precision, intent (inout) :: grad_hh(3, numat*l123), e_hh
-  integer, parameter :: maxbuf = 1000000
-  integer :: nh, ih, jh, i0, i1, p, np, cell(3), i, j, iii, jjj, i_cell, j_cell, kkkk
-  integer, allocatable :: hlist(:), ibuf(:), kbuf(:)
-  double precision, allocatable :: ebuf(:), rbuf(:), dbuf(:), vbuf(:,:)
-  double precision :: v(3), r, d_rad, e_corr, g(3), vab(3)
-  double precision, external :: poly, distance
-  nh = 0
-  do i = 1, numat
-    if (nat(i) == 1) nh = nh + 1
-  end do
-  allocate (hlist(nh))
-  nh = 0
-  do i = 1, numat
-    if (nat(i) == 1) then
-      nh = nh + 1
-      hlist(nh) = i
-    end if
-  end do
-  allocate (ebuf(maxbuf + nh), ibuf(nh + 1))
-  if (l_grad) then
-    allocate (rbuf(maxbuf + nh), dbuf(maxbuf + nh), vbuf(3, maxbuf + nh), kbuf(maxbuf + nh))
-  else
-    allocate (rbuf(1), dbuf(1), vbuf(3, 1), kbuf(1))
-  end if
-  i0 = 2
-  do while (i0 <= nh)
-!
-!  Rows i0..i1 of the H-atom pairs; ibuf(ih - i0 + 1) is the offset of row ih
-!
-    np = 0
-    i1 = i0
-    do
-      ibuf(i1 - i0 + 1) = np
-      np = np + i1 - 1
-      if (i1 == nh .or. np + i1 > maxbuf) exit
-      i1 = i1 + 1
-    end do
-!$omp parallel do schedule(dynamic, 4) private(ih, jh, i, j, p, r, v, cell, d_rad)
-    do ih = i0, i1
-      i = hlist(ih)
-      p = ibuf(ih - i0 + 1)
-      do jh = 1, ih - 1
-        j = hlist(jh)
-        p = p + 1
-        call distance_v(coord, j, i, r, v, cell)
-        ebuf(p) = poly(r, l_grad, d_rad)
-        if (l_grad) then
-          rbuf(p) = r
-          dbuf(p) = d_rad
-          vbuf(:, p) = v(:)
-          kbuf(p) = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1))) + 1
-        end if
-      end do
-    end do
-!$omp end parallel do
-    p = 0
-    do ih = i0, i1
-      i = hlist(ih)
-      do jh = 1, ih - 1
-        j = hlist(jh)
-        p = p + 1
-        e_corr = ebuf(p)
-        e_hh = e_hh + e_corr
-        if (l_grad) then
-          r = rbuf(p)
-          d_rad = dbuf(p)
-          vab(:) = vbuf(:, p)
-          g(:) = Vab(:)/r*d_rad
-          iii = l123*(i - 1)
-          jjj = l123*(j - 1)
-          kkkk = kbuf(p)
-          i_cell = iii + kkkk
-          j_cell = jjj + (l123 + 1)/2
-          grad_hh(:,i_cell) = grad_hh(:,i_cell) - g(:)
-          grad_hh(:,j_cell) = grad_hh(:,j_cell) + g(:)
-        end if
-      end do
-    end do
-    i0 = i1 + 1
-  end do
-!
-!  Leave Vab, cell_ijk and temp_1..3 as the serial loop leaves them (its last pair)
-!
-  if (nh > 1) r = distance(hlist(nh - 1), hlist(nh))
-  deallocate (hlist, ebuf, ibuf, rbuf, dbuf, vbuf, kbuf)
-  end subroutine hh_rep_threaded
   double precision function poly(r, l_grad, dpoly)
     implicit none
     double precision :: r, dpoly
