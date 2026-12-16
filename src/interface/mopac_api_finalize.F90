@@ -41,7 +41,6 @@ submodule (mopac_api:mopac_api_operations) mopac_api_finalize
     freq, cnorml ! vibrational properties
 
   implicit none
-  integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
 
 contains
 
@@ -105,6 +104,8 @@ contains
     double precision :: valenc, sum, dumy(3)
     integer(c_int), pointer :: bond_index(:), bond_atom(:)
     real(c_double), pointer :: bond_order(:)
+    integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in; local, so it is sized
+                                     ! for this system's numat on every call
 
     ! trigger charge & dipole calculation
     call chrge (p, q)
