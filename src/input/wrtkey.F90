@@ -2225,12 +2225,14 @@ subroutine wrtwor (allkey)
 10890 format (" *  BAR=       - REDUCE BAR LENGTH BY A MAX. OF", f7.2)
     write (iw, 10890) reada (keywrd, Index (keywrd, " BAR"))
   end if
+  if (myword(allkey, " LSEARCH")) write (iw,'(" *  LSEARCH    - L-BFGS: USE A LINE SEARCH ALONG EACH STEP (DEFAULT)")')
+  if (myword(allkey, " NOLSEARCH")) write (iw,'(" *  NOLSEARCH  - L-BFGS: NO LINE SEARCH, TAKE EACH STEP AS PREDICTED")')
   if (myword(allkey, " SLOG=")) then
     i = Index (keywrd, " SLOG=")
-10900 format (" *  SLOG=n     - DEFAULT STEP SIZE IN BFGS:", f5.2)
+10900 format (" *  SLOG=n     - L-BFGS: NO COORDINATE MAY CHANGE BY MORE THAN", f6.3)
     write (iw, 10900) reada (keywrd, i)
   else if (myword(allkey, " SLOG")) then
-10910 format (" *  SLOG       - DEFAULT STEP SIZE IN BFGS: 0.25")
+10910 format (" *  SLOG       - L-BFGS: NO COORDINATE MAY CHANGE BY MORE THAN 0.05")
     write (iw, 10910)
   end if
 !**********************************************************************
