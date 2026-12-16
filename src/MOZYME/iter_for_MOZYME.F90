@@ -31,6 +31,7 @@ subroutine iter_for_MOZYME (ee)
     use iter_C, only : pold
     use cosmo_C, only: useps, lpka, solv_energy
     use linear_cosmo, only : c_proc
+    use grow_width_C, only : grow_f
     implicit none
 !
     double precision, intent (out) :: ee
@@ -62,6 +63,8 @@ subroutine iter_for_MOZYME (ee)
       niter, lno, iemax, iemin, lnv, mn, indi, j, k, l, nij = 0, re_local, &
       icalcn = 0, imol = 0, nmol = 0, lstart = 0, add_niter
     double precision, save :: selcon, eold,  sum
+    double precision :: de_print
+    integer, save :: w_escf = 0, w_de = 0, numcal_w = -1   ! printed column widths, see grow_f
     integer, external :: ijbo
     logical, external :: PLS_faulty
     double precision, external :: helecz, reada, seconds
@@ -382,17 +385,24 @@ subroutine iter_for_MOZYME (ee)
             escf = escf + solv_energy * fpc_9
       end if
       energy_diff = escf - eold
+      de_print = energy_diff
       eold = escf
       if (Abs(ovmax) < 5.d0*selcon) then
         c_proc = 1.d0
       else
         c_proc = 5.d0*selcon/abs(ovmax)
       end if
-      escf = max(-999999.d0, min(999999.d0, escf))
+!  energy_diff is set to zero when large; the SCF steering below depends on that, so it is
+!  kept.  The printed DELTAE is the true change, de_print.
       if (abs(energy_diff) > 9999.D0) energy_diff = 0.D0
       if (prtpls .or. debug .and. niter > itrmax - 20) then
-        write (line, "(' ITER.',i7,' PLS=', e10.3,10x,' ENERGY ',f13.5,' DELTAE',f13.7)")  &
-        niter + add_niter, ovmax,   escf, energy_diff
+        if (numcal /= numcal_w) then  ! a new calculation: start the columns afresh
+          w_escf = 0
+          w_de = 0
+          numcal_w = numcal
+        end if
+        write (line, "(' ITER.',i7,' PLS=', e10.3,10x,' ENERGY ',a,' DELTAE ',a)")  &
+        niter + add_niter, ovmax, grow_f(escf, 5, w_escf), grow_f(de_print, 7, w_de)
         write(iw,"(a)")trim(line)
         call to_screen(line)
         if (use_disk) then

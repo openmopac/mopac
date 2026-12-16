@@ -30,6 +30,7 @@
          nbeta_open, npulay, method_indo, use_disk, tleft
       USE reimers_C, only: dd, ff, tot, cc0, aa, dtmp, nb2
       use cosmo_C, only : useps
+      use grow_width_C, only : grow_f
 #ifdef GPU
       Use mod_vars_cuda, only: lgpu, real_cuda, prec
       use density_cuda_i
@@ -54,6 +55,7 @@
         halfe, gs, capps, incitr, timitr, frst, bfrst, ready, glow,  &
         makea, makeb, getout, l_param, opendd, tlimit
       integer :: iopc_calcp
+      integer, save :: w_escf = 0, w_diff = 0, numcal_w = -1   ! printed column widths, see grow_f
       character, dimension(3) :: abprt*5
       double precision, external :: capcor, helect, meci, reada, seconds
 
@@ -768,14 +770,16 @@
         iredy = iredy + 1
       end if
       if (prtpl .or. debug .and. niter > itrmax - 20) then
-        if (escf > 999999.D0) then
-          escf = 999999.D0
+!  Print escf and diff as they are: they used to be clamped here, which also changed
+!  them for the rest of the iteration, but only when PL was used.
+        if (numcal /= numcal_w) then  ! a new calculation: start the columns afresh
+          w_escf = 0
+          w_diff = 0
+          numcal_w = numcal
         end if
-        if (escf < -999999.D0) escf = -999999.D0
-        if (abs(diff) > 9999.D0) diff = 0.D0
         if (incitr) then
-          write (line,'('' ITERATION'',I4,'' PLS='',2E10.3,'' ENERGY  '',F14.6,'' DELTAE'',F13.7,f14.3)') &
-            niter, pl, plb, escf, diff
+          write (line,'('' ITERATION'',I4,'' PLS='',2E10.3,'' ENERGY  '',a,'' DELTAE '',a)') &
+            niter, pl, plb, grow_f(escf, 6, w_escf), grow_f(diff, 7, w_diff)
           write(iw,'(a)')trim(line)
           call to_screen(line)
           if (use_disk) then
