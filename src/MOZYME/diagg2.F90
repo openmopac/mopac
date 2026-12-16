@@ -450,12 +450,21 @@ contains
               l = l + 1
               cvir(k) = storei(l)
             end do
+            !
+            !  Every iused and latoms entry is -1 and .false. on entry; only those
+            !  of the atoms now in LMOs j and i were set, so reset just those
+            !  (the LMOs' lists as they stand, before ncf and nce are restored).
+            !
+            do lf = nncf(j) + 1, nncf(j) + ncf(j)
+              iused(icocc(lf)) = -1
+              latoms(icocc(lf)) = .false.
+            end do
+            do le = nnce(i) + 1, nnce(i) + nce(i)
+              iused(icvir(le)) = -1
+              latoms(icvir(le)) = .false.
+            end do
             ncf(j) = ncfj
             nce(i) = ncei
-            do k = 1, numat
-              iused(k) = -1
-              latoms(k) = .false.
-            end do
             if (retry) then
                 !
                 !   HALF THE ROTATION ANGLE.  WILL THIS PREVENT THE
