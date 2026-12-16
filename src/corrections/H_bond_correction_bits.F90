@@ -54,9 +54,9 @@ subroutine find_XH_bonds(acc, nacc, h_b, nhb)
 !  nhb:   Number of hydrogen atoms involved in O-H or N-H bonds
 !  h_b:   Atom numbers of the hydrogen atoms
 !
-  use molkst_C, only : numat, method_PM7, method_pm6_dh_plus, method_pm6_d3h4, method_pm6_d3h4x
+  use molkst_C, only : numat, method_PM7, method_pm6_dh_plus, method_pm6_d3h4, method_pm6_d3h4x, method_pm6_org
   use common_arrays_C, only: nat
-  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build
+  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build, h4_rah
   implicit none
   integer :: nacc, nhb
 
@@ -72,8 +72,11 @@ subroutine find_XH_bonds(acc, nacc, h_b, nhb)
       RAH = 1.4d0
       is = 8  ! Change to 16 ASAP
     else if (method_pm6_d3h4 .or. method_pm6_d3h4x) then
-      RAH = 1.15d0
+      RAH = h4_rah
       is = 8
+    else if (method_pm6_org) then
+      RAH = h4_rah
+      is = 16
     else
       RAH = 1.15d0
       is = 16
@@ -118,8 +121,9 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !
   use chanel_C, only : iw
   use funcon_C, only : pi
-  use molkst_C, only : keywrd, method_pm7, method_pm6_dh_plus, numat, id, l1u, l2u, l3u
-  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build
+  use molkst_C, only : keywrd, method_pm7, method_pm6_dh_plus, numat, id, l1u, l2u, l3u, &
+    method_pm6_d3h4, method_pm6_d3h4x, method_pm6_org
+  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build, h4_rah
   use hb_images_C, only : hb_acc_cell
   use common_arrays_C, only : coord
   implicit none
@@ -146,6 +150,10 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !
       RAH = 1.15d0
       cutoff = 5.5d0
+!
+!  H4 (H_bonds4): hydrogens up to h4_rah from X, whose H-bonds the bond switch takes off smoothly
+!
+      if (method_pm6_d3h4 .or. method_pm6_d3h4x .or. method_pm6_org) RAH = h4_rah
     end if
 !
 !  pos_h(j): position of hydrogen j in bonding_a_h; pos_b(k): position of atom k in acc_b.

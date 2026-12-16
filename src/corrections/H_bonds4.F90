@@ -64,6 +64,13 @@
   implicit none
   integer, allocatable :: nb_start(:), nb_list(:), xh_start(:), xh_list(:)
   double precision, parameter :: hb_margin = 0.1d0
+!
+!  h4_rah: for the H4 methods (PM6-D3H4, PM6-D3H4X, PM6-ORG), the largest X-H distance of an
+!  X-H...Y hydrogen bond.  The bond switch in H_bonds4 takes an H-bond off smoothly between an
+!  X-H distance of 1.15 Angstroms and h4_rah (see there), so nothing changes abruptly when a
+!  hydrogen crosses either distance.
+!
+  double precision, parameter :: h4_rah = 1.4d0
   contains
   subroutine nbr_list_build(rfix, maska, maskb, nbs, nbl)
 !
@@ -263,7 +270,7 @@
 !
   use common_arrays_C, only: coord, nat
   use hb4_coords_C, only : hb_xyz
-  use hb4_neighbours_C, only : nb_start, nb_list
+  use hb4_neighbours_C, only : nb_start, nb_list, h4_rah
   use molkst_C, only : numat, N_Hbonds, numcal, method_PM6_D3H4, method_PM7, method_PM8, &
     method_pm6_d3h4x, method_pm6_org
   implicit none
@@ -273,8 +280,8 @@
 !  Local variables
 !
   integer :: d_i, a_i, k, kk, o1, o2, cc, icalcn = -1, cell_i(3), cell_h(3), cell_d(3), cell_a(3), &
-    cell_o1(3), cell_cc(3), cell_o2(3)
-  double precision :: x_i(3), x_j(3), x_h(3)
+    cell_o1(3), cell_cc(3), cell_o2(3), k_own, cell_own(3), cell_k(3)
+  double precision :: x_i(3), x_j(3), x_h(3), x_k(3), r_own, r
   double precision :: rda, rih, rjh, angle, rdh, rah, e_radial, a, x, e_angular, &
     e_para, e_bond_switch, e_scale_w, e_scale_chd, e_scale_cha, rdhs, ravgs, &
     hydrogens, others, slope, v, fv, fv2, f_o1, f_o2, f_cc, cdist, &
@@ -425,11 +432,56 @@
 !
 ! Bond switching
 !
+!  The switch is 1 up to an X-H distance rdh of 1.15 Angstroms, and falls smoothly to 0 at
+!  rdh = r_own: the distance from the hydrogen to the nearest other atom that could own it
+!  (the acceptor, or any other N, O or S atom), but at most h4_rah, the largest X-H distance
+!  the H-bond search accepts.  With the acceptor as the nearest such atom and within h4_rah, this
+!  is the switch of Rezac and Hobza for a proton moving from donor to acceptor.  The other two
+!  limits make the energy continuous everywhere: an H-bond whose hydrogen has moved nearer to a
+!  third atom, or as far as h4_rah from its donor, is zero, as it is once the search drops it.
+!  (Before, the search stopped at an X-H distance of 1.15 Angstroms, where the switch starts,
+!  so an H-bond dropped out whole there: a step in the energy that the gradient does not see.)
+!
     if (rdh > 1.15d0) then
-      rdhs = rdh - 1.15d0
-      ravgs = 0.5d0*rdh + 0.5d0*rah - 1.15d0
-      x = rdhs/ravgs
-      e_bond_switch = 1.d0 - (-20.d0*x**7 + 70.d0*x**6 -84.d0*x**5 + 35.d0*x**4)
+      r_own = min(rah, h4_rah)
+      k_own = 0
+      do kk = nb_start(H_i), nb_start(H_i + 1) - 1
+        k = nb_list(kk)
+        if (k == d_i .or. k == a_i) cycle
+        if (nat(k) /= 7 .and. nat(k) /= 8 .and. nat(k) /= 16) cycle
+        if (associated(hb_xyz)) then
+          call hb_image(hb_xyz, k, x_h, cell_k, x_k)
+        else
+          call hb_image(coord, k, x_h, cell_k, x_k)
+        end if
+        r = hb_r(x_h, x_k)
+        if (r < r_own) then
+          r_own = r
+          k_own = k
+          cell_own = cell_k
+        end if
+      end do
+      if (r_own <= rdh) then
+        e_bond_switch = 0.d0
+      else
+        rdhs = rdh - 1.15d0
+        ravgs = 0.5d0*rdh + 0.5d0*r_own - 1.15d0
+        x = rdhs/ravgs
+        e_bond_switch = 1.d0 - (-20.d0*x**7 + 70.d0*x**6 -84.d0*x**5 + 35.d0*x**4)
+!
+!  The energy then depends on the position of that third atom too
+!
+        if (k_own /= 0) then
+          do kk = 1, nd_list
+            if (d_list(kk) == k_own) exit
+          end do
+          if (kk > nd_list .and. nd_list < size(d_list)) then
+            nd_list = nd_list + 1
+            d_list(nd_list) = k_own
+            d_cell(:,nd_list) = cell_own
+          end if
+        end if
+      end if
     else
 !
 ! No switching, no gradient
