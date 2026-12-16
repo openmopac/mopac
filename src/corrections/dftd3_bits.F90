@@ -66,6 +66,9 @@
         rs6, rs8, alp6, alp8, e6, e8)
       use funcon_C, only : a0
       use common_arrays_C, only : coord
+      use molkst_C, only : l1u, l2u, l3u
+      use d3_cache_C, only : d3_cn, d3_e_lookup, d3_e_store
+      use atom_grid_C, only : grid_init, grid_near, grid_near_ts, grid_free
 !$    use omp_lib
       implicit none
       integer :: n, nat(*), max_elem, maxc, mxc(max_elem)
@@ -74,7 +77,9 @@
       double precision :: c6ab(max_elem, max_elem, maxc, maxc, 3)
       double precision :: e6,  e8
 
-      integer :: iat, jat, nt, cell(3)
+      integer :: iat, jat, nt, cell(3), k, nc
+      integer, allocatable :: cand(:), mk(:)
+      double precision :: par(4)
       double precision :: r, r2, r6, r8, tmp, c6, c8, rthr, rthr2
       double precision :: damp6, damp8, rr, s6, s8, v(3)
       double precision :: cn(n)
@@ -91,9 +96,26 @@
       rthr2 = (rthr/a0)**2
       e6  =  0.d0
       e8  =  0.d0
-      call ncoord(n, rcov, nat, cn)
+      call d3_cn(n, rcov, nat, cn)
       nt = 1
 !$    nt = omp_get_max_threads()
+!
+!  The energy at this geometry may be known already (see d3_cache_C).  The
+!  one-thread path leaves the state of "distance" (Vab, cell_ijk) as its last
+!  call, distance(n-1, n), left it, so that call is repeated.
+!
+      par = (/rs6, rs8, alp6, alp8/)
+      if (d3_e_lookup(n, nat, rcov, par, e6, e8)) then
+        if (.not. (nt > 1 .and. n > 64) .and. n >= 2) r = distance(n-1, n)
+        return
+      end if
+!
+!  Only pairs with r**2 <= rthr2 contribute.  grid_near gives, for each iat,
+!  every jat > iat with an image (of those distance and distance_v search)
+!  within a little more than rthr, in increasing order, so the sums below have
+!  the same terms in the same order as the loops over all pairs.
+!
+      call grid_init (sqrt(rthr2)*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
       if (nt > 1 .and. n > 64) then
 !
 !  Several threads: each row iat is summed by one thread, and the row sums are
@@ -103,12 +125,17 @@
         allocate (row6(n), row8(n))
         row6 = 0.d0
         row8 = 0.d0
-!$omp parallel do schedule(dynamic, 16) &
-!$omp   private(iat, jat, r, v, cell, r2, rr, tmp, damp6, damp8, c6, r6, r8, c8, s6, s8)
+!$omp parallel private(iat, jat, r, v, cell, r2, rr, tmp, damp6, damp8, c6, r6, r8, c8, s6, s8, &
+!$omp   cand, mk, nc, k)
+        allocate (cand(n), mk(n))
+        mk = 0
+!$omp do schedule(dynamic, 16)
         do iat  =  1, n-1
           s6 = 0.d0
           s8 = 0.d0
-          do jat  =  iat + 1, n
+          call grid_near_ts (iat, iat + 1, n, cand, nc, mk)
+          do k = 1, nc
+            jat = cand(k)
             call distance_v(coord, iat, jat, r, v, cell)
             r2 = r**2
             if (r2 > rthr2) cycle
@@ -127,16 +154,23 @@
           row6(iat) = s6
           row8(iat) = s8
         end do
-!$omp end parallel do
+!$omp end do
+        deallocate (cand, mk)
+!$omp end parallel
         do iat = 1, n-1
           e6 = e6 + row6(iat)
           e8 = e8 + row8(iat)
         end do
         deallocate (row6, row8)
+        call grid_free ()
+        call d3_e_store (par, e6, e8)
         return
       end if
+      allocate (cand(n))
       do iat  =  1, n-1
-        do jat  =  iat + 1, n
+        call grid_near (iat, iat + 1, n, cand, nc)
+        do k = 1, nc
+          jat = cand(k)
           r = distance(iat, jat)
           r2 = r**2
 !THR
@@ -157,6 +191,10 @@
           e8  =  e8 + c8*damp8/r8
         end do
       end do
+      deallocate (cand)
+      call grid_free ()
+      if (n >= 2) r = distance(n-1, n)   ! the last call of the loop over all pairs
+      call d3_e_store (par, e6, e8)
       return
       end
       FUNCTION ESYM(I)
