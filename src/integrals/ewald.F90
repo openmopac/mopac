@@ -453,35 +453,72 @@ contains
 !
 !  S(k) = sum_A q_A exp(i k.r_A) for all k.  The atoms are taken in blocks, in order;
 !  within a block the k are shared out over the threads.  Each S(k) is summed over the
-!  atoms in order, as in the serial sum.
+!  atoms in order, as in the serial sum.  Four k with the same (m1, m2) are summed
+!  together, in separate accumulators, so that the additions overlap.
 !
     integer, intent(in) :: n, nt
     double precision, intent(in) :: q(n)
     complex(kind(1.d0)), intent(out) :: sk(ew_nk)
-    integer :: nblk, ib, a0, a1, a, k, m12(2), bs
-    complex(kind(1.d0)) :: s
+    integer :: nblk, ib, a0, a1, a, i, k, k0, k1, ig, ng, m12(2), bs, m3a, m3b, m3c, m3d
+    logical :: same
+    complex(kind(1.d0)) :: s, s1, s2, s3, s4, tt
     complex(kind(1.d0)), allocatable :: t12b(:)
-    bs = ew_block(n, nt)
+    bs = max(ew_block(n, nt), min(n, 1024))
     nblk = (n + bs - 1)/bs
+    ng = (ew_nk + 3)/4
     sk = (0.d0, 0.d0)
-!$omp parallel num_threads(nt) if (nt > 1) default(shared) private(ib, a0, a1, a, k, m12, s, t12b)
+!$omp parallel num_threads(nt) if (nt > 1) default(shared) &
+!$omp   private(ib, a0, a1, a, i, k, k0, k1, ig, m12, same, m3a, m3b, m3c, m3d, s, s1, s2, s3, s4, tt, t12b)
     allocate(t12b(bs))
     do ib = 1, nblk
       a0 = (ib - 1)*bs + 1
       a1 = min(n, ib*bs)
       m12 = huge(1)
 !$omp do schedule(static)
-      do k = 1, ew_nk
-!       k runs over m3 fastest, so eik1*eik2 is reused along m3 (same rounding as the triple product)
-        if (kint(1,k) /= m12(1) .or. kint(2,k) /= m12(2)) then
-          m12 = kint(1:2,k)
-          t12b(1:a1-a0+1) = eik1(a0:a1,m12(1))*eik2(a0:a1,m12(2))
+      do ig = 1, ng
+        k0 = 4*(ig - 1) + 1
+        k1 = min(ew_nk, k0 + 3)
+        same = (k1 - k0 == 3)
+        if (same) same = all(kint(1,k0+1:k1) == kint(1,k0)) .and. all(kint(2,k0+1:k1) == kint(2,k0))
+        if (same) then
+!         k runs over m3 fastest, so eik1*eik2 is reused along m3 (same rounding as the triple product)
+          if (kint(1,k0) /= m12(1) .or. kint(2,k0) /= m12(2)) then
+            m12 = kint(1:2,k0)
+            t12b(1:a1-a0+1) = eik1(a0:a1,m12(1))*eik2(a0:a1,m12(2))
+          end if
+          m3a = kint(3,k0)
+          m3b = kint(3,k0+1)
+          m3c = kint(3,k0+2)
+          m3d = kint(3,k0+3)
+          s1 = sk(k0)
+          s2 = sk(k0+1)
+          s3 = sk(k0+2)
+          s4 = sk(k0+3)
+          do a = a0, a1
+            i = a - a0 + 1
+            tt = t12b(i)
+            s1 = s1 + q(a)*(tt*eik3(a,m3a))
+            s2 = s2 + q(a)*(tt*eik3(a,m3b))
+            s3 = s3 + q(a)*(tt*eik3(a,m3c))
+            s4 = s4 + q(a)*(tt*eik3(a,m3d))
+          end do
+          sk(k0) = s1
+          sk(k0+1) = s2
+          sk(k0+2) = s3
+          sk(k0+3) = s4
+        else
+          do k = k0, k1
+            if (kint(1,k) /= m12(1) .or. kint(2,k) /= m12(2)) then
+              m12 = kint(1:2,k)
+              t12b(1:a1-a0+1) = eik1(a0:a1,m12(1))*eik2(a0:a1,m12(2))
+            end if
+            s = sk(k)
+            do a = a0, a1
+              s = s + q(a)*(t12b(a-a0+1)*eik3(a,kint(3,k)))
+            end do
+            sk(k) = s
+          end do
         end if
-        s = sk(k)
-        do a = a0, a1
-          s = s + q(a)*(t12b(a-a0+1)*eik3(a,kint(3,k)))
-        end do
-        sk(k) = s
       end do
 !$omp end do
     end do
