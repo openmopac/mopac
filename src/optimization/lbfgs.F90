@@ -29,7 +29,7 @@
 !
       use common_arrays_C, only : nc, grad, loc, geo
 !
-      use ef_C, only : nstep
+      use ef_C, only : nstep, lbfgs_max_coord, lbfgs_max_norm, lbfgs_line_search
 !
       implicit none
       double precision, intent (inout) :: escf
@@ -40,7 +40,7 @@
       integer :: i, icyc, niwa, nwa, maxcyc, alloc_stat, m, isave(44), nflush = 1, &
         n_bad = 0, max_bad
 !
-      double precision :: const, cycmx, stepmx, sum, tstep, tt0, rms, slog, &
+      double precision :: cycmx, stepmx, sum, tstep, tt0, rms, slog, &
      & tlast, tolerg, tprt, tx1, tx2, best_funct, best_gnorm, oldstp(12), dsave(29)
 !
       double precision, dimension(:), allocatable :: best_xparam, best_gradients, &
@@ -79,6 +79,7 @@
       times = (Index (keywrd, " TIMES") /= 0)
       maxcyc = 100000
       slog = 0.2d0
+      lbfgs_line_search = (Index (keywrd, " NOLSEARCH") == 0)
       if (index(keywrd," SLOG=") /= 0) then
         slog = reada(keywrd, index(keywrd," SLOG="))
       else if (index(keywrd," SLOG") /= 0) then
@@ -182,6 +183,15 @@
        !  Yes, there is time for another cycle.
        !
         call dcopy (nvar, xparam, 1, xold, 1)
+       !
+       !  Step limits, applied inside the line search (lnsrlb) so that L-BFGS knows the step
+       !  it actually took: no coordinate may change by more than SLOG, and the whole step
+       !  may be at most twice the RMS of the last ten steps (at most 2 Angstroms).
+       !
+        i = min(nvar,10)
+        stepmx = Min (1.d0, dSqrt (ddot(i,oldstp, 1,oldstp, 1)/i))
+        lbfgs_max_coord = slog
+        lbfgs_max_norm = 2.d0*stepmx
        !     THIS IS THE CALL TO THE L-BFGS-B CODE.
        !
         call setulb (nvar, m, xparam, bot, top, nbd, escf, grad, 0.d0, &
@@ -192,38 +202,17 @@
         end if
         dsave(2) = dsave(2) + 1.d4
         if (task(1:2) == "FG") then
-          if (nstep > 1) then
-            !
-            !  How big was the step in parameter space?
-            !
-            sum = 0.d0
-            do i = 1, nvar
-              sum = sum + (xparam(i)-xold(i)) ** 2
-            end do
-            sum = Sqrt (sum)
-            i = min(nvar,10)
-            stepmx = Min (1.d0, dSqrt (ddot(i,oldstp, 1,oldstp, 1)/i))
-            if (sum > stepmx*2.d0) then
-              !
-              ! Step was too big - this was probably due to an error in SETULB.
-              ! Reduce the step to two times STEPMX
-              !
-              const = 2.d0 * stepmx / sum
-              do i = 1, nvar
-                xparam(i) = const * xparam(i) + (1.d0-const) * xold(i)
-              end do
-              sum = 2.d0 * stepmx
-            end if
+          !
+          !  Record the length of this step.  (The step limits are applied in lnsrlb.)
+          !
+          sum = 0.d0
+          do i = 1, nvar
+            sum = sum + (xparam(i)-xold(i)) ** 2
+          end do
+          sum = Sqrt (sum)
+          if (sum > 1.d-8) then
             oldstp(Mod(nstep, 10)+1) = sum
           end if
-!
-!  Limit step to "slog" Angstroms, default: 0.2A.  This should help damp wild swings
-!
-          do i = 1, nvar
-            if (abs(xparam(i) - xold(i)) > slog) then
-              xparam(i) = xold(i) + max(-slog, min(slog, xparam(i) - xold(i)))
-            end if
-          end do
           call compfg (xparam, .true., escf, .true., grad, .true.)
           if (moperr) goto 99
           if (best_funct < escf) then
@@ -411,6 +400,9 @@
         call geout (iw)
         write(iw,*)
       end if
+      lbfgs_max_coord = 0.d0
+      lbfgs_max_norm = 0.d0
+      lbfgs_line_search = .false.
       deallocate (best_xparam, best_gradients, best_nc, stat=alloc_stat)
       return
     end subroutine lbfgs
@@ -2113,6 +2105,7 @@
     subroutine lnsrlb (n, l, u, nbd, x, f, fold, gd, gdold, g, d, r, t, z, &
    & stp, dnorm, dtd, xstep, stpmx, iter, ifun, iback, nfgv, info, task, &
    & boxed, cnstnd, csave, isave, dsave)
+      use ef_C, only : lbfgs_max_coord, lbfgs_max_norm, lbfgs_line_search
     !
       implicit none
       double precision, parameter :: one = 1.0d0
@@ -2135,7 +2128,8 @@
       double precision, dimension (n), intent (in) :: l, u
       double precision, dimension (n), intent (inout) :: d, g, r, t, x, z
       integer :: i
-      double precision :: a1, a2
+      double precision :: a1, a2, dmax
+      double precision, parameter :: first_max = 0.05d0
       external dcopy
       double precision, external :: ddot
     !
@@ -2148,6 +2142,7 @@
        !     Determine the maximum step length.
        !
         stpmx = big
+        if (lbfgs_line_search) stpmx = 1.d10
         if (cnstnd) then
           if (iter == 0) then
             stpmx = one
@@ -2174,8 +2169,32 @@
             end do
           end if
         end if
+        dmax = zero
+        if (lbfgs_line_search) then
+          !
+          !  MOPAC's step limits bound the line search: no coordinate may change by more
+          !  than lbfgs_max_coord, and the step may be at most lbfgs_max_norm long.
+          !
+          if (lbfgs_max_coord > zero) then
+            dmax = zero
+            do i = 1, n
+              dmax = Max (dmax, Abs (d(i)))
+            end do
+            if (dmax > zero) stpmx = Min (stpmx, lbfgs_max_coord / dmax)
+          end if
+          if (lbfgs_max_norm > zero .and. dnorm > zero) stpmx = Min (stpmx, lbfgs_max_norm / dnorm)
+        end if
         if (iter == 0 .and. .not. boxed) then
           stp = Min (one/dnorm, stpmx)
+!
+!  With the line search, the first trial step of an optimization changes no coordinate by more
+!  than first_max (0.05 Angstroms or radians): along the gradient, a step of length one can
+!  turn every dihedral of a chain in internal coordinates by up to SLOG radians at once, and
+!  the atoms at its ends then collide.  The line search lengthens the step if it is too short.
+!
+          if (lbfgs_line_search .and. dmax > zero) stp = Min (stp, Min (first_max, lbfgs_max_coord)/dmax)
+        else if (lbfgs_line_search) then
+          stp = Min (one, stpmx)
         else
           stp = one
         end if
@@ -2201,12 +2220,26 @@
       call dcsrch (f, gd, stp, ftol, gtol, xtol, zero, stpmx, csave, isave, &
      & dsave)
     !
-      xstep = stp * dnorm
-    !
       if (csave(1:4) == "CONV" .or. csave(1:4) == "WARN") then
+        xstep = stp * dnorm
         task = "NEW_X"
         return
       end if
+    !
+    !  MOPAC's step limits: shorten the step along d, so that the step L-BFGS uses in its
+    !  update (stp*d) is the step actually taken.
+    !
+      if (.not. lbfgs_line_search) then
+        if (lbfgs_max_coord > zero) then
+          dmax = zero
+          do i = 1, n
+            dmax = Max (dmax, Abs (d(i)))
+          end do
+          if (stp*dmax > lbfgs_max_coord) stp = lbfgs_max_coord / dmax
+        end if
+        if (lbfgs_max_norm > zero .and. stp*dnorm > lbfgs_max_norm) stp = lbfgs_max_norm / dnorm
+      end if
+      xstep = stp * dnorm
       task = "FG_LNSRCH"
       ifun = ifun + 1
       nfgv = nfgv + 1
