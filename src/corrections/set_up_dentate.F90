@@ -24,12 +24,14 @@
     use mozyme_C, only : nijbo, tyres
     use common_arrays_C, only : nat, coord, tvec, nbonds, ibonds, txtatm
     use atomradii_C, only: atom_radius_covalent, radius
+    use atom_grid_C, only : grid_init, grid_near, grid_free
     implicit none
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
-    integer :: i, ik, j, k, jk, kl, il, iu, l
+    integer :: i, ik, j, k, jk, kl, il, iu, l, nc, n
     double precision :: rmin, safety
+    integer, allocatable :: cand(:)
    !
    !.. Local Arrays ..
     double precision, dimension (3) :: coord1
@@ -42,8 +44,20 @@
    !  ATOMS ARE ASSUMED ATTACHED IF THEY ARE WITHIN
    !  1.1  TIMES THE SUM OF THEIR COVALENT RADII.
    !
+   !  The pairs (i, j < i) are tested in the serial order, but only the j that
+   !  can pass the test are visited: grid_near finds, for each i, every j < i
+   !  with an image (of those tested below) closer than 1.3*2*(largest radius),
+   !  more than the largest bond distance safety*(radius(i) + radius(j)) allowed
+   !  below (safety is at most 1.25, or 1.2*1.05).  The other pairs would fail
+   !  the test, so nbonds and ibonds are built exactly as by the loop over all
+   !  pairs.
+   !
+    allocate (cand(numat))
+    call grid_init (1.3d0*2.d0*maxval(radius(1:numat)) + 1.d-3, l11, l21, l31)
     do i = 1, numat
-      do j = 1, i - 1
+      call grid_near (i, 1, i - 1, cand, nc)
+      do n = 1, nc
+        j = cand(n)
         rmin = 1.d6
         if (id == 0) then
           rmin = (coord(1, i)-coord(1, j)) ** 2 + &
@@ -100,6 +114,8 @@
         end if
       end do
     end do
+    call grid_free ()
+    deallocate (cand)
 !
 !  Check for H attached to H
 !

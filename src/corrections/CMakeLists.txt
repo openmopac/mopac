@@ -18,7 +18,7 @@
 set(src_list 
     dftd3_bits dftd3 H_bond_correction_EH_plus
     H_bond_correction_bits H_bond_correction_EC_plus_ER
-    set_up_dentate gdisp disp_DnX
+    set_up_dentate atom_grid gdisp disp_DnX
     post_scf_corrections H_bonds4 copyc6
     H_bond_correction_PM6_DH_Dispersion
     H_bond_correction_PM6_DH_type
