@@ -37,7 +37,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
    !
     use molkst_C, only: numat, norbs, mpack, numcal, keywrd
     use MOZYME_C, only : nvirtual, icocc_dim, &
-       & nfmo, lijbo, nijbo, nf_ptr, nf_j, &
+       & nfmo, lijbo, nijbo, nf_ptr, nf_j, nf_ij, &
        tiny, sumt, ijc, ovmax, ncf, nce, nncf, nnce, ncocc, ncvir, &
      & iorbs, icocc, icvir, cocc, cvir
     use common_arrays_C, only : eigs, nfirst, nlast, p
@@ -64,7 +64,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     double precision :: cutoff, sum, sum1
     integer, external :: ijbo
     ! OpenMP work arrays
-    integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar
+    integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar, ir
+    !  Work array of each thread (lijbo): row j of nijbo, -1 where nijbo(.,j) < 0 (see MOZYME_C)
+    integer, allocatable :: off_t(:)
     integer, allocatable :: off(:), nfi(:), myi(:), mys(:), tj(:)
     double precision, allocatable :: tinyi(:), sumti(:), &
       tv(:), tt(:), ts(:)
@@ -197,7 +199,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       deallocate (lo_fill)
     end if
 !$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, latoms_t, nmy, nb, myi, mys, &
-!$omp   m, n_i, s_i, stamp_t, cand_t)
+!$omp   m, n_i, s_i, stamp_t, cand_t, off_t)
     allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), latoms_t(numat), myi(nvir), mys(nvir))
     !  vir_row sets latoms_t and aov_t only on the atoms of its LMO, and resets them
     aov_t = 0.d0
@@ -208,6 +210,12 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     else
       allocate (stamp_t(1), cand_t(1))
     end if
+    if (lijbo) then
+      allocate (off_t(numat))
+      off_t = -1
+    else
+      allocate (off_t(1))
+    end if
     if (.not. allocated(bj)) allocate (bj(4096), bv(4096), btiny(4096), bsumt(4096))
     nmy = 0
     nb = 0
@@ -216,7 +224,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       nmy = nmy + 1
       myi(nmy) = i
       mys(nmy) = nb
-      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t)
+      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
     end do
 !$omp end do
 !$omp single
@@ -247,7 +255,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
         end if
       end do
     end if
-    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t)
+    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t, off_t)
 !$omp end parallel
     if (use_lists) deallocate (lo_ptr, lo_j)
     !
@@ -323,8 +331,13 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       !  EVALUATE THE OCCUPIED ENERGY LEVELS
       !
         !
-!$omp parallel default(shared) private(i, loopi, l, j, j1, sum, k, jl, kl, k1, k1j1, jx, sum1, i4, ii, j4, avir_t)
+!$omp parallel default(shared) private(i, loopi, l, j, j1, sum, k, jl, kl, k1, k1j1, jx, sum1, i4, ii, j4, avir_t, &
+!$omp   off_t, ir)
       allocate (avir_t(numat))
+      if (lijbo) then
+        allocate (off_t(numat))
+        off_t = -1
+      end if
 !$omp do schedule(dynamic, 16)
       do i = 1, nocc
         !
@@ -360,9 +373,12 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
             do j = nncf(i) + 1, nncf(i) + ncf(i)
               j1 = icocc(j)
               kl = loopi
+              do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
+                off_t(nf_j(ir)) = nf_ij(ir)
+              end do
               do k = nncf(i) + 1, nncf(i) + ncf(i)
                 k1 = icocc(k)
-                k1j1 = nijbo(k1, j1)
+                k1j1 = off_t(k1)
                 if (k1j1 >= 0) then
                   if (avir_t(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
                     !
@@ -413,6 +429,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
                   end if
                 end if
                 kl = kl + iorbs(k1)
+              end do
+              do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
+                off_t(nf_j(ir)) = -1
               end do
               !
               jl = jl + iorbs(j1)
@@ -485,6 +504,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       end do
 !$omp end do
       deallocate (avir_t)
+      if (lijbo) deallocate (off_t)
 !$omp end parallel
             oldlim = tiny * safety * 1.d-3
       fref = tiny ** 4
@@ -510,7 +530,7 @@ contains
     allocate (td(2*n)); td(1:n) = bsumt; call move_alloc (td, bsumt)
   end subroutine grow_buf
 
-  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t)
+  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
     !
     !  The work of the serial loop for one virtual LMO i (unchanged
     !  arithmetic), with thread-private work arrays and output buffers.
@@ -523,6 +543,7 @@ contains
     double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
     integer, intent (inout) :: stamp_t(:)
     integer, allocatable, intent (inout) :: cand_t(:)
+    integer, intent (inout) :: off_t(:)
     integer :: i1, i2, i4, ii, j, j1, j2, jj, jx, k, k1, kk, kl, l, loopi, loopj, kj, &
       i1j1, i1j2, i2j1, i2j2, nfl, ij0, nc, jc, ia, ib, q, r
     integer, allocatable :: itmp(:)
@@ -557,9 +578,13 @@ contains
           end do
           !
           kl = loopi
+          !  nijbo(k1, j1) for every atom k1 (see MOZYME_C)
+          do r = nf_ptr(j1), nf_ptr(j1+1) - 1
+            off_t(nf_j(r)) = nf_ij(r)
+          end do
           do kk = nnce(i) + 1, nnce(i) + nce(i)
             k1 = icvir(kk)
-            kj = nijbo(k1, j1)
+            kj = off_t(k1)
             if (kj >= 0) then
               if (avir_t(k1)*p(kj+1) > cutoff) then
                 !
@@ -603,6 +628,9 @@ contains
               end if
             end if
             kl = kl + iorbs(k1)
+          end do
+          do r = nf_ptr(j1), nf_ptr(j1+1) - 1
+            off_t(nf_j(r)) = -1
           end do
         end do
       else

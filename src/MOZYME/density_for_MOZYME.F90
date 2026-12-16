@@ -26,7 +26,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
    !***********************************************************************
     use molkst_C, only: numat, mpack, keywrd
     use MOZYME_C, only : lijbo, nijbo, ncf, ncocc, &
-      nncf, iorbs, cocc, icocc
+      nncf, iorbs, cocc, icocc, nf_ptr, nf_j, nf_ij
     use chanel_C, only: iw
 !$  use omp_lib
     implicit none
@@ -35,8 +35,10 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
     double precision, dimension (mpack), intent (inout) :: p
     logical :: first = .true.
     logical, save :: prnt
-    integer :: i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, nt, ie
+    integer :: i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, nt, ie, r
     integer, allocatable :: cnt(:), elmo(:), eoff(:), fill(:)
+    !  Work array of each thread (lijbo): row j of nijbo, -1 where nijbo(j,.) < 0 (see MOZYME_C)
+    integer, allocatable :: off_t(:)
     double precision :: spinfa, sum
     integer, external :: ijbo
     if (first) then
@@ -175,9 +177,19 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
           ja = ja + iorbs(j)
         end do
       end do
-!$omp parallel do schedule(dynamic, 4) private(i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, sum, ie)
+!$omp parallel private(i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, sum, ie, r, off_t)
+      if (lijbo) then
+        allocate (off_t(numat))
+        off_t = -1
+      end if
+!$omp do schedule(dynamic, 4)
       do j = 1, numat
         nj = iorbs(j)
+        if (lijbo) then
+          do r = nf_ptr(j), nf_ptr(j+1) - 1
+            off_t(nf_j(r)) = nf_ij(r)
+          end do
+        end if
         do ie = cnt(j) + 1, cnt(j+1)
           i = elmo(ie)
           ja = eoff(ie)
@@ -186,7 +198,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
           do kk = nncf(i) + 1, nncf(i) + ncf(i)
             k = icocc(kk)
             if (lijbo) then
-              l = nijbo (j, k)
+              l = off_t(k)
             else
               l = ijbo (j, k)
             end if
@@ -212,8 +224,15 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
             ka = ka + iorbs(k)
           end do
         end do
+        if (lijbo) then
+          do r = nf_ptr(j), nf_ptr(j+1) - 1
+            off_t(nf_j(r)) = -1
+          end do
+        end if
       end do
-!$omp end parallel do
+!$omp end do
+      if (lijbo) deallocate (off_t)
+!$omp end parallel
       deallocate (cnt, elmo, eoff, fill)
     end if
     if (mode == 0 .or. mode == 1) then

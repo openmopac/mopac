@@ -69,11 +69,17 @@ module MOZYME_C
     pl_ij
 !
 !  Full neighbour lists (also built by mozyme_pair_lists): entries nf_ptr(i) to nf_ptr(i+1)-1
-!  of nf_j hold, in ascending order, every atom j (i itself included) with nijbo(i,j) >= 0.
+!  of nf_j hold, in ascending order, every atom j (i itself included) with nijbo(i,j) >= 0,
+!  and nf_ij holds nijbo(i,j) (= nijbo(j,i)) for each of them.  These are the non-negative
+!  elements of nijbo, row by row (a sparse matrix).  The loops that read nijbo(k,j) for
+!  many atoms k and one atom j (DIAGG1, DENSIT) copy row j into a work array the length of
+!  numat that is -1 elsewhere: it is small enough to stay in the processor's cache, while
+!  nijbo itself is numat*numat (2.5 GB for 25,000 atoms) and every read of it is a cache miss.
 !
   integer, dimension (:), allocatable :: &
     nf_ptr,      &
-    nf_j
+    nf_j,        &
+    nf_ij
 !
 !  Protein-specific data
 !

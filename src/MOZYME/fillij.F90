@@ -377,7 +377,7 @@
 !   so the scan is contiguous.
 !
       use molkst_C, only: numat
-      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j
+      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j, nf_ij
       implicit none
       integer :: i, j, n
       integer, allocatable :: fill(:)
@@ -386,6 +386,7 @@
       if (allocated(pl_ij))  deallocate (pl_ij)
       if (allocated(nf_ptr)) deallocate (nf_ptr)
       if (allocated(nf_j))   deallocate (nf_j)
+      if (allocated(nf_ij))  deallocate (nf_ij)
       allocate (pl_ptr(numat + 1), fill(numat))
 !  Count each row's partners (in parallel), then fill the rows (in parallel)
 !$omp parallel do schedule(dynamic, 64) private(i, j, n)
@@ -432,20 +433,23 @@
       do i = 1, numat
         nf_ptr(i+1) = nf_ptr(i) + (pl_ptr(i+1) - pl_ptr(i)) + 1 + fill(i)
       end do
-      allocate (nf_j(nf_ptr(numat+1) - 1))
+      allocate (nf_j(nf_ptr(numat+1) - 1), nf_ij(nf_ptr(numat+1) - 1))
       do i = 1, numat
         n = nf_ptr(i)
         do j = pl_ptr(i), pl_ptr(i+1) - 1
           nf_j(n) = pl_j(j)
+          nf_ij(n) = pl_ij(j)
           n = n + 1
         end do
         nf_j(n) = i
+        nf_ij(n) = nijbo(i, i)
         fill(i) = n + 1
       end do
       do i = 1, numat
         do n = pl_ptr(i), pl_ptr(i+1) - 1
           j = pl_j(n)
           nf_j(fill(j)) = i
+          nf_ij(fill(j)) = pl_ij(n)
           fill(j) = fill(j) + 1
         end do
       end do
