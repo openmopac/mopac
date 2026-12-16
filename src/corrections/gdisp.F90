@@ -134,15 +134,25 @@ end module d3_cache_C
   i = (numat*(numat + 1))/2
   allocate(drij(i), dc6i(numat))
   call d3_cn(numat, rcov, nat, cn)
-  drij = 0.d0
   dc6i = 0.d0
   dc6_rest = 0.0d0
   nt = 1
 !$ nt = omp_get_max_threads()
   if (nt > 1 .and. numat > 64) then
+!
+!  drij (numat**2/2 words, 2.5 GB at 25k atoms) is set to zero row by row by
+!  the threads that use the rows in loop 1, so that its pages are spread over
+!  the memory of all the threads instead of the one that touched it first.
+!
+!$omp parallel do schedule(static, 8) private(i)
+    do i = 1, numat
+      drij((i*(i - 1))/2 + 1:(i*(i + 1))/2) = 0.d0
+    end do
+!$omp end parallel do
     call gdisp_threaded()
     return
   end if
+  drij = 0.d0
   do i = 2, numat
     do j = 1, i - 1
       r = distance(j,i)

@@ -1494,14 +1494,16 @@ end subroutine write_pressure
 subroutine setup_nhco(ii)
   USE molmec_C, only : nnhco, nhco, htype
   USE molkst_C, only : numat,  method_am1, method_pm3, method_mndo, method_pm6, method_PM7, method_rm1, &
-   keywrd
+   keywrd, l1u, l2u, l3u
   use common_arrays_C, only : nat
+  use atom_grid_C, only : grid_init, grid_near, grid_free
   implicit none
   integer, intent (out) :: ii
 !
 !  Local
 !
-  integer :: j, i, k, l, m, jj
+  integer :: j, jlast, nc
+  integer, allocatable :: all_atoms(:), cand(:), cand2(:), cand3(:)
   double precision, external :: distance
 
   nnhco = 0
@@ -1521,47 +1523,104 @@ subroutine setup_nhco(ii)
   !
   !   IDENTIFY O=C-N-H SYSTEMS VIA THE INTERATOMIC DISTANCES MATRIX
   !
-  l230: do j = 1, numat
-      if (nat(j) /= 6) cycle  l230
-      do i = 1, numat
-        if (nat(i) /= 8) cycle
-        if (distance(i, j) > 1.3D0) cycle
-        do k = 1, numat
-          if (nat(k) /= 7) cycle
-          if (distance(k, j) > 1.6D0) cycle
-          do l = 1, numat
-            if (nat(l) /= 1) cycle
-            if (distance(k, l) > 1.3D0) cycle
+  !   Every test is distance(x, y) <= 1.7 A or less, so only the atoms that
+  !   grid_near finds within 1.7 A (+ a margin) can pass; they are visited in
+  !   the same increasing order, with the same distance calls and tests.  The
+  !   last carbon atom is done with the loops over all atoms, so the last
+  !   distance call, and the module state it leaves (Vab, cell_ijk), are as before.
+  !
+  jlast = 0
+  do j = 1, numat
+    if (nat(j) == 6) jlast = j
+  end do
+  if (jlast == 0) return
+  allocate (all_atoms(numat), cand(numat), cand2(numat), cand3(numat))
+  do j = 1, numat
+    all_atoms(j) = j
+  end do
+  call grid_init (1.7d0 + 1.d-3, l1u, l2u, l3u)
+  do j = 1, jlast
+    if (nat(j) /= 6) cycle
+    if (j == jlast) then
+      call scan_carbon (j, .true.)
+    else
+      call scan_carbon (j, .false.)
+    end if
+  end do
+  call grid_free ()
+  deallocate (all_atoms, cand, cand2, cand3)
+  contains
+  subroutine scan_carbon (jc, full)
+!
+!  The body of the loop over carbon atoms jc: O(i)=C(jc)-N(k)-H(l), and X(m) on N.
+!  full: loop over all atoms, as the original code did.
+!
+    integer, intent (in) :: jc
+    logical, intent (in) :: full
+    integer :: i, k, l, m, jj, ni, nk, nl, nm, nci, nck
+    if (full) then
+      nci = numat
+    else
+      call grid_near (jc, 1, numat, cand, nci)
+    end if
+    do ni = 1, nci
+      if (full) then
+        i = all_atoms(ni)
+      else
+        i = cand(ni)
+      end if
+      if (nat(i) /= 8) cycle
+      if (distance(i, jc) > 1.3D0) cycle
+      do nk = 1, nci
+        if (full) then
+          k = all_atoms(nk)
+        else
+          k = cand(nk)
+        end if
+        if (nat(k) /= 7) cycle
+        if (distance(k, jc) > 1.6D0) cycle
+        if (full) then
+          nck = numat
+          cand2(1:numat) = all_atoms
+        else
+          call grid_near (k, 1, numat, cand2, nck)
+        end if
+        do nl = 1, nck
+          l = cand2(nl)
+          if (nat(l) /= 1) cycle
+          if (distance(k, l) > 1.3D0) cycle
   !
   !   WE HAVE A H-N-C=O SYSTEM.  THE ATOM NUMBERS ARE L-K-J-I
   !   NOW SEARCH OUT ATOM ATTACHED TO NITROGEN, THIS SPECIFIES
   !   THE SYSTEM X-N-C=O
   !
-            l190: do m = 1, numat
-              if (m==k .or. m==l .or. m==j) cycle  l190
-              if (distance(m, k) > 1.7D0) cycle  l190
-              do jj = 1, nnhco, 2
-                if (nhco(3,jj) /= k) cycle
-                cycle  l190
-              end do
-              nnhco = nnhco + 1
-              nhco(1,nnhco) = i
-              nhco(2,nnhco) = j
-              nhco(3,nnhco) = k
-              nhco(4,nnhco) = m
-              nnhco = nnhco + 1
-              nhco(1,nnhco) = i
-              nhco(2,nnhco) = j
-              nhco(3,nnhco) = k
-              nhco(4,nnhco) = l
-              if (ii /= 0) then
-                ii = ii + 2
-                nnhco = nnhco - 2
-              end if
-              cycle  l230
-            end do l190
-          end do
+          cand3(1:nck) = cand2(1:nck)
+          l190: do nm = 1, nck
+            m = cand3(nm)
+            if (m==k .or. m==l .or. m==jc) cycle  l190
+            if (distance(m, k) > 1.7D0) cycle  l190
+            do jj = 1, nnhco, 2
+              if (nhco(3,jj) /= k) cycle
+              cycle  l190
+            end do
+            nnhco = nnhco + 1
+            nhco(1,nnhco) = i
+            nhco(2,nnhco) = jc
+            nhco(3,nnhco) = k
+            nhco(4,nnhco) = m
+            nnhco = nnhco + 1
+            nhco(1,nnhco) = i
+            nhco(2,nnhco) = jc
+            nhco(3,nnhco) = k
+            nhco(4,nnhco) = l
+            if (ii /= 0) then
+              ii = ii + 2
+              nnhco = nnhco - 2
+            end if
+            return
+          end do l190
         end do
       end do
-  end do l230
+    end do
+  end subroutine scan_carbon
 end subroutine setup_nhco
