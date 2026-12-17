@@ -27,7 +27,7 @@ subroutine add_more_interactions()
 !  other arrays might need to be increased in size.  If so, then they would be increased by
 !  20% more than needed, to leave room for future expansion.
 !
-  use molkst_C, only: mpack, numcal
+  use molkst_C, only: mpack, numcal, moperr
 !
   use common_arrays_C, only: p, f, h
 !
@@ -53,6 +53,7 @@ subroutine add_more_interactions()
   end if
   i = mpack
   call fillij (.false.)
+  if (moperr) return
   if (mpack > i) then
 !
 ! Some arrays are now too small - increase their size, but also preserve their contents

@@ -109,7 +109,8 @@
   character :: fmt8p4*5, fmt9p3*5, fmt10p1*5, fmt10p2*5, fmt10p3*5, fmt9p4*5, fmt10p4*5, fmtnnp4*5, fmt9p5*5, &
   fmt13p5*5, fmt13p6*5, fmt7p4*5, irc_or_drc*1, num*1
   integer :: iwork(norbs), ifact(norbs + 1)
-  integer, allocatable :: icomp(:), eigs_map(:)
+  integer, allocatable :: eigs_map(:)
+  integer(8), allocatable :: icomp(:)   !  triangle indices, more than 2**31 for large systems
   integer, external :: ijbo
   character, dimension (23) :: tyr
   save :: first, opt_hook, atoms, paras, orbs, compressed, fmt8p4, fmt9p3, fmt10p1, fmt10p2, fmt10p3, fmt9p4, fmt10p4, &
@@ -192,7 +193,7 @@
     write(paras,'(i1,a,i1)')j, ".", j
     j = int(log10(norbs*1.0001)) + 2
     write(orbs,'(i1,a,i1)')j, ".", j
-    j = int(log10(norbs**2*1.0001)) + 2
+    j = int(log10(dble(norbs)**2*1.0001d0)) + 2
     if (j > 9) then
       write(orbs2,'(i2,a,i2)')j, ".", j
     else
@@ -623,7 +624,7 @@
           allocate(comp(i), icomp(i))
           ic = 0
         else
-          write(hook,"(a,i"//orbs2//",a)")" OVERLAP_MATRIX[",(norbs*(norbs + 1))/2,"]="
+          write(hook,"(a,i"//orbs2//",a)")" OVERLAP_MATRIX[",(int(norbs,8)*(norbs + 1))/2,"]="
           write(hook,"(a)")" #  Lower half triangle only"
           allocate(overlap2(norbs,9))
         end if
@@ -668,7 +669,7 @@
                       ic = ic + 1
                       k = nfirst(i) + i1 - 1
                       l = nfirst(j) + j1 - 1
-                      icomp(ic) = (k*(k - 1))/2 + l
+                      icomp(ic) = (int(k,8)*(k - 1))/2 + l
                       comp(ic) = sum
                     end if
                   else
@@ -686,7 +687,7 @@
             do i1 = 1, ii
               k = nfirst(i) + i1 - 1
               ic = ic + 1
-              icomp(ic) = (k*(k + 1))/2
+              icomp(ic) = (int(k,8)*(k + 1))/2
               comp(ic) = 1.d0
             end do
           else
@@ -709,7 +710,7 @@
           else
             fmt = "6.6"
           end if
-          j = int(log10((norbs*(norbs + 1))/2*1.0001)) + 2
+          j = int(log10(dble(norbs)*(norbs + 1)/2*1.0001d0)) + 2
           write(fmt1,'(i2,a,i2)')120/j, "i", j
           write(hook,"(1x,a,i"//fmt//",a)")" COMPRESSED_OVERLAP_INDICES[",ic,"]="
           write(hook,"("//fmt1//")") (icomp(ii),ii=1,ic)
@@ -730,7 +731,7 @@
           i =  50*numat
           allocate(comp(i), icomp(i))
         else
-          write(hook,"(a,i"//orbs2//",a)")" BOND_ORDERS[",(numat*(numat + 1))/2,"]="
+          write(hook,"(a,i"//orbs2//",a)")" BOND_ORDERS[",(int(numat,8)*(numat + 1))/2,"]="
           write(hook,"(a)")" #  Lower half triangle only"
         end if
         ic = 0
@@ -754,7 +755,7 @@
                 if (sum > limit) then
                   ic = ic + 1
                   comp(ic) = sum
-                  icomp(ic) = (i*(i - 1))/2 + j
+                  icomp(ic) = (int(i,8)*(i - 1))/2 + j
                 end if
               else
                 work(j) = sum
@@ -773,7 +774,7 @@
           else
             fmt = "6.6"
           end if
-          j = int(log10((numat*(numat + 1))/2*1.0001)) + 2
+          j = int(log10(dble(numat)*(numat + 1)/2*1.0001d0)) + 2
           write(fmt1,'(i2,a,i2)')120/j, "i", j
           write(hook,"(1x,a,i"//fmt//",a)")" COMPRESSED_BOND_ORDERS_INDICES[",ic,"]="
           write(hook,"("//fmt1//")") (icomp(ii),ii=1,ic)
@@ -906,7 +907,7 @@
           limit = 0.05d0
           ic = 0
         else
-          write(hook,"(a,i"//orbs2//",a)")" DENSITY_MATRIX[",(norbs*(norbs + 1))/2,"]="
+          write(hook,"(a,i"//orbs2//",a)")" DENSITY_MATRIX[",(int(norbs,8)*(norbs + 1))/2,"]="
           write(hook,"(a)")" #  Lower half triangle only."
         end if
         if (.not. allocated(overlap2)) allocate(overlap2(norbs,9))
@@ -933,7 +934,7 @@
                       ic = ic + 1
                       k = nfirst(i) + i1 - 1
                       l = nfirst(j) + j1 - 1
-                      icomp(ic) = (k*(k - 1))/2 + l
+                      icomp(ic) = (int(k,8)*(k - 1))/2 + l
                       comp(ic) = sum
                     end if
                   else
@@ -956,7 +957,7 @@
                   ic = ic + 1
                   k = nfirst(i) + i1 - 1
                   l = nfirst(j) + j1 - 1
-                  icomp(ic) = (k*(k - 1))/2 + l
+                  icomp(ic) = (int(k,8)*(k - 1))/2 + l
                   comp(ic) = sum
                 end if
               else
@@ -979,7 +980,7 @@
           else
             fmt = "6.6"
           end if
-          j = int(log10((norbs*(norbs + 1))/2*1.0001)) + 2
+          j = int(log10(dble(norbs)*(norbs + 1)/2*1.0001d0)) + 2
           write(fmt1,'(i2,a,i2)')120/j, "i", j
           write(hook,"(1x,a,i"//fmt//",a)")" COMPRESSED_DENSITY_INDICES[",ic,"]="
           write(hook,"("//fmt1//")") (icomp(ii),ii=1,ic)
