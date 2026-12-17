@@ -92906,11 +92906,10 @@ cycles=3 mozyme geo-ok NOMM
 
           COMPUTED CHARGE ON SYSTEM: +0
 
+          Cutoffs: NDDO integrals within 30.00 A (CUTOF2), dipoles to 30.00 A (CUTOF1), overlaps within  7.00 A (CUTOFS)
+                   long-range electrostatics truncated at 30.00 A (CUTOFP)
+
           Geometry optimization using L-BFGS
- Overlap Cutoff Distance:                                   7.000000 CUTOFS
- Cutoff for quadrupolar and higher 2-electron integrals:   30.000000 CUTOF2
- Cutoff for dipolar integrals:                             30.000002 CUTOF1
- Madelung cutoff:                                          30.000000 CUTOFP
  CYCLE:     1 TIME:   0.051 TIME LEFT:  2.00D  GRAD.:    82.251 HEAT: -116.8599
  CYCLE:     2 TIME:   0.031 TIME LEFT:  2.00D  GRAD.:    80.496 HEAT: -116.9303
  CYCLE:     3 TIME:   0.035 TIME LEFT:  2.00D  GRAD.:   113.093 HEAT: -119.0111

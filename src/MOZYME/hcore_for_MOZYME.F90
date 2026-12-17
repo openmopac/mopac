@@ -98,7 +98,7 @@ subroutine hcore_for_MOZYME ()
   call add_more_interactions()
   if (moperr) return
   if (imol /= numcal - numcal_silent) then
-    if (index(keywrd, " SILENT") == 0 .and. (debug .or. id /= 0)) then
+    if (index(keywrd, " SILENT") == 0 .and. debug) then  !  solids: summary from print_mozyme_cutoffs
       write (iw, "(A,31X,F12.6,A)") " Overlap Cutoff Distance:", Sqrt(cutofs), " CUTOFS"
       write (iw, "(A,F12.6,A)") &
        & " Cutoff for quadrupolar and higher 2-electron integrals:", Sqrt(cutof2), " CUTOF2"

@@ -48,6 +48,7 @@
       double precision :: hinv(3,3), det, spacing
       logical :: wrap
       double precision, external :: reada
+      logical :: reset
 !
       if (.not. allocated(nijbo)) then
         ix = 0
@@ -102,45 +103,9 @@
       !                     CUTOF1 = Second cutoff (dipolar-point charge)
       !
 
-      cutof1 = 10.d0 ** 2
-      if (cutofp < 100.d0 .and. .not. l_ewald) cutof1 = cutofp ** 2 + 1.d-4
-      if (numat < 30)      cutof1 = 1.d6 + 10
-      cutof2 = 9.9d0 ** 2
-      if (cutofp < 100.d0 .and. .not. l_ewald) cutof2 = cutofp ** 2
-      if (numat < 30)      cutof2 = 1.d6
-      line = trim(keywrd)
-      if (index(line," GEO_DAT") /= 0) then
-        i = index(line," GEO_DAT") + 9
-        j = index(line(i + 10:),'" ') + i + 9
-        line(i:j) = " "
-      end if
-
-      i = Index (line, " CUTOFF=")
-      if (i /= 0) then
-        cutof1 = reada (line, i+8)
-        cutof2 = (cutof1 - 1.d-1)**2
-        cutof1 = cutof1**2
-      else
-        i = Index (line, " CUTOF1=")
-        if (i /= 0) cutof1 = reada (keywrd, i+8) ** 2
-        i = Index (line, " CUTOF2=")
-        if (i /= 0) cutof2 = reada (keywrd, i+8) ** 2
-      end if
-      !
-      i = Index (line, " CUTOFS=")
-      if (i /= 0) then
-        cutofs = reada (line, i+8) ** 2
-      else
-        cutofs = 7.d0 ** 2
-      end if
-      !
-      !   Check that CUTOF1 is greater than CUTOF2
-      !
-      if (cutof1 < cutof2) then
-        cutof1 = cutof2 + 1.d-4
-        write (iw, "(/,A,F12.4,/)") " CUTOF1 WAS SET SMALLER THAN CUTOF2," // &
+      call mozyme_cutoffs (cutof1, cutof2, cutofs, reset)
+      if (reset) write (iw, "(/,A,F12.4,/)") " CUTOF1 WAS SET SMALLER THAN CUTOF2," // &
              & " RESET TO", Sqrt (cutof1)
-      end if
       !#aab
       !
       !  With EWALD, the short-range NDDO terms of a pair are summed over the images
@@ -373,3 +338,82 @@
         n2elec = n2elec * 2
       end if
     end subroutine fillij
+
+  subroutine mozyme_cutoffs (c1, c2, cs, reset)
+!
+!  MOZYME cutoffs, as squares of distances in Angstroms:
+!    c2  CUTOF2: NDDO integrals within this distance, dipolar beyond
+!    c1  CUTOF1: dipolar integrals within this distance, point charges beyond
+!    cs  CUTOFS: overlaps (one-electron integrals) within this distance
+!  reset is .true. if c1 was set smaller than c2 and was raised to c2.
+!  Used by FILLIJ, and by print_mozyme_cutoffs to describe them before the calculation.
+!
+    use molkst_C, only: numat, cutofp, keywrd, l_ewald
+    implicit none
+    double precision, intent(out) :: c1, c2, cs
+    logical, intent(out) :: reset
+    character(len=len(keywrd)) :: line
+    integer :: i, j
+    double precision, external :: reada
+    c1 = 10.d0 ** 2
+    if (cutofp < 100.d0 .and. .not. l_ewald) c1 = cutofp ** 2 + 1.d-4
+    if (numat < 30)      c1 = 1.d6 + 10
+    c2 = 9.9d0 ** 2
+    if (cutofp < 100.d0 .and. .not. l_ewald) c2 = cutofp ** 2
+    if (numat < 30)      c2 = 1.d6
+    line = trim(keywrd)
+    if (index(line," GEO_DAT") /= 0) then
+      i = index(line," GEO_DAT") + 9
+      j = index(line(i + 10:),'" ') + i + 9
+      line(i:j) = " "
+    end if
+    i = Index (line, " CUTOFF=")
+    if (i /= 0) then
+      c1 = reada (line, i+8)
+      c2 = (c1 - 1.d-1)**2
+      c1 = c1**2
+    else
+      i = Index (line, " CUTOF1=")
+      if (i /= 0) c1 = reada (keywrd, i+8) ** 2
+      i = Index (line, " CUTOF2=")
+      if (i /= 0) c2 = reada (keywrd, i+8) ** 2
+    end if
+    i = Index (line, " CUTOFS=")
+    if (i /= 0) then
+      cs = reada (line, i+8) ** 2
+    else
+      cs = 7.d0 ** 2
+    end if
+    reset = (c1 < c2)
+    if (reset) c1 = c2 + 1.d-4
+  end subroutine mozyme_cutoffs
+
+  subroutine print_mozyme_cutoffs ()
+!
+!  For a MOZYME solid, say once, before the calculation starts, which interactions are
+!  treated how.  (The full list, CUTOFS, CUTOF2, CUTOF1 and CUTOFP, is printed by
+!  hcore_for_MOZYME with the keyword HCORE; with EWALD, the Ewald parameters by
+!  ewald_for_MOZYME with LARGE or HCORE.)
+!
+    use molkst_C, only: id, cutofp, keywrd, l_ewald
+    use chanel_C, only: iw
+    use ewald_C, only : ew_tol
+    implicit none
+    double precision :: c1, c2, cs
+    logical :: reset
+    if (id == 0 .or. index(keywrd, " SILENT") /= 0) return
+    call mozyme_cutoffs (c1, c2, cs, reset)
+    if (c2 > 1.d5) then
+      write (iw, "(/10x,a,f6.2,a)") "Cutoffs: none for NDDO and dipolar integrals (fewer than 30 atoms); overlaps within", &
+        sqrt(cs), " A (CUTOFS)"
+    else
+      write (iw, "(/10x,a,f6.2,a,f6.2,a,f6.2,a)") "Cutoffs: NDDO integrals within", sqrt(c2), &
+        " A (CUTOF2), dipoles to", sqrt(c1), " A (CUTOF1), overlaps within", sqrt(cs), " A (CUTOFS)"
+    end if
+    if (l_ewald) then
+      write (iw, "(19x,a,es8.1,a)") "long-range electrostatics by Ewald summation (tolerance", ew_tol, &
+        "; details with LARGE)"
+    else
+      write (iw, "(19x,a,f6.2,a)") "long-range electrostatics truncated at", cutofp, " A (CUTOFP)"
+    end if
+  end subroutine print_mozyme_cutoffs

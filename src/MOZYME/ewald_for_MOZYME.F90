@@ -48,7 +48,7 @@ subroutine ewald_hcore_MOZYME()
   call ewald_setup(numat, coord, tvec, ew_tol, 0.d0, 0.d0)
   if (ew_icalcn /= numcal - numcal_silent) then
     ew_icalcn = numcal - numcal_silent
-    if (index(keywrd, " SILENT") == 0) then
+    if (index(keywrd, " SILENT") == 0 .and. index(keywrd, " LARGE") + index(keywrd, " HCORE") /= 0) then
       write (iw, "(A,F12.6,A)") " Ewald sum: short-range (NDDO minus point-charge) cutoff:", &
         sqrt(ew_rsr2), " Angstroms"
       write (iw, "(A,ES10.2,A,F9.5,A,F8.3,A,F8.3,A)") "            tolerance:", ew_tol, ", alpha:", ew_alpha, &
