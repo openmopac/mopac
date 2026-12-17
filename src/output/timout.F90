@@ -15,6 +15,7 @@
 
       subroutine timout(nout)
       use molkst_C, only : wall_clock_0, wall_clock_1, CPU_1, CPU_0
+!$    use omp_lib, only : omp_get_max_threads
 !
 !     CONVERT THE TIME FROM SECONDS TO DAYS, HOURS, MINUTES, AND SECONDS
 !
@@ -22,7 +23,9 @@
       integer , intent(in) :: nout
       integer :: CPU_days, CPU_hours, CPU_mins, &
         wall_clock_days, wall_clock_hours, wall_clock_mins
-      double precision :: mins, days, hours, CPU_secs, wall_clock_secs, tim
+      double precision :: mins, days, hours, CPU_secs, wall_clock_secs, tim, efficiency
+      integer :: nthreads
+      character :: busy*12
       character :: day*5, hour*6, minute*8, h*1, m*1, s*1
       tim = CPU_1 - CPU_0
       days = (wall_clock_1 - wall_clock_0)/86400.0
@@ -87,6 +90,20 @@
          CPU_mins, trim(minute), CPU_secs
       else
         write (nout, "(10x, 'COMPUTATION TIME', 8x, '=', 5x, f6.3, ' SECONDS')") CPU_secs
+      end if
+!
+!  With more than one thread, the computation time is the CPU time of all threads together.  Compare it with
+!  what all the threads could have done in the wall-clock time, so that users can see whether more threads
+!  would help.  Threads that wait for others mostly sleep, and are not counted.  Skipped for runs under
+!  one second, where the ratio means little.
+!
+      nthreads = 1
+!$    nthreads = omp_get_max_threads()
+      if (nthreads > 1 .and. wall_clock_1 - wall_clock_0 >= 1.d0) then
+        efficiency = tim/((wall_clock_1 - wall_clock_0)*nthreads)
+        write (busy, "(f12.1)") efficiency*nthreads
+        write (nout, "(10x, 'PARALLEL EFFICIENCY', 5x, '=', 9x, i0, '% (', a, ' OF ', i0, ' THREADS BUSY ON AVERAGE)')") &
+          nint(100.d0*efficiency), trim(adjustl(busy)), nthreads
       end if
       return
       end subroutine timout
