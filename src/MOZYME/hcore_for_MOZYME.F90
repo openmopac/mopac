@@ -14,7 +14,7 @@
 ! limitations under the License.
 
 subroutine hcore_for_MOZYME ()
-  use molkst_C, only: numat, norbs, id, numcal, n2elec, moperr, &
+  use molkst_C, only: numat, norbs, id, numcal, numcal_silent, n2elec, moperr, &
      & enuclr, l1u, l2u, l3u, keywrd, efield, mpack, cutofp, line
   use cosmo_C, only : useps,  phinet, qscnet, qdenet
   use linear_cosmo, only : addnucz
@@ -85,7 +85,7 @@ subroutine hcore_for_MOZYME ()
   end if
   call add_more_interactions()
   if (moperr) return
-  if (imol /= numcal) then
+  if (imol /= numcal - numcal_silent) then
     if (index(keywrd, " SILENT") == 0 .and. (debug .or. id /= 0)) then
       write (iw, "(A,31X,F12.6,A)") " Overlap Cutoff Distance:", Sqrt(cutofs), " CUTOFS"
       write (iw, "(A,F12.6,A)") &
@@ -94,7 +94,7 @@ subroutine hcore_for_MOZYME ()
       if (id /= 0) &
           write (iw, "(A,39X,F12.6,A)") " Madelung cutoff:", cutofp, " CUTOFP"
     end if
-    imol = numcal
+    imol = numcal - numcal_silent
     xf = 0.d0
     yf = 0.d0
     zf = 0.d0
