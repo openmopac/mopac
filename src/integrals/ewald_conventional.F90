@@ -45,6 +45,24 @@ subroutine ewald_cutoff_conventional()
   end if
 end subroutine ewald_cutoff_conventional
 
+subroutine print_ewald_conventional()
+!
+!  For EWALD in a conventional solid, say once, before the calculation starts, how the
+!  electrostatics are treated (the Ewald parameters are printed by ewald_hcore_conventional
+!  with LARGE or HCORE)
+!
+  use ewald_C, only : ew_rsr2, ew_tol
+  use molkst_C, only : keywrd
+  use chanel_C, only : iw
+  implicit none
+  if (index(keywrd, " SILENT") /= 0) return
+  call ewald_cutoff_conventional()
+  write (iw, "(/10x,a,f6.2,a)") "Electrostatics: NDDO integrals within", sqrt(ew_rsr2), &
+    " A, point charges beyond"
+  write (iw, "(26x,a,es8.1,a)") "long-range electrostatics by Ewald summation (tolerance", ew_tol, &
+    "; details with LARGE)"
+end subroutine print_ewald_conventional
+
 subroutine ewald_hcore_conventional()
 !
 !  Ewald set-up for this geometry; subtract Phi.Z from the diagonal of H and add
@@ -64,7 +82,7 @@ subroutine ewald_hcore_conventional()
   call ewald_setup(numat, coord, tvec, ew_tol, 0.d0, 0.d0)
   if (icalcn /= numcal) then
     icalcn = numcal
-    if (index(keywrd, " SILENT") == 0) then
+    if (index(keywrd, " SILENT") == 0 .and. index(keywrd, " LARGE") + index(keywrd, " HCORE") /= 0) then
       write (iw, "(A,F12.6,A)") " Ewald sum: short-range (NDDO minus point-charge) cutoff:", &
         sqrt(ew_rsr2), " Angstroms"
       write (iw, "(A,ES10.2,A,F9.5,A,F8.3,A,F8.3,A)") "            tolerance:", ew_tol, ", alpha:", ew_alpha, &
