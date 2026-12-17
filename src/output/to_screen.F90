@@ -98,7 +98,7 @@
   first = .true., LMO, LMO_alpha = .true., end_of_job, opend, compressed, &
   eigen, mullik, esp, irc_drc, irc, lnmoas, lnmobs, loc_mos, new_calcn = .true., &
   polar, reaction_path, l_RC, L_overlap, L_MO_s, L_Density
-  character :: atorbs(9)*2, idate*24, atoms*3, paras*3, orbs*3, orbs2*5, fmt*3, &
+  character :: atorbs(9)*2, idate*24, atoms*3, paras*3, orbs*3, orbs2*5, fmt*3, occs*3, cis*3, &
   fmt1*5
   double precision, dimension(3) :: convert = (/1.d0,57.29577951d0,57.29577951d0/)
   double precision :: work(norbs),  bi(9), bj(9), sum, limit, bk, eig_min
@@ -113,7 +113,7 @@
   integer(8), allocatable :: icomp(:)   !  triangle indices, more than 2**31 for large systems
   integer, external :: ijbo
   character, dimension (23) :: tyr
-  save :: first, opt_hook, atoms, paras, orbs, compressed, fmt8p4, fmt9p3, fmt10p1, fmt10p2, fmt10p3, fmt9p4, fmt10p4, &
+  save :: first, opt_hook, atoms, paras, orbs, occs, compressed, fmt8p4, fmt9p3, fmt10p1, fmt10p2, fmt10p3, fmt9p4, fmt10p4, &
   fmt9p5, fmt13p5, fmt13p6, fmt7p4, mos, irc, irc_or_drc, moa_lower, moa_upper, jloop, L_overlap, L_MO_s, L_Density, &
   mob_lower, mob_upper, lnmoas, lnmobs, loc_mos, new_calcn, orbs2, l_RC
   data atorbs/ ' S', 'PX', 'PY', 'PZ', 'X2', 'XZ', 'Z2', 'YZ', 'XY'/
@@ -193,6 +193,11 @@
     write(paras,'(i1,a,i1)')j, ".", j
     j = int(log10(norbs*1.0001)) + 2
     write(orbs,'(i1,a,i1)')j, ".", j
+!
+!  Width of M.O. and C.I. counts: five digits, wider only for more than 99,999
+!
+    j = max(5, int(log10(norbs*1.0001)) + 1)
+    write(occs,'(i1,a,i1)')j, ".", j
     j = int(log10(dble(norbs)**2*1.0001d0)) + 2
     if (j > 9) then
       write(orbs2,'(i2,a,i2)')j, ".", j
@@ -1120,11 +1125,11 @@
 !
     if (uhf) then
       if (lnmoas) then
-        write(hook,"(a,i5.5,a)")" ALPHA_MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
+        write(hook,"(a,i"//occs//",a)")" ALPHA_MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
         write(hook,"(40i2)")(1, i = moa_lower, nalpha),(0, i = nalpha + 1, moa_upper)
       end if
       if (lnmobs) then
-        write(hook,"(a,i5.5,a)")" BETA_MOLECULAR_ORBITAL_OCCUPANCIES[",mob_upper - mob_lower + 1,"]="
+        write(hook,"(a,i"//occs//",a)")" BETA_MOLECULAR_ORBITAL_OCCUPANCIES[",mob_upper - mob_lower + 1,"]="
         write(hook,"(40i2)")(1, i = mob_lower, nbeta),(0, i = nbeta + 1, mob_upper)
       end if
     else
@@ -1133,7 +1138,7 @@
 !
 !   Simple closed shell RHF
 !
-          write(hook,"(a,i5.5,a)")" MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
+          write(hook,"(a,i"//occs//",a)")" MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
           write(hook,"(10f"//fmt7p4//")")(2.d0, i = moa_lower, nclose),(0.d0, i = nclose + 1, moa_upper)
         end if
       else
@@ -1141,7 +1146,7 @@
 !
 !   RHF-C.I.: Recalculate M.O. occupancies of the active space
 !
-          write(hook,"(a,i5.5,a)")" MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
+          write(hook,"(a,i"//occs//",a)")" MOLECULAR_ORBITAL_OCCUPANCIES[",moa_upper - moa_lower + 1,"]="
           if (nelec > 0) then
             write(hook,"(a)")" #  Below active space"
             write(hook,"(10f"//fmt7p4//")")(2.d0, i = moa_lower, nelec)
@@ -1158,13 +1163,15 @@
           write(hook,"(a,i"//orbs//")")" SIZE_OF_ACTIVE_SPACE=",nmos
           write(hook,"(a,i"//orbs//")")" NUMBER_MICROSTATES=",lab
           write(hook,"(a)")" #  microstate configurations are alpha first, then beta. One configuration per line"
-          write(hook,"(a,i5.5,a)")" MICROSTATE_CONFIGURATIONS[",2*lab*nmos,"]="
+          j = max(5, int(log10(max(2*lab*nmos, lab*nstate, 1)*1.0001)) + 1)
+          write(cis,'(i1,a,i1)')j, ".", j
+          write(hook,"(a,i"//cis//",a)")" MICROSTATE_CONFIGURATIONS[",2*lab*nmos,"]="
           do i = 1, lab
             write(hook,"(25i5)")(microa(j,i),j = 1, nmos), (microb(j,i),j = 1, nmos)
           end do
           write(hook,"(a,i5)")" STATE_REQUESTED=", root_requested
           write(hook,"(a,i"//orbs//")")" STATE_DEGENERACY=",nstate
-          write(hook,"(a,i5.5,a)")" STATE_VECTOR[",lab*nstate,"]="
+          write(hook,"(a,i"//cis//",a)")" STATE_VECTOR[",lab*nstate,"]="
           do i = 1, nstate
             write(hook,"(10f"//fmt9p4//")") (vectci(j + (i - 1)*lab), j=1,lab)
           end do
