@@ -338,6 +338,7 @@ module molkst_C
      prt_orientation,   & ! TRUE if orientation in a FORCE matrix calculation to be printed
      prt_velocity,      & ! TRUE if velocity vector in IRC/DRC to be printed
      prt_eigenvalues,   & ! TRUE if the eigenvalues are to be printed
+     prt_bonds = .true., & ! FALSE if reduced output for a large system replaces the bond orders (BONDS) by a note
      l_reduced_output = .false., & ! TRUE if OUTPUT, or more than OUTPUT=n atoms (default 100), reduces the output
      dummy_present,     & !
      l_normal_html,     & ! TRUE if a normal HTML file is to be generated. After it's generated, set FALSE

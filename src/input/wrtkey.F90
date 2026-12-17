@@ -1602,7 +1602,7 @@ end subroutine wrtcon
 subroutine wrtout (allkey)
   use molkst_C, only : keywrd, mozyme, maxtxt, line, prt_coords, prt_gradients, prt_cart, prt_charges, prt_pops, &
     prt_topo, prt_force, prt_normal_coords, prt_orientation, prt_velocity, backslash, is_PARAM, &
-    prt_eigenvalues, l_reduced_output, natoms
+    prt_eigenvalues, l_reduced_output, natoms, prt_bonds
   use common_arrays_C, only : labels
   use chanel_C, only: iw0, iw, log, input_fn
   implicit none
@@ -1639,6 +1639,7 @@ subroutine wrtout (allkey)
   l_auto = (index(keywrd, " OUTPUT=") /= 0 .or. index(allkey, " OUTPUT") == 0) .and. &
     n_real > n_limit .and. index(keywrd, " LARGE") == 0
   l_reduced_output = .false.
+  prt_bonds = .true.
   if (index(keywrd, " OUTPUT=") /= 0) then
     if (myword(allkey, " OUTPUT")) continue  ! OUTPUT=n only sets the limit
     if (.not. l_auto) write (iw,'(" *  OUTPUT=    - REDUCE OUTPUT FOR SYSTEMS OF MORE THAN ",i0," ATOMS")') n_limit
@@ -1651,7 +1652,12 @@ subroutine wrtout (allkey)
     prt_pops          = .false.
     prt_topo          = .false.
     prt_eigenvalues   = .false.
-    prt_gradients     = (index(keywrd, " GRAD") /= 0)  ! asked for by keyword
+!
+!  GRADIENTS and BONDS print only summaries: the largest gradients, and a note in place of the bond orders.
+!  LARGE, or OUTPUT(G) and OUTPUT(...) with BONDS, print them in full.
+!
+    prt_gradients     = .false.
+    prt_bonds         = .false.
     prt_force         = .true.
     prt_normal_coords = .true.
     prt_orientation   = .true.
