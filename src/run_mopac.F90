@@ -807,6 +807,7 @@
         if (moperr) goto 101
         if (index(keywrd, " RAPID") /= 0) call set_up_rapid("ON")
       end if
+      if (mozyme) call print_mozyme_cutoffs()
 !
 ! Initialize & run MDI, if activated
 !
