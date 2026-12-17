@@ -69,7 +69,7 @@ subroutine moldat(mode)
         k, k1, j, ielec, ndoubl, ne, nupp, &
         ndown, l, iminr, jminr, icount, &
         ireal, jreal, ni, n1, n4, n9
-      integer(8) :: n2elec8
+      integer(8) :: n2elec8, m1, m4, m9
       double precision :: elecs,  c(1), yy, w, sum, rmin   ! c(1) is for a dummy call
       logical :: debug, exci, sing, doub, trip, quar, quin, sext, sept, &
         octe, none, birad, halfe, odd, opend
@@ -317,14 +317,20 @@ subroutine moldat(mode)
         end if
       end do
       ispd = n9
+!
+!  Count in 64 bits: products such as 10*n4*n1 overflow 32-bit integers above about 30,000 atoms.
+!
+      m1 = n1
+      m4 = n4
+      m9 = n9
       if (id == 0) then
-        n2elec8 = (n4*(n4 - 1))/2
-        n2elec8 = 100*n2elec8 + 2025*n9 + 100*n4 + n1 + 2025*(n9*(n9 - 1))/2 + 450*n9*n4 + 45*n9*n1 + &
-     &  10*n4*n1 + (n1*(n1 - 1))/2 + 10
+        n2elec8 = (m4*(m4 - 1))/2
+        n2elec8 = 100*n2elec8 + 2025*m9 + 100*m4 + m1 + 2025*(m9*(m9 - 1))/2 + 450*m9*m4 + 45*m9*m1 + &
+     &  10*m4*m1 + (m1*(m1 - 1))/2 + 10
       else
-        n2elec8 = (n4*(n4 + 1))/2
-        n2elec8 = 100*n2elec8 + 2025*n9 + 100*n4 + n1 + 2025*(n9*(n9 + 1))/2 + 450*n9*n4 + 45*n9*n1 + &
-     &  10*n4*n1 + (n1*(n1 + 1))/2 + 10
+        n2elec8 = (m4*(m4 + 1))/2
+        n2elec8 = 100*n2elec8 + 2025*m9 + 100*m4 + m1 + 2025*(m9*(m9 + 1))/2 + 450*m9*m4 + 45*m9*m1 + &
+     &  10*m4*m1 + (m1*(m1 + 1))/2 + 10
       end if
       if (.not. mozyme .and. n2elec8 > 2147483647) then
         if (Index (keywrd, " RESEQ") + Index (keywrd, " SITE=") + index(keywrd, " ADD-H") == 0) then
@@ -336,7 +342,10 @@ subroutine moldat(mode)
           return
         end if
       end if
-      n2elec = int(n2elec8, kind(n2elec))
+!
+!  MOZYME counts its own integrals in fillij; here only keep the value in range.
+!
+      n2elec = int(min(n2elec8, int(huge(n2elec), 8)), kind(n2elec))
       if (ispd > 0 .and. index(keywrd, " ESP") /= 0) then
         line = " The ESP method does not work with 'd' orbitals"
         write(iw,'(//,10x,a)')trim(line)
