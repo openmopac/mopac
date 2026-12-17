@@ -42,6 +42,7 @@ subroutine diagg (fao, nocc, nvir, idiagg, partp, indi)
       return
     end if
     nij = fmo_dim
+    call times_mark (" DIAGG allocated")
 !**********************************************************************
 !
 !  In diagg1, all significant matrix elements are constructed.  These
@@ -63,7 +64,23 @@ subroutine diagg (fao, nocc, nvir, idiagg, partp, indi)
     call diagg2 (nocc, nvir, eigs(nocc+1:), iused, latoms, nij, idiagg, storei, storej)
 !
     call density_for_MOZYME (p, indi, nocc, partp)
+    call times_mark (" After DENSITY")
 !
     deallocate (storei, storej, ws, aov, avir, aocc, iused, latoms)
     return
 end subroutine diagg
+
+subroutine times_mark (label)
+!  Finer TIMES timers (diagnostic): call timer only when the TIMES keyword is set.
+  use molkst_C, only : keywrd, numcal
+  implicit none
+  character (len=*), intent (in) :: label
+  logical, save :: on = .false.
+  integer, save :: icalcn = -1
+  if (icalcn /= numcal) then
+    icalcn = numcal
+    on = (index(keywrd, " TIMES") /= 0)
+  end if
+  if (on) call timer (label)
+end subroutine times_mark
+

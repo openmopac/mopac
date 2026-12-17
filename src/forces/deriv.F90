@@ -214,6 +214,7 @@
       end if
       if (ndep /= 0) call symtry
       call gmetry (geo, coord)
+      call times_mark (' DERIV: gmetry')
 !
 !  COORD NOW HOLDS THE CARTESIAN COORDINATES
 !
@@ -225,6 +226,7 @@
       else
         if (debug) write (iw, '(10x,a)') 'DOING VARIATIONALLY OPTIMIZED DERIVATIVES'
         call dcart (coord, dxyz)
+        call times_mark (' DERIV: dcart')
       end if
       if (l_redo_bonds .and. mod(nscf,10) == 4 .and. nscf /= 0 .and. id == 0) then
 !
@@ -239,7 +241,9 @@
         end if
       end if
       call C_triple_bond_C_deriv(dxyz)
+      call times_mark (' DERIV: C3 bond')
       if (DH_correction) call post_scf_corrections(sum, .true.)
+      call times_mark (' DERIV: D3/H4 grad')
 !
 !   THE CARTESIAN DERIVATIVES ARE IN DXYZ
 !

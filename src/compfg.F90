@@ -376,6 +376,7 @@
         Si_o_H_corr = Si_O_H_correction()
         atheat = atheat + Si_O_H_corr
       end if
+      if (times) call timer ('Before NHCO')
       call setup_nhco(i)
       sum_dihed = 0.d0
       do i = 1, nnhco
@@ -383,6 +384,7 @@
         sum_dihed = sum_dihed + htype*sin(angle)**2
       end do
       atheat = atheat + sum_dihed
+      if (times) call timer ('After NHCO')
       stress = 0.d0
       if(use_ref_geo) then
         do i = 1, numat
