@@ -17,7 +17,7 @@
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
-      use molkst_C, only : natoms, numcal, step, id, nvar, keywrd
+      use molkst_C, only : natoms, numcal, numcal_silent, step, id, nvar, keywrd
       use common_arrays_C, only : labels, geoa, na, nb, nc, tvec, loc, &
       xparam, txtatm
       use elemts_C, only : elemnt
@@ -274,7 +274,7 @@
         end if
       end do
       k = k + 1
-      if (icalcn /= numcal) id = 0
+      if (icalcn /= numcal - numcal_silent) id = 0
       if (k <= natoms) then
 !
 !   SYSTEM IS A SOLID, OF DIMENSION NATOMS+1-K
@@ -288,12 +288,12 @@
           tvec(3,l) = coord(3,i)
         end do
         id = l
-        if (icalcn /= numcal) then
+        if (icalcn /= numcal - numcal_silent) then
           if (counter < 1) then
           counter = counter + 1
           go to 170
           else
-          icalcn = numcal
+          icalcn = numcal - numcal_silent
           counter = 0
           end if
           if (index(keywrd, " SILENT") == 0) then
