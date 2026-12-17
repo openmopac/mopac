@@ -392,9 +392,8 @@ subroutine iter_for_MOZYME (ee)
       else
         c_proc = 5.d0*selcon/abs(ovmax)
       end if
-!  energy_diff is set to zero when large; the SCF steering below depends on that, so it is
-!  kept.  The printed DELTAE is the true change, de_print.
-      if (abs(energy_diff) > 9999.D0) energy_diff = 0.D0
+!  energy_diff is the true change: isitsc, the switch that turns off the three-point
+!  extrapolation and damping, and the level shift all use it.
       if (prtpls .or. debug .and. niter > itrmax - 20) then
         if (numcal /= numcal_w) then  ! a new calculation: start the columns afresh
           w_escf = 0
@@ -437,7 +436,13 @@ subroutine iter_for_MOZYME (ee)
         exit
       end if
       if (use_three_point_extrap) then
-        if (mod(niter,3) == 2 .and. Abs (energy_diff) < 0.1d0) then
+!
+!  The extrapolation (and its damping) is turned off once the energy changes by less than
+!  0.1 kcal/mol, and also when it changes by more than 9,999 kcal/mol, as it does in the
+!  first iterations of large systems.  Keeping it on there slows the SCF down (Crambin
+!  28 -> 36 iterations, a 25,000-atom box 153 -> 273 over 5 geometries).
+!
+        if (mod(niter,3) == 2 .and. (Abs (energy_diff) < 0.1d0 .or. Abs (energy_diff) > 9999.d0)) then
           use_three_point_extrap = .false.
           lstart = niter
           shift = 0.0d0
