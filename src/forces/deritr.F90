@@ -100,7 +100,7 @@
 !
         if (ndep /= 0) call symtry
         call gmetry (geo, coord)
-        if (norbs*nelecs > 0) then
+        if (norbs > 0 .and. nelecs > 0) then
           if (mozyme) then
             call hcore_for_MOZYME ()
             if (moperr) return
@@ -145,7 +145,7 @@
 !
 !   IF NEEDED, CALCULATE "EXACT" DERIVATIVES.
 !
-          if (norbs*nelecs > 0) then
+          if (norbs > 0 .and. nelecs > 0) then
             if (mozyme) then
               call hcore_for_MOZYME ()
               if (moperr) return
@@ -174,7 +174,7 @@
 !
 !   IF NEEDED, CALCULATE "EXACT" DERIVATIVES.
 !
-        if (norbs*nelecs > 0) then
+        if (norbs > 0 .and. nelecs > 0) then
           if (mozyme) then
             call hcore_for_MOZYME ()
             if (moperr) return

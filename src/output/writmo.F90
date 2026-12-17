@@ -604,7 +604,7 @@
           write(iw,"(10f10.4)")(hesinv((i - 1)*nvar + j), j = 1, i)
         end do
       end if
-      if (norbs*nelecs > 0 ) then
+      if (norbs > 0 .and. nelecs > 0) then
         if (id == 0 .and. .not. mozyme) &
         write (iw, '(2/,''      MOLECULAR POINT GROUP   :   '',A4)') name
         if (index(keywrd, " RAMA") /= 0) then
