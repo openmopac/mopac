@@ -107,6 +107,10 @@ module molkst_C
                  !  will only have one stage, e.g. geometry optimization or force constants.
                  !
   &  job_no0, numcal0, step_num0, & ! Needed for repeated API calls to run_mopac
+  &  numcal_silent = 0, & ! Number of times numcal was incremented only to restart a MOZYME SCF
+                 !  (PLS_faulty in iter_for_MOZYME).  numcal - numcal_silent changes only for a new
+                 !  calculation the user would recognize, so output printed once per calculation
+                 !  is keyed on it and is not repeated after each such restart.
   &  mpack,    & !  Number of elements in a lower-half-triangle = (norbs*(norbs+1))/2
   &  n2elec,   & !  Number of two-electron integrals
   &  nscf,     & !  Number of SCF calculations done
