@@ -65,6 +65,8 @@
       subroutine edisp(max_elem, maxc, n, nat, c6ab, mxc, r2r4, r0ab, rcov, &
         rs6, rs8, alp6, alp8, e6, e8)
       use funcon_C, only : a0
+      use common_arrays_C, only : coord
+!$    use omp_lib
       implicit none
       integer :: n, nat(*), max_elem, maxc, mxc(max_elem)
       double precision :: r0ab(max_elem, max_elem), r2r4(*)
@@ -72,10 +74,11 @@
       double precision :: c6ab(max_elem, max_elem, maxc, maxc, 3)
       double precision :: e6,  e8
 
-      integer :: iat, jat
+      integer :: iat, jat, nt, cell(3)
       double precision :: r, r2, r6, r8, tmp, c6, c8, rthr, rthr2
-      double precision :: damp6, damp8, rr
+      double precision :: damp6, damp8, rr, s6, s8, v(3)
       double precision :: cn(n)
+      double precision, allocatable :: row6(:), row8(:)
       double precision, external :: distance
 !
 ! In this subroutine, array "coord" is in atomic units, not Angstroms.
@@ -89,6 +92,49 @@
       e6  =  0.d0
       e8  =  0.d0
       call ncoord(n, rcov, nat, cn)
+      nt = 1
+!$    nt = omp_get_max_threads()
+      if (nt > 1 .and. n > 64) then
+!
+!  Several threads: each row iat is summed by one thread, and the row sums are
+!  added in row order, so the result does not depend on the number of threads
+!  (it differs from the one-thread sum only in the order of the additions).
+!
+        allocate (row6(n), row8(n))
+        row6 = 0.d0
+        row8 = 0.d0
+!$omp parallel do schedule(dynamic, 16) &
+!$omp   private(iat, jat, r, v, cell, r2, rr, tmp, damp6, damp8, c6, r6, r8, c8, s6, s8)
+        do iat  =  1, n-1
+          s6 = 0.d0
+          s8 = 0.d0
+          do jat  =  iat + 1, n
+            call distance_v(coord, iat, jat, r, v, cell)
+            r2 = r**2
+            if (r2 > rthr2) cycle
+            rr  =  r0ab(nat(jat), nat(iat))/r
+            tmp  =  rs6*rr
+            damp6  =  1.d0/( 1.d0 + 6.d0*tmp**alp6 )
+            tmp  =  rs8*rr
+            damp8  =  1.d0/( 1.d0 + 6.d0*tmp**alp8 )
+            call getc6(maxc, max_elem, c6ab, mxc, nat(iat), nat(jat), cn(iat), cn(jat), c6)
+            r6  =  r2**3
+            r8  =  r6*r2
+            c8  =  3.0d0*c6*r2r4(nat(iat))*r2r4(nat(jat))
+            s6  =  s6 + c6*damp6/r6
+            s8  =  s8 + c8*damp8/r8
+          end do
+          row6(iat) = s6
+          row8(iat) = s8
+        end do
+!$omp end parallel do
+        do iat = 1, n-1
+          e6 = e6 + row6(iat)
+          e8 = e8 + row8(iat)
+        end do
+        deallocate (row6, row8)
+        return
+      end if
       do iat  =  1, n-1
         do jat  =  iat + 1, n
           r = distance(iat, jat)
@@ -170,16 +216,24 @@
     end subroutine getc6
 ! hydrogen bond correction a la DH  +   (M. Korth)
       subroutine hbsimple(n, at, coord, hbscale, energy, l_grad, g)
-      use molkst_C, only : N_Hbonds, keywrd
+!
+!  In solids, each A...H-B triple uses atom A, the image of B nearest to A,
+!  and the image of H nearest to the A-B midpoint (see hb_rab2 and hb_xyz),
+!  the same nearest-image rule as the D3 dispersion.
+!  g holds the gradient per atom and cell image, as dxyz does: the gradient on
+!  atom i in image k is g(:, (i - 1)*l123 + k).
+!
+      use molkst_C, only : N_Hbonds, keywrd, l123
       implicit none
       integer :: n, at(n)
-      double precision ::  coord(3, n), hbscale, g(3, n), energy
+      double precision ::  coord(3, n), hbscale, g(3, n*l123), energy
 ! gradient?
       logical :: l_grad
 
-      integer :: i, j, k, m, A, B, H, nhb, hbpar, typa, typb
+      integer :: i, j, k, m, A, B, H, nhb, hbpar, typa, typb, icell(3), ka, kb, kh
       double precision  , allocatable ::hbs(:, :)
-      double precision  :: e, er, el, step, rab
+      double precision  :: e, er, el, step, rab, xyz(3, 3)
+      double precision, external :: hb_rab2
 ! scale factors for N, O, F, P, S, Cl
 ! currently all set to the same value of hbscale
       double precision  :: scalehb(6)
@@ -226,7 +280,7 @@
          if (at(i) == 7 .or. at(i) == 8 .or. at(i) == 9 .or. at(i) == 15 .or. at(i) == 16 .or. at(i) == 17)then
            do j  =  i  +  1, n
               if (at(j) == 7 .or. at(j) == 8 .or. at(j) == 9 .or. at(j) == 15 .or. at(j) == 16 .or. at(j) == 17)then
-                rab  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+                rab  =  hb_rab2(n, i, j, coord)
                 if (rab < thr) then
                   do k  =  1, n
                    if (at(k) == 1)nhb  =  nhb  +  1
@@ -244,7 +298,7 @@
          if (at(i) == 7 .or. at(i) == 8 .or. at(i) == 9 .or. at(i) == 15 .or. at(i) == 16 .or. at(i) == 17)then
            do j  =  i  +  1, n
               if (at(j) == 7 .or. at(j) == 8 .or. at(j) == 9 .or. at(j) == 15 .or. at(j) == 16 .or. at(j) == 17)then
-                rab  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+                rab  =  hb_rab2(n, i, j, coord)
                 if (rab < thr) then
                   do k  =  1, n
                     if (at(k) == 1)then
@@ -272,7 +326,8 @@
          typb  =  hbpar(at(B))
          shortcut  =  r0ab(typa, typb)
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
-         call eabh(n, A, B, H, coord, shortcut, cab, e)
+         call hb_xyz(n, A, B, H, coord, xyz, icell)
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, e)
          if (e < -1.d0/627.51d0) N_Hbonds  =  N_Hbonds  +  1
          if (prt) call prt_hbonds(B, H, A, e*627.51d0)
          energy  =  energy  +  e
@@ -291,34 +346,112 @@
          typb  =  hbpar(at(B))
          cab  =  0.50d0*(scalehb(typa)  +  scalehb(typb))
          shortcut  =  r0ab(hbpar(at(A)), hbpar(at(B)))
+         call hb_xyz(n, A, B, H, coord, xyz, icell)
+         ka = (A - 1)*l123 + icell(1)
+         kb = (B - 1)*l123 + icell(2)
+         kh = (H - 1)*l123 + icell(3)
          do j  =  1, 3
-         coord(j, A)  =  coord(j, A)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, A)  =  coord(j, A)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, A)  =  coord(j, A)  +  step
-         g(j, A)  =  g(j, A)  +  (er-el)/(2.0d0*step)
+         xyz(j, 1)  =  xyz(j, 1)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 1)  =  xyz(j, 1)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 1)  =  xyz(j, 1)  +  step
+         g(j, ka)  =  g(j, ka)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
-         coord(j, B)  =  coord(j, B)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, B)  =  coord(j, B)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, B)  =  coord(j, B)  +  step
-         g(j, B)  =  g(j, B)  +  (er-el)/(2.0d0*step)
+         xyz(j, 2)  =  xyz(j, 2)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 2)  =  xyz(j, 2)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 2)  =  xyz(j, 2)  +  step
+         g(j, kb)  =  g(j, kb)  +  (er-el)/(2.0d0*step)
          end do
          do j  =  1, 3
-         coord(j, H)  =  coord(j, H)  +  step
-         call eabh(n, A, B, H, coord, shortcut, cab, er)
-         coord(j, H)  =  coord(j, H)-step*2.
-         call eabh(n, A, B, H, coord, shortcut, cab, el)
-         coord(j, H)  =  coord(j, H)  +  step
-         g(j, H)  =  g(j, H)  +  (er-el)/(2.0d0*step)
+         xyz(j, 3)  =  xyz(j, 3)  +  step
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, er)
+         xyz(j, 3)  =  xyz(j, 3)-step*2.
+         call eabh(3, 1, 2, 3, xyz, shortcut, cab, el)
+         xyz(j, 3)  =  xyz(j, 3)  +  step
+         g(j, kh)  =  g(j, kh)  +  (er-el)/(2.0d0*step)
          end do
       end do
       end if
 
       deallocate(hbs)
+      end
+
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      double precision function hb_rab2(n, i, j, coord)
+!
+!  Square of the distance from atom i to the nearest image of atom j
+!
+      use molkst_C, only : id, l1u, l2u, l3u
+      use common_arrays_C, only : tvec
+      implicit none
+      integer :: n, i, j, ik, jk, kl
+      double precision :: coord(3, n), x(3), r2
+      hb_rab2  =  ((coord(1, i)-coord(1, j))**2   +  (coord(2, i)-coord(2, j))**2   +  (coord(3, i)-coord(3, j))**2)
+      if (id == 0) return
+      do ik = -l1u, l1u
+        do jk = -l2u, l2u
+          do kl = -l3u, l3u
+            x(:) = coord(:, j) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+            r2 = (x(1) - coord(1, i))**2 + (x(2) - coord(2, i))**2 + (x(3) - coord(3, i))**2
+            if (r2 < hb_rab2) hb_rab2 = r2
+          end do
+        end do
+      end do
+      end
+
+!ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+
+      subroutine hb_xyz(n, A, B, H, coord, xyz, icell)
+!
+!  Coordinates for one A...H-B triple: atom A, the image of B nearest to A,
+!  and the image of H nearest to the midpoint of A and that image of B.
+!  For molecules these are simply the coordinates of A, B, and H.
+!  icell gives the cell image (1 to l123, the central cell is (l123 + 1)/2) of A, B and H.
+!
+      use molkst_C, only : id, l1u, l2u, l3u, l123
+      use common_arrays_C, only : tvec
+      implicit none
+      integer :: n, A, B, H, ik, jk, kl, k, icell(3), kkkk
+      double precision :: coord(3, n), xyz(3, 3), x(3), xm(3), r2, rmin
+      xyz(:, 1)  =  coord(:, A)
+      xyz(:, 2)  =  coord(:, B)
+      xyz(:, 3)  =  coord(:, H)
+      icell = (l123 + 1)/2
+      if (id == 0) return
+      do k = 2, 3
+        if (k == 2) then
+          xm(:) = coord(:, A)
+          x(:) = coord(:, B)
+        else
+          xm(:) = 0.5d0*(xyz(:, 1) + xyz(:, 2))
+          x(:) = coord(:, H)
+        end if
+        rmin = (x(1) - xm(1))**2 + (x(2) - xm(2))**2 + (x(3) - xm(3))**2
+        kkkk = 0
+        do ik = -l1u, l1u
+          do jk = -l2u, l2u
+            do kl = -l3u, l3u
+              kkkk = kkkk + 1
+              if (k == 2) then
+                x(:) = coord(:, B) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+              else
+                x(:) = coord(:, H) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+              end if
+              r2 = (x(1) - xm(1))**2 + (x(2) - xm(2))**2 + (x(3) - xm(3))**2
+              if (r2 < rmin) then
+                rmin = r2
+                xyz(:, k) = x(:)
+                icell(k) = kkkk
+              end if
+            end do
+          end do
+        end do
+      end do
       end
 
 !ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
