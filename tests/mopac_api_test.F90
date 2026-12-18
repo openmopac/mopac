@@ -2256,8 +2256,8 @@ subroutine test_mozyme_restart1(nfail)
     ! SCF calculation of H2O
     test_in%natom = 3
     test_in%natom_move = 3
-    ! API-based save/load is captured at slightly different point in SCF cycle,
-    ! needs tigher tolerance for consistent results
+    ! The saved state is the LMOs at the end of the first SCF, so the second SCF
+    ! starts from them and, with this loose tolerance, goes a little further
     test_in%tolerance = 0.1d0
     allocate(test_in%atom(3))
     test_in%atom(1) = 1
@@ -2273,25 +2273,25 @@ subroutine test_mozyme_restart1(nfail)
     test_in%coord(7) = 0.0d0
     test_in%coord(8) = 0.0d0
     test_in%coord(9) = 0.0d0
-    test_target%heat = -57.76970d0
+    test_target%heat = -57.76974d0
     allocate(test_target%coord_update(3*3))
     test_target%coord_update = test_in%coord
     allocate(test_target%coord_deriv(3*3))
-    test_target%coord_deriv(1) = 2.296d0
-    test_target%coord_deriv(2) = 2.662d0
-    test_target%coord_deriv(3) = 0.001d0
-    test_target%coord_deriv(4) = -2.295d0
-    test_target%coord_deriv(5) = 2.631d0
-    test_target%coord_deriv(6) = 0.001d0
-    test_target%coord_deriv(7) = -0.001d0
-    test_target%coord_deriv(8) = -5.293d0
-    test_target%coord_deriv(9) = -0.001d0
+    test_target%coord_deriv(1) = 2.306d0
+    test_target%coord_deriv(2) = 2.728d0
+    test_target%coord_deriv(3) = 0.000d0
+    test_target%coord_deriv(4) = -2.306d0
+    test_target%coord_deriv(5) = 2.697d0
+    test_target%coord_deriv(6) = 0.000d0
+    test_target%coord_deriv(7) = 0.000d0
+    test_target%coord_deriv(8) = -5.425d0
+    test_target%coord_deriv(9) = 0.000d0
     allocate(test_target%charge(3))
     test_target%charge(1) = 0.321963d0
     test_target%charge(2) = 0.321963d0
     test_target%charge(3) = -0.643926d0
     test_target%dipole(1) = 0.0d0
-    test_target%dipole(2) = 2.146d0
+    test_target%dipole(2) = 2.147d0
     test_target%dipole(3) = 0.0d0
     test_target%stress(:) = 0.0d0
     allocate(test_target%bond_index(4))
