@@ -153,6 +153,8 @@ module molkst_C
     CPU_1,         & !  Curresnt CPU time (in seconds)
     wall_clock_0,  & !  Start of wall-clock time (in seconds)
     wall_clock_1     !  Current wall-clock time (in seconds)
+  double precision, parameter :: small_cell = 15.d0 ! Cells narrower than this (Angstroms) get a warning:
+                     !  with only the Gamma point their heat per cell is not converged with cell size
   double precision ::  &
   & arc_hof_1,     & !  Heat of formation from an old ARC file
   & arc_hof_2,     & !  Heat of formation from another old ARC file
@@ -218,6 +220,8 @@ module molkst_C
                      !  Default     13 Angstroms
   &  cupper,       & !  Upper bound for transition to point charges in solid-state
                      !  Default     cutofp
+  &  cell_spacing = 0.d0, & ! Smallest distance between opposite faces of the unit cell (Angstroms)
+                     !  (repeat length for polymers); 0 for molecules.  Set in SETCUP
                      !
   &  pressure,     & !  Term        Pressure or stress for solid-state and polymer work
                      !  Definition  Applied isotropic pressure (for solids) or pull (for polymers)
