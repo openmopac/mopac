@@ -56,13 +56,14 @@ subroutine find_XH_bonds(acc, nacc, h_b, nhb)
 !
   use molkst_C, only : numat, method_PM7, method_pm6_dh_plus, method_pm6_d3h4, method_pm6_d3h4x
   use common_arrays_C, only: nat
+  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build
   implicit none
   integer :: nacc, nhb
 
   integer :: acc(numat), h_b(numat)
-  integer :: i, j, is
+  integer :: i, j, jl, is
   double precision :: RAH
-  logical :: used(numat)
+  logical :: used(numat), maska(numat), maskb(numat)
   logical, external :: connected
     if (method_pm6_dh_plus) then
       RAH = 1.4d0
@@ -77,6 +78,14 @@ subroutine find_XH_bonds(acc, nacc, h_b, nhb)
       RAH = 1.15d0
       is = 16
     end if
+!
+!  The hydrogen atoms within 1.4 Angstroms (the largest RAH) of each O, N and S atom, in ascending
+!  order: only these can pass "connected" below, so looping over them instead of over all atoms
+!  gives the same result, in O(numat) time.  find_H__Y_bonds uses the same list.
+!
+    maska = (nat(1:numat) == 7 .or. nat(1:numat) == 8 .or. nat(1:numat) == 16)
+    maskb = (nat(1:numat) == 1)
+    call nbr_list_build(1.4d0, maska, maskb, xh_start, xh_list)
     used = .false.
     nacc = 0
     nhb  = 0
@@ -84,7 +93,8 @@ subroutine find_XH_bonds(acc, nacc, h_b, nhb)
       if (nat(i) ==  7 .or. nat(i) ==  8 .or. nat(i) ==  is) then
         nacc = nacc + 1
         acc(nacc) = i
-        do j = 1, numat
+        do jl = xh_start(i), xh_start(i + 1) - 1
+          j = xh_list(jl)
           if (nat(j) ==  1 .and. .not. used(j)) then
             if (connected(i, j, RAH**2)) then
               nhb = nhb + 1
@@ -103,16 +113,22 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !   acc_a:       All O and N atoms
 !   bonding_a_h: Hydrogen atoms bonded to acc_a, not in any particular order
 !
+!  The loops run over neighbour lists instead of over all the atoms (see below); they visit the
+!  same atoms in the same order, so the list of H-bonds is the same, but the time is O(numat).
+!
   use chanel_C, only : iw
   use funcon_C, only : pi
-  use molkst_C, only : keywrd, method_pm7
+  use molkst_C, only : keywrd, method_pm7, numat
+  use hb4_neighbours_C, only : xh_start, xh_list, nbr_list_build
   implicit none
   integer :: nacc_a, nacc_b, nb_a_h, nrpairs, max_h_bonds
   integer :: acc_a(nacc_a), acc_b(nacc_b), bonding_a_h(nb_a_h), hblist1(max_h_bonds), hblist2(max_h_bonds), hblist3(max_h_bonds)
-  integer:: ii, i, jj, j, kk, k, i1
+  integer:: ii, i, jj, j, kk, k, i1, l, m, nj, nk
   double precision :: RAH, cutoff
   logical, external :: connected
   double precision, external :: angle
+  integer, allocatable :: pos_h(:), pos_b(:), jjs(:), kks(:), yy_start(:), yy_list(:), h_first(:), p_next(:)
+  logical, allocatable :: maska(:), maskb(:)
   if (index(keywrd, "PM6-DH+") /= 0 ) then
       RAH = 1.4d0
       cutoff = 10.d0
@@ -127,12 +143,57 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
       RAH = 1.15d0
       cutoff = 5.5d0
     end if
+!
+!  pos_h(j): position of hydrogen j in bonding_a_h; pos_b(k): position of atom k in acc_b.
+!  For acceptor i, the loops below visit, in increasing position, only the hydrogens j within
+!  1.4 Angstroms of i (from find_XH_bonds' list xh_list) and the atoms k of acc_b within
+!  "cutoff" of i (yy_list): all the others fail "connected".
+!
+    allocate (pos_h(numat), pos_b(numat), maska(numat), maskb(numat), jjs(numat), kks(numat), &
+      h_first(numat), p_next(max_h_bonds))
+    pos_h = 0
+    pos_b = 0
+    do jj = 1, nb_a_h
+      pos_h(bonding_a_h(jj)) = jj
+    end do
+    do kk = 1, nacc_b
+      pos_b(acc_b(kk)) = kk
+    end do
+    maska = .false.
+    do ii = 1, nacc_a
+      maska(acc_a(ii)) = .true.
+    end do
+    maskb = (pos_b > 0)
+    call nbr_list_build(cutoff, maska, maskb, yy_start, yy_list)
+!
+!  The H-bonds found so far with hydrogen j: h_first(j), then p_next(h_first(j)), ...
+!
+    h_first = 0
+    do i1 = 1, nrpairs
+      p_next(i1) = h_first(hblist2(i1))
+      h_first(hblist2(i1)) = i1
+    end do
     do ii = 1, nacc_a
       i = acc_a(ii)   !  i = Acceptor atom bonded to H
-      do jj = 1, nb_a_h
+      nj = 0
+      do l = xh_start(i), xh_start(i + 1) - 1
+        if (pos_h(xh_list(l)) == 0) cycle
+        nj = nj + 1
+        jjs(nj) = pos_h(xh_list(l))
+      end do
+      call sort_int(jjs, nj)
+      nk = 0
+      do l = yy_start(i), yy_start(i + 1) - 1
+        nk = nk + 1
+        kks(nk) = pos_b(yy_list(l))
+      end do
+      call sort_int(kks, nk)
+      do m = 1, nj
+        jj = jjs(m)
         j = bonding_a_h(jj)   !  j = Hydrogen bond to acceptor atom
         if (connected(i, j, RAH**2)) then
-          do kk = 1, nacc_b
+          do l = 1, nk
+            kk = kks(l)
             k = acc_b(kk)
             if (k /= i) then
               if (connected(k, i, cutoff**2)) then
@@ -140,31 +201,34 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
 !
 !  Eliminate bonds of type O(n) - H - O(m) if O(m) - H - O(n) exists
 !
-                  do i1 = 1, nrpairs
-                    if (hblist2(i1) /= j) cycle
-                    if (hblist1(i1) /= k) cycle
-                    if (hblist3(i1) /= i) cycle
-                    exit
+!  (only the H-bonds with hydrogen j need to be looked at)
+!
+                  i1 = h_first(j)
+                  do while (i1 /= 0)
+                    if (hblist1(i1) == k .and. hblist3(i1) == i) exit
+                    i1 = p_next(i1)
                   end do
-                  if (i1 /= nrpairs + 1) cycle
-                  do i1 = 1, nrpairs
-                    if (hblist2(i1) /= j) cycle
-                    if (hblist1(i1) /= i) cycle
-                    if (hblist3(i1) /= k) cycle
-                    exit
+                  if (i1 /= 0) cycle
+                  i1 = h_first(j)
+                  do while (i1 /= 0)
+                    if (hblist1(i1) == i .and. hblist3(i1) == k) exit
+                    i1 = p_next(i1)
                   end do
-                  if (i1 /= nrpairs + 1) cycle
+                  if (i1 /= 0) cycle
                   nrpairs = nrpairs + 1 !  k = Distant acceptor atom
                   if (nrpairs > max_h_bonds) then
                     call mopend("The default array size for hydrogen bonds is too small")
                     write(iw,'(9x,a,i6,a,i6)')" Array size:", max_h_bonds,", estimated size needed:", &
                       nint(float(max_h_bonds)*float(nacc_a)/float(ii))
                     nrpairs = nrpairs - 1
+                    deallocate (pos_h, pos_b, maska, maskb, jjs, kks, h_first, p_next, yy_start, yy_list)
                     return
                   end if
                   hblist3(nrpairs) = k ! O or N hydrogen-bonded to hydrogen j
                   hblist2(nrpairs) = j ! H singly bonded to i
                   hblist1(nrpairs) = i ! O or N of single bond to H
+                  p_next(nrpairs) = h_first(j)
+                  h_first(j) = nrpairs
                 end if
               end if
             end if
@@ -172,8 +236,28 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
         end if
       end do
     end do
+    deallocate (pos_h, pos_b, maska, maskb, jjs, kks, h_first, p_next, yy_start, yy_list)
     return
   end subroutine find_H__Y_bonds
+  subroutine sort_int(v, n)
+!
+!  Sort v(1:n) into ascending order (insertion sort; n is small)
+!
+  implicit none
+  integer, intent(in) :: n
+  integer, intent(inout) :: v(*)
+  integer :: i, p, x
+  do i = 2, n
+    x = v(i)
+    p = i - 1
+    do while (p >= 1)
+      if (v(p) <= x) exit
+      v(p + 1) = v(p)
+      p = p - 1
+    end do
+    v(p + 1) = x
+  end do
+  end subroutine sort_int
 
   function truncation(R, limit, spread)
 !
@@ -301,6 +385,51 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
         distance = sqrt(distance)
       end if
   end function distance
+  subroutine distance_v(xyz, a, b, r, v, cell)
+!
+!  Thread-safe form of "distance": the same arithmetic, but the coordinates
+!  are an argument and the vector a-b and the cell indices are returned in v
+!  and cell instead of the module variables Vab, cell_ijk, temp_1/2/3.
+!
+    use common_arrays_C, only: tvec
+    use molkst_C, only : id, l1u, l2u, l3u
+    implicit none
+    double precision, intent(in) :: xyz(3, *)
+    integer, intent(in) :: a, b
+    double precision, intent(out) :: r, v(3)
+    integer, intent(out) :: cell(3)
+    integer :: ik, jk, kl
+    double precision :: coord1(3), sum, t1, t2, t3
+    cell = 0
+    if (id == 0) then
+      t1 = xyz(1, a) - xyz(1, b)
+      t2 = xyz(2, a) - xyz(2, b)
+      t3 = xyz(3, a) - xyz(3, b)
+      r = sqrt(t1**2 + t2**2 + t3**2)
+      v(:) = xyz(:, a) - xyz(:, b)
+    else
+      r = 1.d6
+      v = 0.d0
+      do ik = -l1u, l1u
+        do jk = -l2u, l2u
+          do kl = -l3u, l3u
+            coord1(:) = xyz(:, a) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+            sum =  (coord1(1)-xyz(1, b))**2 &
+                 + (coord1(2)-xyz(2, b))**2 &
+                 + (coord1(3)-xyz(3, b))**2
+            if (sum < r) then
+              r = sum
+              v(:) = coord1(:)-xyz(:, b)
+              cell(1) = ik
+              cell(2) = jk
+              cell(3) = kl
+            end if
+          end do
+        end do
+      end do
+      r = sqrt(r)
+    end if
+  end subroutine distance_v
   double precision function angle(a, b, c)
     use common_arrays_C, only: coord
       integer :: a,  b,  c

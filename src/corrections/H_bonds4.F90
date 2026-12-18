@@ -26,6 +26,219 @@
      0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, &
      0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0/
   end module radii_C
+  module hb4_coords_C
+!
+!  When the H4 hydrogen-bond corrections are run on several threads, each thread
+!  works on its own copy of the coordinates (it moves atoms for the finite-
+!  difference gradient).  hb_xyz points to that copy; when it is not associated,
+!  H_bonds4 and cvalence_contribution use coord and distance as before.
+!
+  implicit none
+  double precision, pointer :: hb_xyz(:,:) => null()
+!$omp threadprivate(hb_xyz)
+  end module hb4_coords_C
+  module hb4_neighbours_C
+!
+!  Neighbour lists for the hydrogen-bond corrections, built in O(numat) time with a cell list.
+!
+!  nb_start, nb_list: for H_bonds4.  cvalence_contribution(a, b) is exactly zero unless
+!  distance(a, b) < 1.6*(r(a) + r(b)), r = covalent radius.  nb_list(nb_start(a):nb_start(a+1)-1)
+!  holds, in ascending order, every atom b (images included in solids) within that distance of
+!  atom a, plus hb_margin Angstroms for the finite-difference moves of the gradient (delta = 1.d-5).
+!  H_bonds4 sums over these atoms instead of over all atoms: the terms it skips are exactly zero
+!  and the others are added in the same order, so the results are unchanged.  Built by
+!  hb4_neighbour_list, from coord, once per geometry, before the H-bonds are evaluated.
+!
+!  xh_start, xh_list: for find_XH_bonds and find_H__Y_bonds, the hydrogen atoms within 1.4 Angstroms
+!  (the largest O-H/N-H bond criterion used there) plus hb_margin of each O, N and S atom.
+!
+  implicit none
+  integer, allocatable :: nb_start(:), nb_list(:), xh_start(:), xh_list(:)
+  double precision, parameter :: hb_margin = 0.1d0
+  contains
+  subroutine nbr_list_build(rfix, maska, maskb, nbs, nbl)
+!
+!  For each atom a with maska(a), the atoms b with maskb(b) that are within a cutoff of a, in
+!  ascending order, in nbl(nbs(a):nbs(a+1)-1).  The cutoff is rfix + hb_margin if rfix > 0, else
+!  1.6*(r(a) + r(b)) + hb_margin.  Distances are to the atoms and their images, with the same
+!  image range as "distance" (none for a molecule), so the list holds every b for which
+!  distance(a, b) is less than the cutoff, and maybe some more.
+!
+  use common_arrays_C, only: coord, nat, tvec
+  use molkst_C, only : numat, id, l1u, l2u, l3u
+  use radii_C, only : covalent_radii
+  implicit none
+  double precision, intent(in) :: rfix
+  logical, intent(in) :: maska(numat), maskb(numat)
+  integer, allocatable, intent(inout) :: nbs(:), nbl(:)
+  integer :: a, b, i, p, np, pass, ik, jk, kl, l1, l2, l3, nbin(3), ib(3), &
+    ix, iy, iz, ibin, nnb, first, nbins
+  integer, allocatable :: patom(:), pbin(:), bin_start(:), bin_pts(:), mark(:), tmp(:)
+  double precision :: rmax, rcut, e, lo(3), hi(3), width(3), edge(3), x(3), d2, c, ra, nb_d(3)
+  double precision, allocatable :: pxyz(:,:)
+!
+!  Largest possible cutoff
+!
+  if (rfix > 0.d0) then
+    rcut = rfix + hb_margin
+  else
+    rmax = 0.d0
+    do a = 1, numat
+      rmax = max(rmax, covalent_radii(nat(a)))
+    end do
+    rcut = 3.2d0*rmax + hb_margin
+  end if
+  do i = 1, 3
+    lo(i) = minval(coord(i,1:numat)) - rcut
+    hi(i) = maxval(coord(i,1:numat)) + rcut
+  end do
+  if (id == 0) then
+    l1 = 0
+    l2 = 0
+    l3 = 0
+  else
+    l1 = l1u
+    l2 = l2u
+    l3 = l3u
+  end if
+!
+!  Points: the atoms b and their images inside the box (counted, then stored)
+!
+  np = 0
+  do pass = 1, 2
+    if (pass == 2) allocate (pxyz(3, np), patom(np))
+    np = 0
+    do ik = -l1, l1
+      do jk = -l2, l2
+        do kl = -l3, l3
+          do b = 1, numat
+            if (.not. maskb(b)) cycle
+            x(:) = coord(:, b) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+            if (any(x < lo) .or. any(x > hi)) cycle
+            np = np + 1
+            if (pass == 2) then
+              pxyz(:, np) = x
+              patom(np) = b
+            end if
+          end do
+        end do
+      end do
+    end do
+  end do
+!
+!  Bins at least rcut wide, at most about 2*np + 1000 of them
+!
+  width = hi - lo
+  e = rcut
+  do
+    nb_d = max(1.d0, aint(width/e))
+    if (nb_d(1)*nb_d(2)*nb_d(3) <= dble(2*np + 1000)) exit
+    e = e*1.25d0
+  end do
+  nbin = nint(nb_d)
+  edge = width/nbin
+  nbins = nbin(1)*nbin(2)*nbin(3)
+  allocate (pbin(np), bin_start(nbins + 1), bin_pts(np), mark(numat))
+  bin_start = 0
+  do p = 1, np
+    ib = min(nbin - 1, max(0, int((pxyz(:, p) - lo)/edge)))
+    pbin(p) = ib(1) + nbin(1)*(ib(2) + nbin(2)*ib(3)) + 1
+    bin_start(pbin(p) + 1) = bin_start(pbin(p) + 1) + 1
+  end do
+  bin_start(1) = 1
+  do ibin = 1, nbins
+    bin_start(ibin + 1) = bin_start(ibin + 1) + bin_start(ibin)
+  end do
+  allocate (tmp(nbins))
+  tmp = bin_start(1:nbins)
+  do p = 1, np
+    bin_pts(tmp(pbin(p))) = p
+    tmp(pbin(p)) = tmp(pbin(p)) + 1
+  end do
+  deallocate (pbin, tmp)
+!
+!  Neighbours of each atom: points in its bin and the adjacent bins
+!
+  if (allocated(nbs)) deallocate (nbs)
+  if (allocated(nbl)) deallocate (nbl)
+  allocate (nbs(numat + 1), nbl(16*numat + 64))
+  mark = 0
+  nnb = 0
+  c = rcut
+  do a = 1, numat
+    nbs(a) = nnb + 1
+    if (.not. maska(a)) cycle
+    first = nnb + 1
+    ra = covalent_radii(nat(a))
+    ib = min(nbin - 1, max(0, int((coord(:, a) - lo)/edge)))
+    do iz = max(0, ib(3) - 1), min(nbin(3) - 1, ib(3) + 1)
+      do iy = max(0, ib(2) - 1), min(nbin(2) - 1, ib(2) + 1)
+        do ix = max(0, ib(1) - 1), min(nbin(1) - 1, ib(1) + 1)
+          ibin = ix + nbin(1)*(iy + nbin(2)*iz) + 1
+          do i = bin_start(ibin), bin_start(ibin + 1) - 1
+            p = bin_pts(i)
+            b = patom(p)
+            if (mark(b) == a) cycle
+            if (rfix <= 0.d0) c = 1.6d0*(ra + covalent_radii(nat(b))) + hb_margin
+            d2 = (pxyz(1, p) - coord(1, a))**2 + (pxyz(2, p) - coord(2, a))**2 + (pxyz(3, p) - coord(3, a))**2
+            if (d2 >= c*c) cycle
+            mark(b) = a
+            if (nnb == size(nbl)) then
+              allocate (tmp(2*size(nbl)))
+              tmp(1:nnb) = nbl(1:nnb)
+              call move_alloc(tmp, nbl)
+            end if
+            nnb = nnb + 1
+            nbl(nnb) = b
+          end do
+        end do
+      end do
+    end do
+!
+!  Ascending order (insertion sort; the lists are short)
+!
+    do i = first + 1, nnb
+      b = nbl(i)
+      p = i - 1
+      do while (p >= first)
+        if (nbl(p) <= b) exit
+        nbl(p + 1) = nbl(p)
+        p = p - 1
+      end do
+      nbl(p + 1) = b
+    end do
+  end do
+  nbs(numat + 1) = nnb + 1
+  deallocate (pxyz, patom, bin_start, bin_pts, mark)
+  end subroutine nbr_list_build
+  end module hb4_neighbours_C
+  subroutine hb4_neighbour_list
+!
+!  The neighbour list for H_bonds4 (see hb4_neighbours_C), for the current geometry
+!
+  use molkst_C, only : numat
+  use hb4_neighbours_C, only : nb_start, nb_list, nbr_list_build
+  implicit none
+  logical :: every(numat)
+  every = .true.
+  call nbr_list_build(0.d0, every, every, nb_start, nb_list)
+  end subroutine hb4_neighbour_list
+  double precision function hb_dist(a, b)
+!
+!  distance(a, b), or its thread-safe form on the thread's coordinates hb_xyz
+!
+  use hb4_coords_C, only : hb_xyz
+  implicit none
+  integer, intent(in) :: a, b
+  integer :: cell(3)
+  double precision :: v(3)
+  double precision, external :: distance
+  if (associated(hb_xyz)) then
+    call distance_v(hb_xyz, a, b, hb_dist, v, cell)
+  else
+    hb_dist = distance(a, b)
+  end if
+  end function hb_dist
 
   double precision function H_bonds4(H_i, i, j, d_list, nd_list)
 !
@@ -34,6 +247,8 @@
 ! Theory and Comp 8, 141-151 (2012).
 !
   use common_arrays_C, only: coord, nat
+  use hb4_coords_C, only : hb_xyz
+  use hb4_neighbours_C, only : nb_start, nb_list
   use molkst_C, only : numat, N_Hbonds, numcal, method_PM6_D3H4, method_PM7, method_PM8, &
     method_pm6_d3h4x, method_pm6_org
   implicit none
@@ -42,7 +257,7 @@
 !
 !  Local variables
 !
-  integer :: d_i, a_i, k, o1, o2, cc, icalcn = -1
+  integer :: d_i, a_i, k, kk, o1, o2, cc, icalcn = -1
   double precision :: rda, rih, rjh, angle, rdh, rah, e_radial, a, x, e_angular, &
     e_para, e_bond_switch, e_scale_w, e_scale_chd, e_scale_cha, rdhs, ravgs, &
     hydrogens, others, slope, v, fv, fv2, f_o1, f_o2, f_cc, cdist, &
@@ -50,7 +265,7 @@
   double precision :: M_PI = 3.141592653589793d0, &
     para_oh_o = 2.32d0, para_oh_n = 3.10d0, para_nh_o = 1.07d0, para_nh_n = 2.01d0, &
     multiplier_wh_o = 0.42d0, multiplier_nh4 = 3.61d0, multiplier_coo = 1.41d0
-  double precision, external :: distance, cvalence_contribution
+  double precision, external :: hb_dist, cvalence_contribution
   save :: icalcn
     cv_cc = 0.d0
     if (icalcn /= numcal) then
@@ -84,6 +299,12 @@
         multiplier_coo = 1.41d0
       end if
     end if
+!
+!  The sums over atoms k below run over the neighbours of the central atom only (see
+!  hb4_neighbours_C); the list is built by the caller, from the current geometry.
+!
+    if (.not. allocated(nb_start)) call hb4_neighbour_list
+    if (size(nb_start) /= numat + 1) call hb4_neighbour_list
     d_list(1) = i
     d_list(2) = j
     d_list(3) = H_i
@@ -92,10 +313,10 @@
 ! Iterate over donor/acceptor pairs
 !
     e_corr_sum = 0.d0
-    N_Hbonds = 0
+    if (.not. associated(hb_xyz)) N_Hbonds = 0
 ! Calculate donor-acceptor distance
 !
-    rda = distance(i, j)
+    rda = hb_dist(i, j)
 !
 ! Iterate over hydrogens
 !
@@ -103,9 +324,13 @@
 !
 ! Distances to hydrogen
 !
-    rih = distance(i, h_i)
-    rjh = distance(j, h_i)
-    call bangle(coord, i, h_i, j, angle)
+    rih = hb_dist(i, h_i)
+    rjh = hb_dist(j, h_i)
+    if (associated(hb_xyz)) then
+      call bangle(hb_xyz, i, h_i, j, angle)
+    else
+      call bangle(coord, i, h_i, j, angle)
+    end if
     angle = M_PI - angle
     if (angle >= M_PI/2.d0) then
       continue
@@ -185,7 +410,8 @@
     if (nat(d_i) == 8 .and. nat(a_i) == 8) then
       hydrogens = 0.d0
       others = 0.d0
-      do k = 1, numat
+      do kk = nb_start(d_i), nb_start(d_i + 1) - 1
+        k = nb_list(kk)
         if (nat(k) == 1) then
           hydrogens = hydrogens + cvalence_contribution(d_i, k, d_list, nd_list)
         else
@@ -220,7 +446,8 @@
     if (nat(d_i) == 7) then
       slope = multiplier_nh4 - 1.d0
       v = 0.d0
-      do k = 1, numat
+      do kk = nb_start(d_i), nb_start(d_i + 1) - 1
+        k = nb_list(kk)
         v = v + cvalence_contribution(d_i, k, d_list, nd_list)
       end do
       if (v > 3.d0) then
@@ -246,10 +473,11 @@
 !
       cdist = 9.9d9
       cv_o1 = 0.d0
-      do k = 1, numat
+      do kk = nb_start(o1), nb_start(o1 + 1) - 1
+        k = nb_list(kk)
         v = cvalence_contribution(o1, k, d_list, nd_list)
         cv_o1 = cv_o1 + v! Sum O1 valence
-        sum = distance(o1, k)
+        sum = hb_dist(o1, k)
         if (v > 0.d0 .and. nat(k) == 6 .and. sum < cdist) then
           cdist =  sum
           cc = k
@@ -261,10 +489,11 @@
       if (cc /= -1) then
         odist = 9.9d9
         cv_cc = 0.d0
-        do k = 1, numat
+        do kk = nb_start(cc), nb_start(cc + 1) - 1
+          k = nb_list(kk)
           v = cvalence_contribution(cc, k, d_list, nd_list)
           cv_cc = cv_cc + v
-          sum = distance(cc, k)
+          sum = hb_dist(cc, k)
           if ((v > 0.d0) .and. (k /= o1) .and. (nat(k) == 8) .and. (sum < odist)) then
             odist =  sum
             o2 = k
@@ -279,7 +508,8 @@
 ! Get O2 valence
 !
         cv_o2 = 0.d0
-        do k = 1, numat
+        do kk = nb_start(o2), nb_start(o2 + 1) - 1
+          k = nb_list(kk)
           cv_o2 = cv_o2 +cvalence_contribution(o2, k, d_list, nd_list)
         end do
         f_o1 = max(1.d0 - abs(1.d0 - cv_o1), 0.d0)
@@ -293,7 +523,7 @@
 !
     e_corr = e_para*e_radial*e_angular*e_bond_switch*e_scale_w*e_scale_chd*e_scale_cha
     if (e_corr < -1.d0) then
-      N_Hbonds = N_Hbonds + 1
+      if (.not. associated(hb_xyz)) N_Hbonds = N_Hbonds + 1
     end if
     e_corr_sum = e_corr_sum  + e_corr
     H_bonds4 = e_corr_sum
@@ -310,11 +540,12 @@
     implicit none
     logical, intent (in) :: l_grad
     double precision, intent (inout) :: dxyz(3, numat*l123)
-    double precision :: grad_hh(3, numat*l123)
+    double precision, allocatable :: grad_hh(:,:)   ! on the heap: 3*numat*l123 can exceed a 1 MB stack (Windows)
     double precision :: e_corr, r, d_rad, g(3), energy_corr_hh_rep
     integer :: i, j, iii, jjj, i_cell, j_cell, kkkk
     double precision, external :: distance, poly
     e_hh = 0.d0
+    allocate (grad_hh(3, numat*l123))
     grad_hh = 0.d0
 !
 ! Iterate over H atoms twice
@@ -343,9 +574,11 @@
 !
           iii = l123*(i - 1)
           jjj = l123*(j - 1)
+!  Atom j stays in the central cell; atom i is in image -cell_ijk of it (see gdisp)
+!
           kkkk = (l3u - cell_ijk(3)) + (2*l3u + 1)*(l2u - cell_ijk(2) + (2*l2u + 1)*(l1u - cell_ijk(1))) + 1
           i_cell = iii + kkkk
-          j_cell = jjj + kkkk
+          j_cell = jjj + (l123 + 1)/2
           grad_hh(:,i_cell) = grad_hh(:,i_cell) - g(:)
           grad_hh(:,j_cell) = grad_hh(:,j_cell) + g(:)
         end if
@@ -357,7 +590,7 @@
       if (index(keywrd, " DERIV") > 0) then
         write (iw, '(/25X,a)')"HH REPULSION"
         write (iw, '(" NUMBER  ATOM  ",5X,"X",12X,"Y",12X,"Z",/)')
-        write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), grad_hh(:,i), i = 1,numat)
+        write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), sum(grad_hh(:,(i - 1)*l123 + 1:i*l123), dim=2), i = 1,numat)
       end if
     end if
     return
@@ -403,12 +636,12 @@
     integer, intent (inout) :: d_list(20), nd_list
     integer :: i
     double precision :: r, ri, rj, r0, r1, x, cvalence_contribution
-    double precision, external :: distance
+    double precision, external :: hb_dist
     ri = covalent_radii(nat(atom_a))
     rj = covalent_radii(nat(atom_b))
     r0 = ri + rj
     r1 = r0*1.6d0
-    r = distance(atom_a, atom_b)
+    r = hb_dist(atom_a, atom_b)
     if (r == 0.d0 .or. r >= r1) then
       cvalence_contribution = 0.d0
     else if (r <= r0) then

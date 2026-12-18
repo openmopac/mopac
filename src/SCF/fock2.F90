@@ -57,6 +57,8 @@
       logical :: lid, deriv
 
       save ifact, i1fact, ione, lid, icalcn, jindex, ptot2
+!     one copy per OpenMP thread (dhc calls fock2 from threaded dcart)
+!$omp threadprivate (ifact, i1fact, ione, lid, icalcn, jindex, ptot2)
 !-----------------------------------------------
 !***********************************************************************
 !

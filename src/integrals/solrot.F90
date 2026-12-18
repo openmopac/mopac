@@ -47,6 +47,7 @@
       double precision :: one, cutof2, r, enubit
 
       save xdumy, icalcn, cutof2
+!$omp threadprivate (xdumy, icalcn, cutof2, e1bits, e2bits)   ! one copy per OpenMP thread
 !-----------------------------------------------
 !***********************************************************************
 !
@@ -116,6 +117,7 @@
       use molkst_C, only : l_feather
         implicit none
         double precision, dimension(45) :: e1bits, e2bits, e1bits_p = 0.d0, e2bits_p = 0.d0
+!$omp threadprivate (e1bits_p, e2bits_p)   ! one copy per OpenMP thread
         double precision, dimension(2025) :: wbits
         double precision, intent (inout):: r
         double precision, intent (inout):: enubit
@@ -202,6 +204,7 @@ double precision function trunk (r)
     double precision, intent (in) :: r
     integer, save :: icalcn = 0
     double precision, save :: bound1, bound2, c, clim, cr, cr2, range
+!$omp threadprivate (icalcn, bound1, bound2, c, clim, cr, cr2, range)   ! one copy per OpenMP thread
     if (icalcn /= numcal) then
       bound1 = clower / cutofp
       !

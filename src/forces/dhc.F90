@@ -33,6 +33,8 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode)
     double precision, dimension (171) :: f, h
     double precision, dimension (9, 9) :: shmat
     double precision, dimension (2026), save :: w = 0.d0, wk = 0.d0
+    ! one copy of the saved state per OpenMP thread (dcart calls dhc in parallel)
+!$omp threadprivate (ignor1, ignor2, lpoint, cutoff, icalcn, cutof, wlim, w, wk, e1b, e2a)
     double precision, external :: helect
     if (icalcn /= numcal) then
       !
