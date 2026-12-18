@@ -50,6 +50,10 @@ subroutine check (nvec, nnc, nc, icvec, ic_dim, iorbs, ncvec, cvec, c_dim)
    !
    !   RENORMALIZE L.M.O.s
    !
+   !   OpenMP: the vectors are independent.  The error is summed afterwards,
+   !   in the same order as before, from ws.
+   !
+!$omp parallel do schedule(dynamic, 64) private(i, j, k, m, mm, n, sum)
     do i = 1, nvec
       m = nnc(i)
       sum = 0.d0
@@ -62,9 +66,13 @@ subroutine check (nvec, nnc, nc, icvec, ic_dim, iorbs, ncvec, cvec, c_dim)
           sum = sum + cvec(ncvec(i)+n) ** 2
         end do
       end do
-      error = error + Abs (1.d0-sum)
       ws(i) = sum
     end do
+!$omp end parallel do
+    do i = 1, nvec
+      error = error + Abs (1.d0-ws(i))
+    end do
+!$omp parallel do schedule(dynamic, 64) private(i, j, k, m, mm, n, sum)
     do i = 1, nvec
       m = nnc(i)
       sum = 1.d0 / Sqrt (ws(i))
@@ -78,6 +86,7 @@ subroutine check (nvec, nnc, nc, icvec, ic_dim, iorbs, ncvec, cvec, c_dim)
         end do
       end do
     end do
+!$omp end parallel do
     if (error <= 0.1d0) return
    !
    !   SEVERE ERROR IN LMO's.  QUIT THE JOB

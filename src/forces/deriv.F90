@@ -31,6 +31,7 @@
 !-----------------------------------------------
 !
       implicit none
+      logical, external :: jcarin_sparse
 !-----------------------------------------------
 !   G l o b a l   P a r a m e t e r s
 !-----------------------------------------------
@@ -321,12 +322,14 @@
 
       step = change(1)
       nstep = nw2/(3*numat*l123)
-      do i = 1, nvar, nstep
-        j = min(i + nstep - 1,nvar)
-        call jcarin (xparam, step, precis, work2, ncol, i, j)
-        call mxm (work2, j - i + 1, dxyz, ncol, gradnt(i), 1)
+      if (.not. jcarin_sparse (xparam, step, precis, dxyz, gradnt, work2)) then
+        do i = 1, nvar, nstep
+          j = min(i + nstep - 1,nvar)
+          call jcarin (xparam, step, precis, work2, ncol, i, j)
+          call mxm (work2, j - i + 1, dxyz, ncol, gradnt(i), 1)
 !
-      end do
+        end do
+      end if
       if (precis) then
         step = 0.5D0/step
       else

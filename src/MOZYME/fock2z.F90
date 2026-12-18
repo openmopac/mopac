@@ -39,6 +39,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     use parameters_C, only: am, dd, ad, tore
     use funcon_C, only: ev, a0
     use MOZYME_C, only : direct, semidr
+!$  use omp_lib
     implicit none
    !***********************************************************************
    !
@@ -61,7 +62,8 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
    !
    !.. Local Scalars ..
     logical :: calci, calcj
-    integer, save :: icalcn = 0, krinc = 0
+    integer, save :: icalcn = 0
+    integer :: krinc
     integer :: i, i1, iab, ii, iim1, ij, ilim, ired, j, j1, jba, ji, jj, jk, &
    & jred, k, kj, kl, kr, l, li, lii, lij, lj, ljj, lk, m, ni, nj
     double precision :: sum, sumdia, sumoff, ade, aee, da, dx, dy, dz, r, r2, &
@@ -69,8 +71,14 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     integer, dimension (256), save :: jindex
     double precision, dimension (16) :: pja, pjb
     double precision, dimension (45) :: e1b, e2a
-    double precision, dimension (171) :: fdummy = 0.d0
-    double precision, dimension (2025) :: wjloc = 0.d0
+    double precision, dimension (171) :: fdummy
+    double precision, dimension (2025) :: wjloc
+    ! OpenMP work arrays
+    logical, allocatable :: calcia(:)
+    integer, allocatable :: krst(:), kren(:), dpos(:)
+    double precision, allocatable :: fd(:), fdc(:,:)
+    integer :: it, nt, ia, kd, ndiag, ith
+    integer, allocatable, save :: cmap(:)
     integer, external :: ijbo
    !
     dx = 0.d0
@@ -139,6 +147,35 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     end do
 
    !
+    !
+    !  OpenMP: atom pairs (ii, jj<ii) are shared out by ii.  The (ii, jj)
+    !  block of F is written only by iteration ii; contributions to the
+    !  diagonal blocks of ii and jj go into a thread-private copy fd and are
+    !  summed (in fixed thread order) at the end.  fd holds only the diagonal
+    !  blocks: element f(m) of a diagonal block is fd(cmap(m)); each atom's
+    !  block stays contiguous, so fd(cmap(m)) can be passed as a block.  calci and the start of
+    !  each atom's integrals in wj (kr, when integrals are stored) are worked
+    !  out first, serially, exactly as the serial loop advanced them.
+    !
+    allocate (calcia(numat), krst(numat+1), kren(numat))
+    ndiag = 0
+    do ia = 1, numat
+      ndiag = ndiag + (iorbs(ia)*(iorbs(ia)+1))/2
+    end do
+    allocate (dpos(Max(ndiag,1)))
+    if (allocated(cmap)) then
+      if (size(cmap) < mpack) deallocate (cmap)
+    end if
+    if (.not. allocated(cmap)) allocate (cmap(mpack))
+    kd = 0
+    do ia = 1, numat
+      i = ijbo (ia, ia)
+      do j = 1, (iorbs(ia)*(iorbs(ia)+1))/2
+        kd = kd + 1
+        dpos(kd) = i + j
+        cmap(i + j) = kd
+      end do
+    end do
     kr = 0
     ired = 1
     do ii = 1, numat
@@ -151,6 +188,71 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
         if (mode == 0) then
           calci = .true.
         end if
+      calcia(ii) = calci
+      krst(ii) = kr
+      iab = iorbs(ii)
+      if (iab /= 0 .and. .not. direct) then
+        do jj = 1, ii - ione
+          jba = iorbs(jj)
+          if (ijbo(ii, jj) >= 0) then
+            if (iab > 5 .or. jba > 5) then
+              kr = kr + (iab*(iab+1)) / 2 * (jba*(jba+1)) / 2
+            else if (iab >= 3 .and. jba >= 3) then
+              kr = kr + 100
+            else if (iab >= 3 .and. jba == 1) then
+              kr = kr + 10
+            else if (jba >= 3 .and. iab == 1) then
+              kr = kr + 10
+            else if (iab == 1 .and. jba == 1) then
+              kr = kr + 1
+            end if
+          else if (iorbs(ii)*iorbs(jj) > 0) then
+            if (.not. semidr) kr = kr + 1
+            if (ijbo(ii, jj) == -2 .and. .not. semidr) then
+              if (iorbs(ii) > 1) then
+                if (iorbs(jj) > 1) then
+                  kr = kr + 6
+                else
+                  kr = kr + 3
+                end if
+              else if (iorbs(jj) > 1) then
+                kr = kr + 3
+              end if
+            end if
+          end if
+        end do
+        kr = kr + ((iab*(iab+1))/2) ** 2
+      end if
+    end do
+    krst(numat+1) = kr
+    krinc = 0
+    nt = 1
+!$  nt = omp_get_max_threads()
+    allocate (fdc(Max(ndiag,1), nt))
+!$omp parallel default(shared) &
+!$omp   private(calci, calcj, i, i1, iab, ii, iim1, ij, ilim, j, j1, jba) &
+!$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
+!$omp   private(lj, ljj, lk, m, sum, sumdia, sumoff, ade, aee, da, r, ri2) &
+!$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
+!$omp   private(wjloc, fd, ia, kd, ith) &
+!$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
+    ith = 1
+!$  ith = omp_get_thread_num() + 1
+    allocate (fd(Max(ndiag,1)))
+    fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
+    !  The first thread's copy starts from F itself, so that with one thread
+    !  every element is summed in exactly the serial order.
+    if (ith == 1) then
+      do kd = 1, ndiag
+        fd(kd) = f(dpos(kd))
+      end do
+    else
+      fd = 0.d0
+    end if
+!$omp do schedule(static, 1)
+    do ii = 1, numat
+      calci = calcia(ii)
+      kr = krst(ii)
         iab = iorbs(ii)
         if (iab /= 0) then
           jred = 1
@@ -180,10 +282,10 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                   ij = ijbo (ii, jj) + 1
                      !
                   if (direct) then
-                    call focd2z (iab, jba, f(i), f(j), f(ij), ptot(i), &
+                    call focd2z (iab, jba, fd(cmap(i)), fd(cmap(j)), f(ij), ptot(i), &
                    & ptot(j), ptot(ij), wjloc, wjloc, i == j, krinc)
                   else
-                    call focd2z (iab, jba, f(i), f(j), f(ij), ptot(i), &
+                    call focd2z (iab, jba, fd(cmap(i)), fd(cmap(j)), f(ij), ptot(i), &
                    & ptot(j), ptot(ij), wj(kr+1), wk(kr+1), i == j, kr)
                   end if
                 end if
@@ -203,18 +305,18 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                   !
                   if (ii == jj) then
                     if (direct) then
-                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, f(ijbo(ii, ii)+1), &
+                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(ijbo(ii, ii)+1)), &
                      & fdummy)
                     else
-                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), f(ijbo(ii, ii)+1), &
+                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(ijbo(ii, ii)+1)), &
                      & fdummy)
                     end if
                   else if (direct) then
-                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, f(ijbo(ii, ii)+1), &
-                   & f(ijbo(jj, jj)+1))
+                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(ijbo(ii, ii)+1)), &
+                   & fd(cmap(ijbo(jj, jj)+1)))
                   else
-                    call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), f(ijbo(ii, ii)+1), &
-                   & f(ijbo(jj, jj)+1))
+                    call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(ijbo(ii, ii)+1)), &
+                   & fd(cmap(ijbo(jj, jj)+1)))
                   end if
                   !
                   !  EXCHANGE TERMS
@@ -259,15 +361,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       do j = 1, i - 1
                         li = li + 1
                         k = k + 1
-                        f(li) = f(li) + ptot(lj) * wjloc(k)
+                        fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wjloc(k)
                         sumoff = sumoff + ptot(li) * wjloc(k)
                       end do
                       li = li + 1
                       k = k + 1
-                      f(li) = f(li) + ptot(lj) * wjloc(k)
+                      fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wjloc(k)
                       sumdia = sumdia + ptot(li) * wjloc(k)
                     end do
-                    f(lj) = f(lj) + sumoff * 2.d0 + sumdia
+                    fd(cmap(lj)) = fd(cmap(lj)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -290,15 +392,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       do j = 1, i - 1
                         li = li + 1
                         k = k + 1
-                        f(li) = f(li) + ptot(lj) * wj(kr+k)
+                        fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wj(kr+k)
                         sumoff = sumoff + ptot(li) * wj(kr+k)
                       end do
                       li = li + 1
                       k = k + 1
-                      f(li) = f(li) + ptot(lj) * wj(kr+k)
+                      fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wj(kr+k)
                       sumdia = sumdia + ptot(li) * wj(kr+k)
                     end do
-                    f(lj) = f(lj) + sumoff * 2.d0 + sumdia
+                    fd(cmap(lj)) = fd(cmap(lj)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -344,15 +446,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       do j = 1, i - 1
                         k = k + 1
                         lj = lj + 1
-                        f(lj) = f(lj) + ptot(li) * wjloc(k)
+                        fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wjloc(k)
                         sumoff = sumoff + ptot(lj) * wjloc(k)
                       end do
                       lj = lj + 1
                       k = k + 1
-                      f(lj) = f(lj) + ptot(li) * wjloc(k)
+                      fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wjloc(k)
                       sumdia = sumdia + ptot(lj) * wjloc(k)
                     end do !
-                    f(li) = f(li) + sumoff * 2.d0 + sumdia
+                    fd(cmap(li)) = fd(cmap(li)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -376,15 +478,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       do j = 1, i - 1
                         k = k + 1
                         lj = lj + 1
-                        f(lj) = f(lj) + ptot(li) * wj(kr+k)
+                        fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wj(kr+k)
                         sumoff = sumoff + ptot(lj) * wj(kr+k)
                       end do
                       lj = lj + 1
                       k = k + 1
-                      f(lj) = f(lj) + ptot(li) * wj(kr+k)
+                      fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wj(kr+k)
                       sumdia = sumdia + ptot(lj) * wj(kr+k)
                     end do
-                    f(li) = f(li) + sumoff * 2.d0 + sumdia
+                    fd(cmap(li)) = fd(cmap(li)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -419,16 +521,16 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                      !
                   if (direct) then
                         !
-                    f (lii) = f (lii) + ptot (ljj) * wjloc (1)
+                    fd(cmap(lii)) = fd(cmap(lii)) + ptot (ljj) * wjloc (1)
                     if (ii /= jj) then
-                      f(ljj) = f(ljj) + ptot(lii) * wjloc(1)
+                      fd(cmap(ljj)) = fd(cmap(ljj)) + ptot(lii) * wjloc(1)
                       f(lij) = f(lij) - ptot(lij) * wjloc(1) * 0.5d0
                     end if
                   else
 
-                    f(lii) = f(lii) + ptot(ljj) * wj(kr+1)
+                    fd(cmap(lii)) = fd(cmap(lii)) + ptot(ljj) * wj(kr+1)
                     if (ii /= jj) then
-                      f(ljj) = f(ljj) + ptot(lii) * wj(kr+1)
+                      fd(cmap(ljj)) = fd(cmap(ljj)) + ptot(lii) * wj(kr+1)
                       f(lij) = f(lij) - ptot(lij) * wk(kr+1) * 0.5d0
                     end if
                   end if
@@ -473,11 +575,11 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
 
                   do i = 1, iorbs(ii)
                     i1 = i1 + i
-                    f(i1) = f(i1) + qe(jj) * w1
+                    fd(cmap(i1)) = fd(cmap(i1)) + qe(jj) * w1
                   end do
                   do j = 1, iorbs(jj)
                     j1 = j1 + j
-                    f(j1) = f(j1) + qe(ii) * w1
+                    fd(cmap(j1)) = fd(cmap(j1)) + qe(ii) * w1
                   end do
                   i1 = ijbo (ii, ii)
                   j1 = ijbo (jj, jj)
@@ -546,42 +648,42 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                           w7 = wj(kr+6)
                         end if
 
-                        f(j1+2) = f(j1+2) + qe(ii) * w2
-                        f(j1+4) = f(j1+4) + qe(ii) * w3
-                        f(j1+7) = f(j1+7) + qe(ii) * w4
-                        f(i1+2) = f(i1+2) + qe(jj) * w5
-                        f(i1+4) = f(i1+4) + qe(jj) * w6
-                        f(i1+7) = f(i1+7) + qe(jj) * w7
+                        fd(cmap(j1+2)) = fd(cmap(j1+2)) + qe(ii) * w2
+                        fd(cmap(j1+4)) = fd(cmap(j1+4)) + qe(ii) * w3
+                        fd(cmap(j1+7)) = fd(cmap(j1+7)) + qe(ii) * w4
+                        fd(cmap(i1+2)) = fd(cmap(i1+2)) + qe(jj) * w5
+                        fd(cmap(i1+4)) = fd(cmap(i1+4)) + qe(jj) * w6
+                        fd(cmap(i1+7)) = fd(cmap(i1+7)) + qe(jj) * w7
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+2) * w5 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+2) * w5 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+2) * w5 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+2) * w5 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+4) * w6 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+4) * w6 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+4) * w6 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+4) * w6 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+7) * w7 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+7) * w7 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+7) * w7 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+7) * w7 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+2) * w2 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+2) * w2 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+2) * w2 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+2) * w2 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+4) * w3 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+4) * w3 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+4) * w3 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+4) * w3 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+7) * w4 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+7) * w4 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+7) * w4 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+7) * w4 *2
                       end if
 
                       if ( .not. semidr) then
@@ -594,15 +696,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                           w6 = wj(kr+2)
                           w7 = wj(kr+3)
                         end if
-                        f(i1+2) = f(i1+2) + qe(jj) * w5
-                        f(i1+4) = f(i1+4) + qe(jj) * w6
-                        f(i1+7) = f(i1+7) + qe(jj) * w7
+                        fd(cmap(i1+2)) = fd(cmap(i1+2)) + qe(jj) * w5
+                        fd(cmap(i1+4)) = fd(cmap(i1+4)) + qe(jj) * w6
+                        fd(cmap(i1+7)) = fd(cmap(i1+7)) + qe(jj) * w7
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+2) * w5 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+4) * w6 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+7) * w7 *2
                       end if
                       if ( .not. semidr) then
                         kr = kr + 3
@@ -615,15 +717,15 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                         w3 = wj(kr+2)
                         w4 = wj(kr+3)
                       end if
-                      f(j1+2) = f(j1+2) + qe(ii) * w2
-                      f(j1+4) = f(j1+4) + qe(ii) * w3
-                      f(j1+7) = f(j1+7) + qe(ii) * w4
+                      fd(cmap(j1+2)) = fd(cmap(j1+2)) + qe(ii) * w2
+                      fd(cmap(j1+4)) = fd(cmap(j1+4)) + qe(ii) * w3
+                      fd(cmap(j1+7)) = fd(cmap(j1+7)) + qe(ii) * w4
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+2) * w2 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+2) * w2 *2
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+4) * w3 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+4) * w3 *2
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+7) * w4 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+7) * w4 *2
                     end if
                     if ( .not. semidr) then
                       kr = kr + 3
@@ -636,10 +738,34 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
           if (.not. direct) then
             i = ijbo (ii, ii) + 1
             ilim = (iab*(iab+1)) / 2
-            call fock1_for_MOZYME (f(i), ptot(i), wj(kr+1), kr, iab, ilim)
+            call fock1_for_MOZYME (fd(cmap(i)), ptot(i), wj(kr+1), kr, iab, ilim)
           end if
         end if
+      kren(ii) = kr
     end do
+!$omp end do
+    fdc(1:ndiag, ith) = fd(1:ndiag)
+    deallocate (fd)
+!$omp barrier
+!$omp do schedule(static)
+    do kd = 1, ndiag
+      sum = fdc(kd, 1)
+      do ia = 2, nt
+        sum = sum + fdc(kd, ia)
+      end do
+      f(dpos(kd)) = sum
+    end do
+!$omp end do
+!$omp end parallel
+    if (.not. direct) then
+      do ii = 1, numat
+        if (iorbs(ii) /= 0 .and. kren(ii) /= krst(ii+1)) then
+          write (0, *) " FOCK2Z OpenMP: integral offset mismatch at atom", ii, kren(ii), krst(ii+1)
+          call mopend ("Internal error in OpenMP Fock build (integral offsets)")
+        end if
+      end do
+    end if
+    deallocate (calcia, krst, kren, dpos, fdc)
 
 
 
@@ -679,6 +805,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
 
      use linear_cosmo, only: addfckz
 
+!$  use omp_lib
     implicit none
    !***********************************************************************
    !
@@ -701,7 +828,8 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
    !
    !.. Local Scalars ..
     logical :: calci, calcj
-    integer, save :: icalcn = 0, krinc = 0
+    integer, save :: icalcn = 0
+    integer :: krinc
     integer :: i, i1, iab, ii, iim1, ij, ilim, ired, j, j1, jba, ji, jj, jk, &
    & jred, k, kj, kl, kr, l, li, lii, lij, lj, ljj, lk, m, ni, nj
     double precision :: sum, sumdia, sumoff, ade, aee, da, dx, dy, dz, r, r2, &
@@ -709,8 +837,14 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     integer, dimension (256), save :: jindex
     double precision, dimension (16) :: pja, pjb
     double precision, dimension (45) :: e1b, e2a
-    double precision, dimension (171) :: fdummy = 0.d0
-    double precision, dimension (2025) :: wjloc = 0.d0
+    double precision, dimension (171) :: fdummy
+    double precision, dimension (2025) :: wjloc
+    ! OpenMP work arrays
+    logical, allocatable :: calcia(:)
+    integer, allocatable :: krst(:), kren(:), dpos(:)
+    double precision, allocatable :: fd(:), fdc(:,:)
+    integer :: it, nt, ia, kd, ndiag, ith
+    integer, allocatable, save :: cmap(:)
    !
     dx = 0.d0
     dy = 0.d0
@@ -775,6 +909,35 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         end do
       end do
     end do
+    !
+    !  OpenMP: atom pairs (ii, jj<ii) are shared out by ii.  The (ii, jj)
+    !  block of F is written only by iteration ii; contributions to the
+    !  diagonal blocks of ii and jj go into a thread-private copy fd and are
+    !  summed (in fixed thread order) at the end.  fd holds only the diagonal
+    !  blocks: element f(m) of a diagonal block is fd(cmap(m)); each atom's
+    !  block stays contiguous, so fd(cmap(m)) can be passed as a block.  calci and the start of
+    !  each atom's integrals in wj (kr, when integrals are stored) are worked
+    !  out first, serially, exactly as the serial loop advanced them.
+    !
+    allocate (calcia(numat), krst(numat+1), kren(numat))
+    ndiag = 0
+    do ia = 1, numat
+      ndiag = ndiag + (iorbs(ia)*(iorbs(ia)+1))/2
+    end do
+    allocate (dpos(Max(ndiag,1)))
+    if (allocated(cmap)) then
+      if (size(cmap) < mpack) deallocate (cmap)
+    end if
+    if (.not. allocated(cmap)) allocate (cmap(mpack))
+    kd = 0
+    do ia = 1, numat
+      i = nijbo (ia, ia)
+      do j = 1, (iorbs(ia)*(iorbs(ia)+1))/2
+        kd = kd + 1
+        dpos(kd) = i + j
+        cmap(i + j) = kd
+      end do
+    end do
     kr = 0
     ired = 1
     do ii = 1, numat
@@ -785,6 +948,71 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         if (mode == 0) then
           calci = .true.
         end if
+      calcia(ii) = calci
+      krst(ii) = kr
+      iab = iorbs(ii)
+      if (iab /= 0 .and. .not. direct) then
+        do jj = 1, ii - ione
+          jba = iorbs(jj)
+          if (nijbo(ii, jj) >= 0) then
+            if (iab > 5 .or. jba > 5) then
+              kr = kr + (iab*(iab+1)) / 2 * (jba*(jba+1)) / 2
+            else if (iab >= 3 .and. jba >= 3) then
+              kr = kr + 100
+            else if (iab >= 3 .and. jba == 1) then
+              kr = kr + 10
+            else if (jba >= 3 .and. iab == 1) then
+              kr = kr + 10
+            else if (iab == 1 .and. jba == 1) then
+              kr = kr + 1
+            end if
+          else if (iorbs(ii)*iorbs(jj) > 0) then
+            if (.not. semidr) kr = kr + 1
+            if (nijbo(ii, jj) == -2 .and. .not. semidr) then
+              if (iorbs(ii) > 1) then
+                if (iorbs(jj) > 1) then
+                  kr = kr + 6
+                else
+                  kr = kr + 3
+                end if
+              else if (iorbs(jj) > 1) then
+                kr = kr + 3
+              end if
+            end if
+          end if
+        end do
+        kr = kr + ((iab*(iab+1))/2) ** 2
+      end if
+    end do
+    krst(numat+1) = kr
+    krinc = 0
+    nt = 1
+!$  nt = omp_get_max_threads()
+    allocate (fdc(Max(ndiag,1), nt))
+!$omp parallel default(shared) &
+!$omp   private(calci, calcj, i, i1, iab, ii, iim1, ij, ilim, j, j1, jba) &
+!$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
+!$omp   private(lj, ljj, lk, m, sum, sumdia, sumoff, ade, aee, da, r, ri2) &
+!$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
+!$omp   private(wjloc, fd, ia, kd, ith, rij) &
+!$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
+    ith = 1
+!$  ith = omp_get_thread_num() + 1
+    allocate (fd(Max(ndiag,1)))
+    fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
+    !  The first thread's copy starts from F itself, so that with one thread
+    !  every element is summed in exactly the serial order.
+    if (ith == 1) then
+      do kd = 1, ndiag
+        fd(kd) = f(dpos(kd))
+      end do
+    else
+      fd = 0.d0
+    end if
+!$omp do schedule(static, 1)
+    do ii = 1, numat
+      calci = calcia(ii)
+      kr = krst(ii)
         iab = iorbs(ii)
         if (iab /= 0) then
           jred = 1
@@ -817,10 +1045,10 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   ij = nijbo (ii, jj) + 1
                      !
                   if (direct) then
-                    call focd2z (iab, jba, f(i), f(j), f(ij), ptot(i), &
+                    call focd2z (iab, jba, fd(cmap(i)), fd(cmap(j)), f(ij), ptot(i), &
                    & ptot(j), ptot(ij), wjloc, wjloc, i == j, krinc)
                   else
-                    call focd2z (iab, jba, f(i), f(j), f(ij), ptot(i), &
+                    call focd2z (iab, jba, fd(cmap(i)), fd(cmap(j)), f(ij), ptot(i), &
                    & ptot(j), ptot(ij), wj(kr+1), wk(kr+1), i == j, kr)
                   end if
                 end if
@@ -840,18 +1068,18 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   if (ii == jj) then
                     if (direct) then
-                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, f(nijbo(ii, ii)+1), &
+                      call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(nijbo(ii, ii)+1)), &
                      & fdummy)
                     else
-                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), f(nijbo(ii, ii)+1), &
+                       call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(nijbo(ii, ii)+1)), &
                      & fdummy)
                     end if
                   else if (direct) then
-                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, f(nijbo(ii, ii)+1), &
-                   & f(nijbo(jj, jj)+1))
+                    call jab_for_MOZYME (1, 1, pja, pjb, wjloc, fd(cmap(nijbo(ii, ii)+1)), &
+                   & fd(cmap(nijbo(jj, jj)+1)))
                   else
-                     call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), f(nijbo(ii, ii)+1), &
-                   & f(nijbo(jj, jj)+1))
+                     call jab_for_MOZYME (1, 1, pja, pjb, wj(kr+1), fd(cmap(nijbo(ii, ii)+1)), &
+                   & fd(cmap(nijbo(jj, jj)+1)))
                   end if
                   !
                   !  EXCHANGE TERMS
@@ -896,15 +1124,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       do j = 1, i - 1
                         li = li + 1
                         k = k + 1
-                        f(li) = f(li) + ptot(lj) * wjloc(k)
+                        fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wjloc(k)
                         sumoff = sumoff + ptot(li) * wjloc(k)
                       end do
                       li = li + 1
                       k = k + 1
-                      f(li) = f(li) + ptot(lj) * wjloc(k)
+                      fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wjloc(k)
                       sumdia = sumdia + ptot(li) * wjloc(k)
                     end do
-                    f(lj) = f(lj) + sumoff * 2.d0 + sumdia
+                    fd(cmap(lj)) = fd(cmap(lj)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -927,15 +1155,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       do j = 1, i - 1
                         li = li + 1
                         k = k + 1
-                        f(li) = f(li) + ptot(lj) * wj(kr+k)
+                        fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wj(kr+k)
                         sumoff = sumoff + ptot(li) * wj(kr+k)
                       end do
                       li = li + 1
                       k = k + 1
-                      f(li) = f(li) + ptot(lj) * wj(kr+k)
+                      fd(cmap(li)) = fd(cmap(li)) + ptot(lj) * wj(kr+k)
                       sumdia = sumdia + ptot(li) * wj(kr+k)
                     end do
-                    f(lj) = f(lj) + sumoff * 2.d0 + sumdia
+                    fd(cmap(lj)) = fd(cmap(lj)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -981,15 +1209,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       do j = 1, i - 1
                         k = k + 1
                         lj = lj + 1
-                        f(lj) = f(lj) + ptot(li) * wjloc(k)
+                        fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wjloc(k)
                         sumoff = sumoff + ptot(lj) * wjloc(k)
                       end do
                       lj = lj + 1
                       k = k + 1
-                      f(lj) = f(lj) + ptot(li) * wjloc(k)
+                      fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wjloc(k)
                       sumdia = sumdia + ptot(lj) * wjloc(k)
                     end do !
-                    f(li) = f(li) + sumoff * 2.d0 + sumdia
+                    fd(cmap(li)) = fd(cmap(li)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -1011,15 +1239,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       do j = 1, i - 1
                         k = k + 1
                         lj = lj + 1
-                        f(lj) = f(lj) + ptot(li) * wj(kr+k)
+                        fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wj(kr+k)
                         sumoff = sumoff + ptot(lj) * wj(kr+k)
                       end do
                       lj = lj + 1
                       k = k + 1
-                      f(lj) = f(lj) + ptot(li) * wj(kr+k)
+                      fd(cmap(lj)) = fd(cmap(lj)) + ptot(li) * wj(kr+k)
                       sumdia = sumdia + ptot(lj) * wj(kr+k)
                     end do
-                    f(li) = f(li) + sumoff * 2.d0 + sumdia
+                    fd(cmap(li)) = fd(cmap(li)) + sumoff * 2.d0 + sumdia
                     !
                     !  EXCHANGE TERMS
                     !
@@ -1054,16 +1282,16 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                      !
                   if (direct) then
                         !
-                    f (lii) = f (lii) + ptot (ljj) * wjloc (1)!
+                    fd(cmap(lii)) = fd(cmap(lii)) + ptot (ljj) * wjloc (1)!
                     if (ii /= jj) then
-                      f(ljj) = f(ljj) + ptot(lii) * wjloc(1)
+                      fd(cmap(ljj)) = fd(cmap(ljj)) + ptot(lii) * wjloc(1)
                       f(lij) = f(lij) - ptot(lij) * wjloc(1) * 0.5d0
                     end if
                   else
 
-                    f(lii) = f(lii) + ptot(ljj) * wj(kr+1)
+                    fd(cmap(lii)) = fd(cmap(lii)) + ptot(ljj) * wj(kr+1)
                     if (ii /= jj) then
-                      f(ljj) = f(ljj) + ptot(lii) * wj(kr+1)
+                      fd(cmap(ljj)) = fd(cmap(ljj)) + ptot(lii) * wj(kr+1)
                       f(lij) = f(lij) - ptot(lij) * wk(kr+1) * 0.5d0
                     end if
                   end if
@@ -1108,11 +1336,11 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                   !
                   do i = 1, iorbs(ii)
                     i1 = i1 + i
-                    f(i1) = f(i1) + qe(jj) * w1
+                    fd(cmap(i1)) = fd(cmap(i1)) + qe(jj) * w1
                   end do
                   do j = 1, iorbs(jj)
                     j1 = j1 + j
-                    f(j1) = f(j1) + qe(ii) * w1
+                    fd(cmap(j1)) = fd(cmap(j1)) + qe(ii) * w1
                   end do
                   i1 = nijbo (ii, ii)
                   j1 = nijbo (jj, jj)
@@ -1180,42 +1408,42 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                           w6 = wj(kr+5)
                           w7 = wj(kr+6)
                         end if
-                        f(j1+2) = f(j1+2) + qe(ii) * w2
-                        f(j1+4) = f(j1+4) + qe(ii) * w3
-                        f(j1+7) = f(j1+7) + qe(ii) * w4
-                        f(i1+2) = f(i1+2) + qe(jj) * w5
-                        f(i1+4) = f(i1+4) + qe(jj) * w6
-                        f(i1+7) = f(i1+7) + qe(jj) * w7
+                        fd(cmap(j1+2)) = fd(cmap(j1+2)) + qe(ii) * w2
+                        fd(cmap(j1+4)) = fd(cmap(j1+4)) + qe(ii) * w3
+                        fd(cmap(j1+7)) = fd(cmap(j1+7)) + qe(ii) * w4
+                        fd(cmap(i1+2)) = fd(cmap(i1+2)) + qe(jj) * w5
+                        fd(cmap(i1+4)) = fd(cmap(i1+4)) + qe(jj) * w6
+                        fd(cmap(i1+7)) = fd(cmap(i1+7)) + qe(jj) * w7
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+2) * w5 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+2) * w5 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+2) * w5 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+2) * w5 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+4) * w6 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+4) * w6 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+4) * w6 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+4) * w6 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+7) * w7 *2
-                        f(j1 +3) = f(j1 +3) + ptot(i1+7) * w7 *2
-                        f(j1 +6) = f(j1 +6) + ptot(i1+7) * w7 *2
-                        f(j1+10) = f(j1+10) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +3)) = fd(cmap(j1 +3)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +6)) = fd(cmap(j1 +6)) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1+10)) = fd(cmap(j1+10)) + ptot(i1+7) * w7 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+2) * w2 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+2) * w2 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+2) * w2 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+2) * w2 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+2) * w2 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+4) * w3 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+4) * w3 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+4) * w3 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+4) * w3 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+4) * w3 *2
 
-                        f(i1 +1) = f(i1 +1) + ptot(j1+7) * w4 *2
-                        f(i1 +3) = f(i1 +3) + ptot(j1+7) * w4 *2
-                        f(i1 +6) = f(i1 +6) + ptot(j1+7) * w4 *2
-                        f(i1+10) = f(i1+10) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +3)) = fd(cmap(i1 +3)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1 +6)) = fd(cmap(i1 +6)) + ptot(j1+7) * w4 *2
+                        fd(cmap(i1+10)) = fd(cmap(i1+10)) + ptot(j1+7) * w4 *2
                       end if
 
                       if ( .not. semidr) then
@@ -1228,15 +1456,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                           w6 = wj(kr+2)
                           w7 = wj(kr+3)
                         end if
-                        f(i1+2) = f(i1+2) + qe(jj) * w5
-                        f(i1+4) = f(i1+4) + qe(jj) * w6
-                        f(i1+7) = f(i1+7) + qe(jj) * w7
+                        fd(cmap(i1+2)) = fd(cmap(i1+2)) + qe(jj) * w5
+                        fd(cmap(i1+4)) = fd(cmap(i1+4)) + qe(jj) * w6
+                        fd(cmap(i1+7)) = fd(cmap(i1+7)) + qe(jj) * w7
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+2) * w5 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+2) * w5 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+4) * w6 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+4) * w6 *2
 
-                        f(j1 +1) = f(j1 +1) + ptot(i1+7) * w7 *2
+                        fd(cmap(j1 +1)) = fd(cmap(j1 +1)) + ptot(i1+7) * w7 *2
                       end if
                       if ( .not. semidr) then
                         kr = kr + 3
@@ -1249,15 +1477,15 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                         w3 = wj(kr+2)
                         w4 = wj(kr+3)
                       end if
-                      f(j1+2) = f(j1+2) + qe(ii) * w2
-                      f(j1+4) = f(j1+4) + qe(ii) * w3
-                      f(j1+7) = f(j1+7) + qe(ii) * w4
+                      fd(cmap(j1+2)) = fd(cmap(j1+2)) + qe(ii) * w2
+                      fd(cmap(j1+4)) = fd(cmap(j1+4)) + qe(ii) * w3
+                      fd(cmap(j1+7)) = fd(cmap(j1+7)) + qe(ii) * w4
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+2) * w2 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+2) * w2 *2
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+4) * w3 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+4) * w3 *2
 
-                      f(i1 +1) = f(i1 +1) + ptot(j1+7) * w4 *2
+                      fd(cmap(i1 +1)) = fd(cmap(i1 +1)) + ptot(j1+7) * w4 *2
                     end if
                     if ( .not. semidr) then
                       kr = kr + 3
@@ -1270,10 +1498,34 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
           if (.not. direct) then
             i = nijbo (ii, ii) + 1
             ilim = (iab*(iab+1)) / 2
-            call fock1_for_MOZYME (f(i), ptot(i), wj(kr+1), kr, iab, ilim)
+            call fock1_for_MOZYME (fd(cmap(i)), ptot(i), wj(kr+1), kr, iab, ilim)
           end if
         end if
+      kren(ii) = kr
     end do
+!$omp end do
+    fdc(1:ndiag, ith) = fd(1:ndiag)
+    deallocate (fd)
+!$omp barrier
+!$omp do schedule(static)
+    do kd = 1, ndiag
+      sum = fdc(kd, 1)
+      do ia = 2, nt
+        sum = sum + fdc(kd, ia)
+      end do
+      f(dpos(kd)) = sum
+    end do
+!$omp end do
+!$omp end parallel
+    if (.not. direct) then
+      do ii = 1, numat
+        if (iorbs(ii) /= 0 .and. kren(ii) /= krst(ii+1)) then
+          write (0, *) " FOCK2Z OpenMP: integral offset mismatch at atom", ii, kren(ii), krst(ii+1)
+          call mopend ("Internal error in OpenMP Fock build (integral offsets)")
+        end if
+      end do
+    end if
+    deallocate (calcia, krst, kren, dpos, fdc)
     if (direct) then
       kr = 0
       ired = 1

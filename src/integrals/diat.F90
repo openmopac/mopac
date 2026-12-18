@@ -51,6 +51,7 @@
       logical :: use_diat2(107)
 
       save ival, icalcn, use_diat2
+!$omp threadprivate (icalcn, use_diat2)   ! one copy per OpenMP thread
 !-----------------------------------------------
 !***********************************************************************
 !
@@ -383,6 +384,7 @@
       logical :: first
 
       save first, aff, bi
+!$omp threadprivate (first, aff, bi)   ! one copy per OpenMP thread
 !-----------------------------------------------
       data first/ .TRUE./
       data aff/ 27*0.D0/
