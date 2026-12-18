@@ -34,6 +34,8 @@ subroutine outer2 (ni, nj, xi, xj, w, kr, e1b, e2a, enuc, mode, direct)
     double precision, dimension (7) :: wb
     double precision, dimension (22) :: ri
     double precision, dimension(45) :: e1bits, e2bits
+    double precision, dimension(2025) :: wpt
+    integer :: kpt
     save icalcn, cutof2
     if (mode == 0) then
 !
@@ -156,10 +158,8 @@ subroutine outer2 (ni, nj, xi, xj, w, kr, e1b, e2a, enuc, mode, direct)
         icalcn = numcal
         cutof2 = clower**2
       end if
-      do i = 1, 10
-        e1b(i) = 0.d0
-        e2a(i) = 0.d0
-      end do
+      e1b = 0.d0
+      e2a = 0.d0
       si = (natorb(ni) > 1)
       sj = (natorb(nj) > 1)
       ki = 1
@@ -185,7 +185,12 @@ subroutine outer2 (ni, nj, xi, xj, w, kr, e1b, e2a, enuc, mode, direct)
 !  Interaction distance is greater than cutoff, so use point-charge
 !
               rij = sqrt(rij)
-              call point(rij, ni, nj, ri, l, e1bits, e2bits, enubit)
+!
+!  point fills nii*njj values (up to 2025 with d orbitals), more than ri can hold:
+!  use a full-size buffer and keep the first values, as ri had them before.
+!
+              call point(rij, ni, nj, wpt, kpt, e1bits, e2bits, enubit)
+              ri(1:min(kpt, 22)) = wpt(1:min(kpt, 22))
               ri(4) = ri(1)
               ri(6) = 0.d0
             else
