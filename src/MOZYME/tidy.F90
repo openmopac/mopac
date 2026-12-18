@@ -30,10 +30,15 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
     integer :: icalcn = 0
     integer, save :: ireset
     integer :: i, in, isnew, ispace, j, j1, jdash, jsav, jspace, jtop, &
-         & k, l, li, ll, mdash, mm, momax, momin, msav, mtop, n
+         & k, ll, mdash, mm, momax, momin, msav, mtop, n
     integer :: nmol = 0
     double precision :: sum
     integer, dimension(:), allocatable :: iused, jused, kused, lused
+    !
+    !  Scratch for the threaded compression, kept between calls (grown when needed)
+    !
+    integer, dimension(:), allocatable, save :: ic_s, nkeep, nckeep, new_nnc, new_ncmo
+    double precision, dimension(:), allocatable, save :: c_s
     integer, dimension (2) :: imode
     data imode / 2 * 0 /
     allocate (iused(norbs), jused(norbs), kused(norbs), lused(norbs), &
@@ -63,53 +68,86 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
       !
       !  COMPRESS  IC AND C
       !
-      momax = 0
+      !  Each LMO is compressed independently, in two threaded passes: count the atoms
+      !  (and coefficients) kept, then copy them, at offsets from a prefix sum, into the
+      !  scratch arrays ic_s and c_s.  The arithmetic, and so the result, is the same as
+      !  compressing in place one LMO after another.
+      !
       ireset = ireset - 1
       if (ireset == 0) then
         thresh = thresh * 100.d0
       end if
+      momax = 0
       momin = 10000
-      ln = 0
-      mn = 0
-      in = 0
-      li = 0
+      do i = 1, nmos_loc
+        momax = Max (momax, nc(i))
+        momin = Min (momin, nc(i))
+      end do
+      call tidy_grow_int (nkeep, nmos_loc)
+      call tidy_grow_int (nckeep, nmos_loc)
+      call tidy_grow_int (new_nnc, nmos_loc)
+      call tidy_grow_int (new_ncmo, nmos_loc)
+!$omp parallel do schedule(dynamic, 256) private(i, j, j1, k, ll, mm, n, in, sum)
       do i = 1, nmos_loc
         ll = nnc_loc(i)
-        li = li - ll
         mm = ncmo(i)
-        ncmo(i) = mn
-        nnc_loc(i) = 0
-        if (i /= 1) then
-          nnc_loc(i) = nnc_loc(i-1) + in
-        end if
         in = 0
-        momax = Max (momax, nc(i))
-        if (nc(i) < momin) then
-          momin = nc(i)
-        end if
+        n = 0
         do j1 = 1, nc(i)
-          ll = ll + 1
+          j = ic(ll + j1)
           sum = 0.d0
-          j = ic(ll)
           do k = 1, iorbs(j)
-            mm = mm + 1
-            sum = sum + c(mm) ** 2
+            sum = sum + c(mm + k) ** 2
           end do
+          mm = mm + iorbs(j)
           if (sum > thresh) then
-            mm = mm - iorbs(j)
-            do k = 1, iorbs(j)
-              mn = mn + 1
-              mm = mm + 1
-              c(mn) = c(mm)
-            end do
             in = in + 1
-            ln = ln + 1
-            ic(ln) = j
+            n = n + iorbs(j)
           end if
         end do
-        nc(i) = in
+        nkeep(i) = in
+        nckeep(i) = n
+      end do
+!$omp end parallel do
+      ln = 0
+      mn = 0
+      do i = 1, nmos_loc
+        new_nnc(i) = ln
+        new_ncmo(i) = mn
+        ln = ln + nkeep(i)
+        mn = mn + nckeep(i)
         iused(i) = mn
-        li = li + ll
+      end do
+      call tidy_grow_int (ic_s, ln)
+      call tidy_grow_dble (c_s, mn)
+!$omp parallel do schedule(dynamic, 256) private(i, j, j1, k, ll, mm, n, in, sum)
+      do i = 1, nmos_loc
+        ll = nnc_loc(i)
+        mm = ncmo(i)
+        in = new_nnc(i)
+        n = new_ncmo(i)
+        do j1 = 1, nc(i)
+          j = ic(ll + j1)
+          sum = 0.d0
+          do k = 1, iorbs(j)
+            sum = sum + c(mm + k) ** 2
+          end do
+          if (sum > thresh) then
+            in = in + 1
+            ic_s(in) = j
+            do k = 1, iorbs(j)
+              c_s(n + k) = c(mm + k)
+            end do
+            n = n + iorbs(j)
+          end if
+          mm = mm + iorbs(j)
+        end do
+      end do
+!$omp end parallel do
+      do i = 1, nmos_loc
+        nnc_loc(i) = new_nnc(i)
+        ncmo(i) = new_ncmo(i)
+        nc(i) = nkeep(i)
       end do
       !
       !   Do the LMOs of the SCF need to be put at the start of the storage?
@@ -124,6 +162,7 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
          !
          !   Move LMO's for atoms in JOPT to start of storage space
          !
+        call tidy_copy_back ()
         call selmos (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, &
        & iused, jopt, jused, kused, lused, mode)
       else
@@ -151,6 +190,7 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
    !
     i = n01 / nmos_loc
     if (i + ispace < numat .and. ispace < Max (i/5, 20)) then
+      call tidy_copy_back ()
       if (use_disk) call pinout (1, .false.)
   !    write (iw, "(/,A,/,A,I8)") &
   !   & " There is not enough unused space left to ensure ", &
@@ -174,6 +214,11 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
            & ln / nmos_loc, " AVE. C:", mn / nmos_loc, " FREE IC:", &
            & ispace, " FREE C:", jspace
     end if
+    !
+    !  Spread the compressed LMOs over the whole of IC and C.  The new addresses are
+    !  found first (a cheap scalar loop, from the last LMO down, as before); then each
+    !  LMO is copied from the scratch arrays to its place, in parallel.
+    !
     jtop = n01
     mtop = n02
     jsav = n01 - ln - ispace * nmos_loc
@@ -194,11 +239,7 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
         jtop = jtop - jdash
         jsav = jsav - jdash + j
       end if
-      l = nnc_loc(i)
       nnc_loc(i) = jtop
-      do k = nc(i), 1, -1
-        ic(jtop+k) = ic(l+k)
-      end do
       n = iused(i) - iused(i-1)
       j = Min (n+jspace, norbs)
       if (j < n+jspace) then
@@ -216,10 +257,17 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
         msav = msav - mdash + j
       end if
       ncmo(i) = mtop
-      do k = n, 1, -1
-        c(k+mtop) = c(k+iused(i-1))
+    end do
+!$omp parallel do schedule(dynamic, 256) private(i, k)
+    do i = 1, nmos_loc
+      do k = 1, nc(i)
+        ic(nnc_loc(i) + k) = ic_s(new_nnc(i) + k)
+      end do
+      do k = 1, nckeep(i)
+        c(ncmo(i) + k) = c_s(new_ncmo(i) + k)
       end do
     end do
+!$omp end parallel do
     if (debug .and. large) then
       !
       !   PRINT ADDRESSES SET UP BY TIDY
@@ -241,4 +289,40 @@ subroutine tidy (nmos_loc, nc, ic, n01, c, n02, nnc_loc, ncmo, ln, mn, mode)
    !
     deallocate (iused, jused, kused, lused)
 100 continue
+  contains
+    subroutine tidy_copy_back ()
+    !
+    !  Put the compressed LMOs (in the scratch arrays) at the start of IC and C, as the
+    !  in-place compression did, for SELMOS and for the caller when space runs out.
+    !
+      integer :: ii
+!$omp parallel do schedule(static)
+      do ii = 1, ln
+        ic(ii) = ic_s(ii)
+      end do
+!$omp end parallel do
+!$omp parallel do schedule(static)
+      do ii = 1, mn
+        c(ii) = c_s(ii)
+      end do
+!$omp end parallel do
+    end subroutine tidy_copy_back
+    subroutine tidy_grow_int (a, n)
+  integer, dimension(:), allocatable, intent (inout) :: a
+  integer, intent (in) :: n
+  if (allocated(a)) then
+    if (size(a) >= n) return
+    deallocate (a)
+  end if
+  allocate (a(max(n + n/4, 1)))
+    end subroutine tidy_grow_int
+    subroutine tidy_grow_dble (a, n)
+  double precision, dimension(:), allocatable, intent (inout) :: a
+  integer, intent (in) :: n
+  if (allocated(a)) then
+    if (size(a) >= n) return
+    deallocate (a)
+  end if
+  allocate (a(max(n + n/4, 1)))
+    end subroutine tidy_grow_dble
 end subroutine tidy
