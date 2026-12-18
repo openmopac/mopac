@@ -352,7 +352,6 @@ module molkst_C
        & method_indo,          &
        & method_x,             &  ! 20 To be used some day
        & l_feather,            &  ! Smooth transition from NDDO to point-charge
-       & l_feather_1,          &  ! Type of smoothing used in l_feather
        & method             !  Default method = PM7
   character :: methods_keys(n_methods)*11
   data methods_keys/ " MNDO ", " AM1 ", " PM3 ", " RM1 ", " MNDOD ", " PM6 ", " PM6-DH+ ", &
