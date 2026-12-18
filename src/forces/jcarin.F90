@@ -191,3 +191,88 @@
       end if
       return
       end subroutine jcarin
+      logical function jcarin_sparse (xparam, step, preci, dxyz, gradnt, b)
+!
+!  Fast path for the loop in DERIV that turns the Cartesian gradient DXYZ into
+!  the gradient GRADNT with respect to the optimized variables.  The general
+!  path (JCARIN + MXM) builds, for each variable, the change in every
+!  Cartesian coordinate (and periodic image) by finite difference.  That costs
+!  nvar*3*numat*l123 work and memory traffic, which for a few thousand atoms
+!  takes longer than the SCF.
+!
+!  When every real atom is given in Cartesian coordinates (no internal
+!  coordinates, no dummy atoms, no symmetry, no reaction path), moving one
+!  Cartesian coordinate of atom a changes only that coordinate of atom a and
+!  of its images; every other element of the finite-difference row is exactly
+!  zero.  Here only the non-zero elements are formed, with the same arithmetic
+!  as JCARIN.  For molecules the result is identical to the general path; for
+!  solids the (l123) image terms are summed in column order, so the result can
+!  differ from the BLAS sum in the last bit.  Variables of translation vectors
+!  (and PRECISE for solids, where JCARIN's rows carry rounding residues in every
+!  column) still use the general path.
+!
+!  Returns .false. (and does nothing) if the fast path does not apply.
+!
+      use molkst_C, only : numat, nvar, ndep, natoms, id, l1u, l2u, l3u, l123, &
+        step_rp => step
+      use common_arrays_C, only : labels, na, loc, tvec, coord
+      implicit none
+      double precision, intent(in) :: xparam(*), step, dxyz(*)
+      logical, intent(in) :: preci
+      double precision, intent(inout) :: gradnt(*), b(*)
+      integer :: i, ivar, a, c, n, im, jl, kl, ncol
+      double precision :: xv, xp, xm, p, q, sum
+      jcarin_sparse = .false.
+      if (ndep /= 0 .or. Abs(step_rp) > 1.d-4) return
+      if (id /= 0 .and. preci) return
+      do i = 1, natoms
+        if (labels(i) == 99) return
+        if (i <= numat) then
+          if (labels(i) == 107 .or. na(i) /= 0) return
+        else
+          if (labels(i) /= 107) return
+        end if
+      end do
+      jcarin_sparse = .true.
+      ncol = 3*numat*l123
+      do ivar = 1, nvar
+        a = loc(1,ivar)
+        c = loc(2,ivar)
+        if (a > numat) then
+          call jcarin (xparam, step, preci, b, ncol, ivar, ivar)
+          call mxm (b, 1, dxyz, ncol, gradnt(ivar), 1)
+        else if (id == 0) then
+          xv = xparam(ivar)
+          xp = xv + step
+          if (preci) then
+            xm = xv - step
+            gradnt(ivar) = (xp - xm)*dxyz(3*(a - 1) + c)
+          else
+            gradnt(ivar) = (xp - xv)*dxyz(3*(a - 1) + c)
+          end if
+        else
+          xv = xparam(ivar)
+          xp = xv + step
+          sum = 0.d0
+          n = 0
+          do im = -l1u, l1u
+            do jl = -l2u, l2u
+              do kl = -l3u, l3u
+                n = n + 1
+                p = xp + tvec(c,1)*im + tvec(c,2)*jl + tvec(c,3)*kl
+                q = xv + tvec(c,1)*im + tvec(c,2)*jl + tvec(c,3)*kl
+                sum = sum + (p - q)*dxyz(3*((a - 1)*l123 + n - 1) + c)
+              end do
+            end do
+          end do
+          gradnt(ivar) = sum
+        end if
+      end do
+!
+!  JCARIN leaves COORD as it was after its last GMETRY call: with PRECISE that
+!  is the geometry with the last variable displaced by -step.
+!
+      if (preci .and. id == 0) then
+        if (loc(1,nvar) <= numat) coord(loc(2,nvar), loc(1,nvar)) = xparam(nvar) - step
+      end if
+      end function jcarin_sparse

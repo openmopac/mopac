@@ -25,6 +25,7 @@ subroutine hcore_for_MOZYME ()
   use common_arrays_C, only: h, coord, nat, w, wj => w, wk, uspd, tvec
   use MOZYME_C, only : semidr, direct, cutofs, parth, &
     iorbs, jopt, mode, numred, refnuc
+!$ use omp_lib
   implicit none
 !
   character (len=248) :: tmpkey
@@ -40,6 +41,16 @@ subroutine hcore_for_MOZYME ()
   double precision, allocatable :: vqc(:)
   double precision, external :: reada
   integer, external :: ijbo
+  ! OpenMP work arrays
+  type seg_t
+    double precision, allocatable :: w(:), wk(:)
+  end type seg_t
+  type (seg_t), allocatable :: seg(:)
+  integer, allocatable :: dpos(:), seglen(:), cmap(:), soff(:)
+  double precision, allocatable :: hd(:), hdc(:,:), en_a(:), wl(:), wkl(:)
+  double precision :: en_l
+  integer :: nt, ith, ndiag, kd, ia
+  logical :: lpar
   fldcon = 0.d0
   fnuc = 0.d0
   debug = (Index (keywrd, " HCORE") /= 0)
@@ -151,6 +162,21 @@ subroutine hcore_for_MOZYME ()
     fldon = .true.
   end if
  !
+  !
+  !  OpenMP version, used for ordinary MOZYME (mode 0) when the integrals are
+  !  either recomputed in the Fock build (direct) or stored (solids).  Atoms i
+  !  are shared out over the threads.  Each atom's two-electron integrals go
+  !  into a private buffer and are copied into W afterwards in atom order, so
+  !  W is laid out exactly as in the serial loop.  The (i, j) block of H is
+  !  written only by atom i; terms added to the diagonal blocks go into a
+  !  private copy hd (diagonal blocks only: h(m) -> hd(cmap(m))) and are
+  !  summed in thread order.
+  !
+  lpar = (mode == 0 .and. (direct .or. id /= 0))
+  nt = 1
+!$ nt = omp_get_max_threads()
+  if (nt < 2) lpar = .false.
+  if (.not. lpar) then
   kr = 1
  !
   mm = 0
@@ -433,6 +459,351 @@ subroutine hcore_for_MOZYME ()
       call wstore (w(kr), kr, ni, ii)
     end if
   end do
+  else
+  mm = 0
+  ired = 1
+  h(1:mpack) = 0.d0
+  do i = 1, numat
+
+    calci = (jopt(ired) == i)
+    if (calci .and. ired < numred) then
+      ired = ired + 1
+    end if
+    ni = nat(i)
+    if (mode == 0) then
+        !
+        ! FILL THE DIAGONALS, AND OFF-DIAGONALS ON THE SAME ATOM
+        !
+      i2 = ijbo (i, i)
+      do i1 = 1, iorbs(i)
+        do j1 = 1, i1
+          i2 = i2 + 1
+          h(i2) = 0.d0
+          if (fldon) then
+            io1 = i1 - 1
+            jo1 = j1 - 1
+            if ((jo1 == 0) .and. (io1 == 1)) then
+              hterme = -a0 * dd(ni) * efield(1) * fldcon
+              h(i2) = hterme
+            end if
+            if ((jo1 == 0) .and. (io1 == 2)) then
+              hterme = -a0 * dd(ni) * efield(2) * fldcon
+              h(i2) = hterme
+            end if
+            if ((jo1 == 0) .and. (io1 == 3)) then
+              hterme = -a0 * dd(ni) * efield(3) * fldcon
+              h(i2) = hterme
+            end if
+          end if
+        end do
+        mm = mm + 1
+        h(i2) = uspd(mm)
+        if (fldon) then
+          fnuc = -(efield(1)*coord(1, i) + efield(2)*coord(2, i) + &
+               & efield(3)*coord(3, i)) * fldcon
+          h(i2) = h(i2) + fnuc
+        else
+          if(lmolaris_qmmm) h(i2) = h(i2) - vqc(i)/fpc_9
+        end if
+      end do
+    end if
+    if (fldon) then
+      enuclr = enuclr - fnuc * tore(nat(i))
+    end if
+    if (lmolaris_qmmm) enuclr = enuclr + vqc(i)/fpc_9*tore(nat(i))
+    !
+    !   FILL THE ATOM-OTHER ATOM ONE-ELECTRON MATRIX<PSI(LAMBDA)|PSI(SIGMA)>
+    !
+  end do
+  ndiag = 0
+  do ia = 1, numat
+    ndiag = ndiag + (iorbs(ia)*(iorbs(ia)+1))/2
+  end do
+  allocate (dpos(Max(ndiag,1)), seg(numat), seglen(numat), hdc(Max(ndiag,1), nt), en_a(numat), cmap(mpack))
+  kd = 0
+  do ia = 1, numat
+    i2 = ijbo (ia, ia)
+    do j1 = 1, (iorbs(ia)*(iorbs(ia)+1))/2
+      kd = kd + 1
+      dpos(kd) = i2 + j1
+      cmap(i2 + j1) = kd
+    end do
+  end do
+!$omp parallel default(shared) &
+!$omp   private(calcij, calcj, i1, i2, ii, im1, io1, j, j1, jj, jo1, jred) &
+!$omp   private(k, kro, ks, nj, kr, i, ni, enuc, half, xj, e1b, e2a) &
+!$omp   private(wjd, wkd, di, dibits, hd, wl, wkl, en_l, ith, kd, ia) &
+!$omp   firstprivate(calci)
+  ith = 1
+!$ ith = omp_get_thread_num() + 1
+  allocate (hd(Max(ndiag,1)), wl(8192), wkl(8192))
+  hd = 0.d0
+!$omp do schedule(static, 1)
+  do i = 1, numat
+    ni = nat(i)
+    kr = 1
+    en_l = 0.d0
+    jred = 1
+    im1 = i - ione
+    do j = 1, im1
+      call grow_w (wl, wkl, kr + 2100)
+      half = 1.d0
+      if (i == j) half = 0.5d0
+      calcj = (jopt(jred) == j)
+      if (calcj .and. jred < numred) jred = jred + 1
+      calcij = (calci .or. calcj .or. mode == 0)
+      nj = nat(j)
+      if (id == 0) then
+        !
+        !   Molecular system
+        !
+        if (ijbo(i, j) >= 0) then
+          if (calcij) then
+            call h1elec (ni, nj, coord(1, i), coord(1, j), di)
+            ii = ijbo (i, j)
+            if (i == j) then
+              do i1 = 1, iorbs(i)
+                do j1 = 1, i1
+                  ii = ii + 1
+                  hd(cmap(ii)) = hd(cmap(ii)) + di(i1, j1)
+                end do
+              end do
+            else
+              do i1 = 1, iorbs(i)
+                do j1 = 1, iorbs(j)
+                  ii = ii + 1
+                  h(ii) = h(ii) + di(i1, j1)
+                end do
+              end do
+            end if
+            !
+            ! CALCULATE THE TWO-ELECTRON INTEGRALS, W; THE ELECTRON
+            ! NUCLEAR TERMS E1B AND E2A; AND THE NUCLEAR-NUCLEAR TERM ENUC.
+            !
+            call rotate (ni, nj, coord(1, i), coord(1, j), wl(kr), i1, e1b, e2a, enuc)
+            en_l = en_l + enuc
+           !
+          else if ( .not. direct) then
+            kr = kr + (natorb(ni)*(natorb(ni)+1))/2 * (natorb(nj)*(natorb(nj)+1))/2
+          end if
+        else if (ijbo(i, j) ==-2) then
+          if (calcij) then
+            call outer2 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, e1b, e2a, enuc, id, semidr)
+            en_l = en_l + enuc
+          else if ( .not. semidr) then
+            if (natorb(ni)*natorb(nj) > 0) then
+              if (natorb(ni) > 1) then
+                if (natorb(nj) > 1) then
+                  kr = kr + 7
+                else
+                  kr = kr + 4
+                end if
+              else if (natorb(nj) > 1) then
+                kr = kr + 4
+              else
+                kr = kr + 1
+              end if
+            end if
+          end if
+        else if (calcij) then
+          call outer1 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, e1b, e2a, enuc, 0, semidr)
+          en_l = en_l + enuc
+        else if ( .not. semidr) then
+          if (natorb(ni)*natorb(nj) > 0) kr = kr + 1
+        end if
+        if (calcij) then
+          !
+          !   ADD ON THE ELECTRON-NUCLEAR ATTRACTION TERM FOR ATOM I.
+          !
+          ii = ijbo (i, i)
+          j1 = (iorbs(i)*(iorbs(i)+1)) / 2
+          do i1 = 1, j1
+            ii = ii + 1
+            hd(cmap(ii)) = hd(cmap(ii)) + e1b(i1) * half
+          end do
+          !
+          !   ADD ON THE ELECTRON-NUCLEAR ATTRACTION TERM FOR ATOM J.
+          !
+          ii = ijbo (j, j)
+          j1 = (iorbs(j)*(iorbs(j)+1)) / 2
+          do i1 = 1, j1
+            ii = ii + 1
+            hd(cmap(ii)) = hd(cmap(ii)) + e2a(i1) * half
+          end do
+        end if
+      else
+        !
+        !   Solid-state system
+        !
+        if (ijbo(i, j) >= 0) then
+          if (calcij) then
+            di = 0.D0
+            do ii = -l1u, l1u
+              do jj = -l2u, l2u
+                do k = -l3u, l3u
+                  xj = coord(:,j) + tvec(:,1)*ii + tvec(:,2)*jj + tvec(:,3)*k
+                  call h1elec (ni, nj, coord(1,i), xj, dibits)
+                  di = di + dibits
+                end do
+              end do
+            end do
+            ii = ijbo (i, j)
+            if (i == j) then
+              do i1 = 1, iorbs(i)
+                do j1 = 1, i1
+                  ii = ii + 1
+                  hd(cmap(ii)) = hd(cmap(ii)) + di(i1, j1)
+                end do
+              end do
+            else
+              do i1 = 1, iorbs(i)
+                do j1 = 1, iorbs(j)
+                  ii = ii + 1
+                  h(ii) = h(ii) + di(i1, j1)
+                end do
+              end do
+            end if
+            !
+            ! CALCULATE THE TWO-ELECTRON INTEGRALS, W;
+            ! THE ELECTRON NUCLEAR TERMS E1B AND E2A;
+            ! AND THE NUCLEAR-NUCLEAR TERM ENUC.
+            !
+            kro = kr
+            call solrot (ni, nj, coord(1,i), coord(1,j), wjd, wkd, kr, e1b, e2a, enuc)
+            wl(kro:kr - 1) = wjd(:kr-kro)
+            wkl(kro:kr - 1) = wkd(:kr-kro)
+            en_l = en_l + enuc
+          else if (natorb(ni) == 1) then
+            if (natorb(nj) == 1) then
+              kr = kr + 1
+            else
+              kr = kr + 10
+            end if
+          else if (natorb(nj) == 1) then
+            kr = kr + 10
+          else
+            kr = kr + 100
+          end if
+        else if (ijbo(i, j) ==-2) then
+          if (calcij) then
+            ks = kr
+            call outer2 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, &
+                 & e1b, e2a, enuc, id, semidr)
+            do k = ks, kr - 1
+              wkl(k) = 0.d0
+            end do
+            en_l = en_l + enuc
+          else if (natorb(ni)*natorb(nj) > 0) then
+            if (natorb(ni) > 1) then
+              if (natorb(nj) > 1) then
+                kr = kr + 7
+              else
+                kr = kr + 4
+              end if
+            else if (natorb(nj) > 1) then
+              kr = kr + 4
+            else
+              kr = kr + 1
+            end if
+          end if
+        else if (calcij) then
+          wkl(kr) = 0.d0
+          call outer1 (ni, nj, coord(1, i), coord(1, j), wl(kr), kr, &
+               & e1b, e2a, enuc, id, semidr)
+          en_l = en_l + enuc
+        else if (natorb(ni)*natorb(nj) > 0) then
+          kr = kr + 1
+        end if
+        if (calcij) then
+           !
+           !   ADD ON THE ELECTRON-NUCLEAR ATTRACTION TERM FOR ATOM I.
+           !
+          ii = ijbo (i, i)
+          j1 = (iorbs(i)*(iorbs(i)+1)) / 2
+          do i1 = 1, j1
+            ii = ii + 1
+            hd(cmap(ii)) = hd(cmap(ii)) + e1b(i1) * half
+          end do
+           !
+           !   ADD ON THE ELECTRON-NUCLEAR ATTRACTION TERM FOR ATOM J.
+           !
+          ii = ijbo (j, j)
+          j1 = (iorbs(j)*(iorbs(j)+1)) / 2
+          do i1 = 1, j1
+            ii = ii + 1
+            hd(cmap(ii)) = hd(cmap(ii)) + e2a(i1) * half
+          end do
+        end if
+      end if
+    end do
+    call grow_w (wl, wkl, kr + 2100)
+    ii = iorbs(i)
+    ii = (ii*(ii+1)) / 2
+    if (id /= 0) then
+      do i1 = kr, kr + ii * ii - 1
+        wkl(i1) = 0.d0
+      end do
+    end if
+    if (ii /= 0) then
+      call wstore (wl(kr), kr, ni, ii)
+    end if
+    seglen(i) = kr - 1
+    en_a(i) = en_l
+    allocate (seg(i)%w(kr - 1))
+    seg(i)%w(:) = wl(1:kr - 1)
+    if (id /= 0) then
+      allocate (seg(i)%wk(kr - 1))
+      seg(i)%wk(:) = wkl(1:kr - 1)
+    end if
+  end do
+!$omp end do
+  hdc(1:ndiag, ith) = hd(1:ndiag)
+  deallocate (hd, wl, wkl)
+!$omp barrier
+!$omp do schedule(static)
+  do kd = 1, ndiag
+    do ia = 1, nt
+      h(dpos(kd)) = h(dpos(kd)) + hdc(kd, ia)
+    end do
+  end do
+!$omp end do
+!$omp end parallel
+  do ia = 1, numat       ! per-atom sums, added in atom order: independent of the number of threads
+    enuclr = enuclr + en_a(ia)
+  end do
+  !
+  !  Lay the integrals out in W in atom order (same check on storage as the serial loop)
+  !
+  kr = 1
+  do i = 1, numat
+    if (kr > krmax-100 .and. i /= numat) then
+      write (iw,*) kr, krmax
+      write (iw, "(' Running out of storage for W in HCORE ')")
+      write (iw,*) " NUMBER OF ATOMS CALCULATED FOR 'W':", i
+      write (iw,*) " NUMBER OF ATOMS IN SYSTEM:", numat
+      call mopend ("Running out of storage for W in HCORE")
+      return
+    end if
+    kr = kr + seglen(i)
+  end do
+  allocate (soff(numat))
+  kr = 1
+  do i = 1, numat
+    soff(i) = kr
+    kr = kr + seglen(i)
+  end do
+!$omp parallel do schedule(dynamic, 4) private(i)
+  do i = 1, numat
+    if (seglen(i) > 0) then
+      w(soff(i):soff(i) + seglen(i) - 1) = seg(i)%w(:)
+      if (id /= 0) wk(soff(i):soff(i) + seglen(i) - 1) = seg(i)%wk(:)
+      deallocate (seg(i)%w)
+      if (allocated(seg(i)%wk)) deallocate (seg(i)%wk)
+    end if
+  end do
+!$omp end parallel do
+  deallocate (dpos, seg, seglen, hdc, en_a, cmap, soff)
+  end if
  !
  !
   if (mode == -1) then
@@ -473,4 +844,20 @@ subroutine hcore_for_MOZYME ()
       write (iw, 10000) (wk(i), i=1, j)
     end if
   end if
+contains
+  subroutine grow_w (a, b, n)
+    ! make sure the private integral buffers hold at least n elements
+    double precision, allocatable, intent (inout) :: a(:), b(:)
+    integer, intent (in) :: n
+    double precision, allocatable :: t(:)
+    integer :: m
+    if (size(a) >= n) return
+    m = Max (n, 2*size(a))
+    allocate (t(m))
+    t(1:size(a)) = a
+    call move_alloc (t, a)
+    allocate (t(m))
+    t(1:size(b)) = b
+    call move_alloc (t, b)
+  end subroutine grow_w
 end subroutine hcore_for_MOZYME

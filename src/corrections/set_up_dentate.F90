@@ -262,11 +262,11 @@
   end function C_triple_bond_C
   subroutine C_triple_bond_C_deriv(dxyz)
     use common_arrays_C, only : nat, coord, nbonds, ibonds
-    use molkst_C, only : numat, method_pm6, method_pm7, method_pm6_org, method_pm8
+    use molkst_C, only : numat, method_pm6, method_pm7, method_pm6_org, method_pm8, l123
     implicit none
-    integer :: i, j, k
+    integer :: i, j, k, ic, jc
     double precision :: rab, rmin, rmax, param1, param2, drab, dsum, dx, dy, dz
-    double precision, intent (inout) ::  dxyz(3, numat)
+    double precision, intent (inout) ::  dxyz(3, numat*l123)
       rmin = 1.21d0
       rmax = 1.33d0
       param1 = -5.d0
@@ -290,12 +290,17 @@
                 dsum = - 10.d0*3.d0*rab**2 + 15.d0*4.d0*rab**3 - 6.d0*5.d0*rab**4 + &
                 (param1+rab*param2)*(3.d0*rab**2 - 3.d0*4.d0*rab**3 + 3.d0*5.d0*rab**4 - 6.d0*rab**5) + &
                 param2*(rab**3 - 3.d0*rab**4 + 3.d0*rab**5 - rab**6)
-                dxyz(1, i) = dxyz(1, i) + 12.d0*dsum*dx
-                dxyz(2, i) = dxyz(2, i) + 12.d0*dsum*dy
-                dxyz(3, i) = dxyz(3, i) + 12.d0*dsum*dz
-                dxyz(1, j) = dxyz(1, j) - 12.d0*dsum*dx
-                dxyz(2, j) = dxyz(2, j) - 12.d0*dsum*dy
-                dxyz(3, j) = dxyz(3, j) - 12.d0*dsum*dz
+!
+!  In solids, dxyz holds l123 cell images per atom; use the central-cell image
+!
+                ic = (i - 1)*l123 + (l123 + 1)/2
+                jc = (j - 1)*l123 + (l123 + 1)/2
+                dxyz(1, ic) = dxyz(1, ic) + 12.d0*dsum*dx
+                dxyz(2, ic) = dxyz(2, ic) + 12.d0*dsum*dy
+                dxyz(3, ic) = dxyz(3, ic) + 12.d0*dsum*dz
+                dxyz(1, jc) = dxyz(1, jc) - 12.d0*dsum*dx
+                dxyz(2, jc) = dxyz(2, jc) - 12.d0*dsum*dy
+                dxyz(3, jc) = dxyz(3, jc) - 12.d0*dsum*dz
               end if
             end if
           end do

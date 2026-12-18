@@ -301,6 +301,51 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
         distance = sqrt(distance)
       end if
   end function distance
+  subroutine distance_v(xyz, a, b, r, v, cell)
+!
+!  Thread-safe form of "distance": the same arithmetic, but the coordinates
+!  are an argument and the vector a-b and the cell indices are returned in v
+!  and cell instead of the module variables Vab, cell_ijk, temp_1/2/3.
+!
+    use common_arrays_C, only: tvec
+    use molkst_C, only : id, l1u, l2u, l3u
+    implicit none
+    double precision, intent(in) :: xyz(3, *)
+    integer, intent(in) :: a, b
+    double precision, intent(out) :: r, v(3)
+    integer, intent(out) :: cell(3)
+    integer :: ik, jk, kl
+    double precision :: coord1(3), sum, t1, t2, t3
+    cell = 0
+    if (id == 0) then
+      t1 = xyz(1, a) - xyz(1, b)
+      t2 = xyz(2, a) - xyz(2, b)
+      t3 = xyz(3, a) - xyz(3, b)
+      r = sqrt(t1**2 + t2**2 + t3**2)
+      v(:) = xyz(:, a) - xyz(:, b)
+    else
+      r = 1.d6
+      v = 0.d0
+      do ik = -l1u, l1u
+        do jk = -l2u, l2u
+          do kl = -l3u, l3u
+            coord1(:) = xyz(:, a) + tvec(:, 1)*ik + tvec(:, 2)*jk + tvec(:, 3)*kl
+            sum =  (coord1(1)-xyz(1, b))**2 &
+                 + (coord1(2)-xyz(2, b))**2 &
+                 + (coord1(3)-xyz(3, b))**2
+            if (sum < r) then
+              r = sum
+              v(:) = coord1(:)-xyz(:, b)
+              cell(1) = ik
+              cell(2) = jk
+              cell(3) = kl
+            end if
+          end do
+        end do
+      end do
+      r = sqrt(r)
+    end if
+  end subroutine distance_v
   double precision function angle(a, b, c)
     use common_arrays_C, only: coord
       integer :: a,  b,  c

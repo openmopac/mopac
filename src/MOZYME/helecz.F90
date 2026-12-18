@@ -21,10 +21,16 @@ double precision function helecz ()
     use molkst_C, only: numat
     use MOZYME_C, only : iorbs
     use common_arrays_C, only : p, h, f
+!$  use omp_lib
     implicit none
     integer :: i, j, k, l, l1, l2, m
     double precision :: ed, ee
+    double precision, allocatable :: ee_a(:), ed_a(:)
+    integer :: nt
     integer, external :: ijbo
+    nt = 1
+!$  nt = omp_get_max_threads()
+    if (nt == 1) then
     ed = 0.0d00
     ee = 0.0d00
     do i = 1, numat
@@ -47,6 +53,46 @@ double precision function helecz ()
           ed = ed + p(k) * (h(k)+f(k))
         end do
     end do
+    else
+    !
+    !  OpenMP: each atom's terms are summed on their own, then added in atom
+    !  order, so the result does not depend on the number of threads.
+    !
+    allocate (ee_a(numat), ed_a(numat))
+!$omp parallel do schedule(dynamic, 16) private(i, j, k, l, l1, l2, m, ee, ed)
+    do i = 1, numat
+      ed = 0.0d00
+      ee = 0.0d00
+      do j = 1, i - 1
+          k = ijbo (i, j)
+          if (k >= 0) then
+            l = k + iorbs(i) * iorbs(j)
+            do m = k + 1, l
+              ee = ee + p(m) * (h(m)+f(m))
+            end do
+          end if
+      end do
+        k = ijbo (i, i)
+        do l1 = 1, iorbs(i)
+          do l2 = 1, l1 - 1
+            k = k + 1
+            ee = ee + p(k) * (h(k)+f(k))
+          end do
+          k = k + 1
+          ed = ed + p(k) * (h(k)+f(k))
+        end do
+      ee_a(i) = ee
+      ed_a(i) = ed
+    end do
+!$omp end parallel do
+    ed = 0.0d00
+    ee = 0.0d00
+    do i = 1, numat
+      ee = ee + ee_a(i)
+      ed = ed + ed_a(i)
+    end do
+    deallocate (ee_a, ed_a)
+    end if
     ee = ee + .5d00 * ed
     helecz = ee
 end function helecz

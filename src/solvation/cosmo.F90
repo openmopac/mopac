@@ -668,7 +668,9 @@ subroutine diegrd (dxyz)
     use parameters_C, only : dd, qq
     use common_arrays_c, only : coord, nfirst, nlast, nat
     use funcon_C, only : ev, a0, fpc_9
+!$  use omp_lib
     implicit none
+    integer :: nt
     integer :: i, ia, iak, ial, ib, idel, iden, ix, j, k, l, nati, iii
     double precision :: bsurf, ddi, deab, dist2, dx, fact, ff, ff0, &
    & qqi2, qsk, rm2, rm4, xxx
@@ -683,6 +685,12 @@ subroutine diegrd (dxyz)
     end do
     db(0, 1) = 1.d0
     fact = -ev * a0 * fpc_9
+    nt = 1
+!$  nt = omp_get_max_threads()
+    if (nt > 1 .and. nps > 500) then
+      call diegrd_threaded()
+      return
+    end if
     do k = 1, nps
       iak = iatsp(k)
       do ix = 1, 3
@@ -785,6 +793,137 @@ subroutine diegrd (dxyz)
         iden = iden + (idel*(idel + 1))/2
       end do
     end do
+  contains
+  subroutine diegrd_threaded()
+!
+!  The two loops over surface segments (segment pairs, and segment-atom pairs)
+!  shared out between threads.  Each thread adds its terms to its own copy of
+!  the gradient (fixed, static assignment of segments, so the result does not
+!  change from run to run); the copies are added to dxyz in thread order.  The
+!  surface-closure terms are then added as in the serial code.
+!
+    integer :: ith, t
+    double precision, allocatable :: dloc(:,:,:)
+    allocate (dloc(3, numat, 0:nt-1))
+!$omp parallel num_threads(nt) private(ith, k, l, i, j, ix, iak, ial, iden, idel, nati, iii, &
+!$omp   dist2, xxx, ff, ff0, ddi, qqi2, rm2, rm4, dx, qsk, xk, xl, xx) firstprivate(db)
+    ith = 0
+!$  ith = omp_get_thread_num()
+    dloc(:, :, ith) = 0.d0
+!$omp do schedule(static, 16)
+    do k = 1, nps
+      iak = iatsp(k)
+      do ix = 1, 3
+        xk(ix) = cosurf(ix, k)
+      end do
+      qsk = qscnet(k, 3)
+      do l = 1, k - 1
+        ial = iatsp(l)
+        if (ial /= iak) then
+          dist2 = 0.d0
+          do ix = 1, 3
+            xxx = cosurf(ix, l) - xk(ix)
+            xl(ix) = xxx
+            dist2 = dist2 + xxx * xxx
+          end do
+          ff = qsk * qscnet(l, 3) * fact * dist2 ** (- 1.5d0) / fepsi
+          do ix = 1, 3
+            dloc(ix, iak, ith) = dloc(ix, iak, ith) - xl(ix) * ff
+            dloc(ix, ial, ith) = dloc(ix, ial, ith) + xl(ix) * ff
+          end do
+        end if
+      end do
+    end do
+!$omp end do nowait
+!$omp do schedule(static, 4)
+    do k = 1, nps
+      iak = iatsp(k)
+      do ix = 1, 3
+        xk(ix) = cosurf(ix, k)
+      end do
+      qsk = qscnet(k, 3)
+      iden = 0
+      do i = 1, numat
+        idel = nlast(i) + 1 - nfirst(i)
+        if (i /= iak) then
+          nati = nat(i)
+          dist2 = 0.d0
+          do ix = 1, 3
+            xxx = xk(ix) - coord(ix, i)
+            xx(ix) = xxx
+            dist2 = dist2 + xxx * xxx
+          end do
+          ddi = dd(nati) * a0
+          qqi2 = (a0*qq(nati)) ** 2
+          ff0 = -qsk * fact * dist2 ** (- 1.5d0)
+          if (idel  >  1) then
+            rm2 = 1.d0 / dist2
+            rm4 = rm2 ** 2
+            db(0, 2) = ddi * 3 * xx(1) * rm2
+            db(0, 4) = ddi * 3 * xx(2) * rm2
+            db(0, 7) = ddi * 3 * xx(3) * rm2
+            db(0, 3) = 1.d0 + qqi2 * (15*xx(1)**2*rm2 - 3.d0) * rm2
+            db(0, 6) = 1.d0 + qqi2 * (15*xx(2)**2*rm2 - 3.d0) * rm2
+            db(0, 10) = 1.d0 + qqi2 * (15*xx(3)**2*rm2 - 3.d0) * rm2
+            db(0, 5) = qqi2 * 15 * xx(1) * xx(2) * rm4
+            db(0, 8) = qqi2 * 15 * xx(1) * xx(3) * rm4
+            db(0, 9) = qqi2 * 15 * xx(3) * xx(2) * rm4
+            db(1, 2) = ddi
+            db(2, 4) = db(1, 2)
+            db(3, 7) = db(1, 2)
+            db(1, 3) = 6 * qqi2 * xx(1) * rm2
+            db(2, 6) = 6 * qqi2 * xx(2) * rm2
+            db(3, 10) = 6 * qqi2 * xx(3) * rm2
+            db(1, 5) = db(2, 6)
+            db(2, 5) = db(1, 3)
+            db(1, 8) = db(3, 10)
+            db(3, 8) = db(1, 3)
+            db(2, 9) = db(3, 10)
+            db(3, 9) = db(2, 6)
+          end if
+          do j = 1, min(10, (idel*(idel + 1))/2)
+            ff = -ff0 * qdenet(iden + j, 3)
+            if(j == 1 .and. idel == 9) then
+              do iii = 5, 9
+                ff = ff - ff0 * qdenet(iden + (iii*(iii + 1))/2, 3)
+              end do
+            end if
+            do ix = 1, 3
+              dx = (xx(ix)*db(0, j) - db(ix, j)) * ff
+              dloc(ix, iak, ith) = dloc(ix, iak, ith) + dx
+              dloc(ix, i, ith) = dloc(ix, i, ith) - dx
+            end do
+          end do
+        end if
+        iden = iden + (idel*(idel + 1))/2
+      end do
+    end do
+!$omp end do
+!$omp do schedule(static)
+    do i = 1, numat
+      do t = 0, nt - 1
+        dxyz(:, i) = dxyz(:, i) + dloc(:, i, t)
+      end do
+    end do
+!$omp end do
+!$omp end parallel
+    deallocate (dloc)
+    bsurf = 0.d0
+    do i = 1, nipc
+      ia = isude(1, i)
+      ib = isude(2, i)
+      deab = -0.25d0 * (qscat(ia)**2*sude(1, i)/arat(ia) + qscat(ib)**2*sude(2, &
+     & i)/arat(ib) + bsurf*(sude(1, i) + sude(2, i)))
+      xk(1) = coord(1, ib) - coord(1, ia)
+      xk(2) = coord(2, ib) - coord(2, ia)
+      xk(3) = coord(3, ib) - coord(3, ia)
+      deab = deab / Sqrt (xk(1)**2 + xk(2)**2 + xk(3)**2)
+      do ix = 1, 3
+        dxyz(ix, ia) = dxyz(ix, ia) - xk(ix) * deab
+        dxyz(ix, ib) = dxyz(ix, ib) + xk(ix) * deab
+      end do
+    end do
+  end subroutine diegrd_threaded
 end subroutine diegrd
 subroutine dmecip (coeffs, deltap, delta, eig, vectci, conf)
     use molkst_C, only : numat, norbs, lm61
