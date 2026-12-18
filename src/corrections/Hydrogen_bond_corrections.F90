@@ -90,12 +90,14 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
   hblist(:,:) = 0
   hb_acc_cell = 0
   nrpairs = 0
+  call times_mark ("   H4: allocate")
   if (method_pm6_dh_plus .or. method_PM7) then
     call all_h_bonds(hblist(1,1), hblist(1,9), hblist(1,5), max_h_bonds, nrpairs)
     call setup_DH_Plus(nrpairs, nrbondsa, nrbondsb, n_h_bonds, covrad)
   else
     call all_h_bonds(hblist(1,1), hblist(1,2), hblist(1,3), max_h_bonds, nrpairs)
   end if
+  call times_mark ("   H4: all_h_bonds")
   if (method_pm6_dh2 .or. method_pm6_dh2x) then
     call chrge (p, vector)  ! PM6-DH2 needs partial charges
     do i = 1, numat
@@ -125,6 +127,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 !
   if (nrpairs > 0 .and. (method_pm6_d3h4 .or. method_pm6_d3h4x .or. method_pm6_org) .and. &
     .not. (method_pm6_dh_plus .or. method_pm7)) call hb4_neighbour_list
+  call times_mark ("   H4: neighbours")
   nt = 1
 !$ nt = omp_get_max_threads()
   if (omp_paths .and. nrpairs > 16 .and. .not. prt .and. .not. (method_pm6_dh_plus .or. method_pm7) .and. &

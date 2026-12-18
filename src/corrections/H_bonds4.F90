@@ -621,8 +621,8 @@
 
 
   function energy_corr_hh_rep(l_grad, dxyz)
-    use common_arrays_C, only: nat, cell_ijk, Vab
-    use atom_grid_C, only : grid_init, grid_near, grid_free
+    use common_arrays_C, only: nat, coord
+    use atom_grid_C, only : grid_init, grid_near_ts, grid_free
     use molkst_C, only : numat, keywrd, e_hh, l123, l1u, l2u, l3u
     use chanel_C, only : iw
     use elemts_C, only: elemnt
@@ -630,70 +630,107 @@
     logical, intent (in) :: l_grad
     double precision, intent (inout) :: dxyz(3, numat*l123)
     double precision, allocatable :: grad_hh(:,:)   ! on the heap: 3*numat*l123 can exceed a 1 MB stack (Windows)
-    double precision :: e_corr, r, d_rad, g(3), energy_corr_hh_rep
-    integer :: i, j, iii, jjj, i_cell, j_cell, kkkk
+    double precision :: r, d_rad, v(3), energy_corr_hh_rep
+    integer :: i, j, ih, nh, iii, jjj, i_cell, j_cell, kkkk, cell(3), m
     double precision, external :: distance, poly
     integer :: n, nc, ilast, jlast
-    integer, allocatable :: cand(:)
+    integer, allocatable :: cand(:), mk(:), hlist(:)
+!
+!  The pairs of one H atom, kept so that they can be added in the original order
+!
+    type hh_row
+      integer :: np = 0
+      integer, allocatable :: j(:), kc(:)
+      double precision, allocatable :: e(:), g(:,:)
+    end type hh_row
+    type(hh_row), allocatable :: row(:)
 !
 !  hh_cut: H-H pairs farther apart than 6 A are left out (before 2026-12 every
 !  pair was used).  poly at 6 A is 2e-13 kcal/mol, and falls off as
-!  exp(-1.54*r**1.73).  grid_near gives the atoms within hh_cut (+ a margin)
-!  in increasing order, so the sums have the original order.  The pairs are
-!  few (about 30 per H atom), so one thread does them.
+!  exp(-1.54*r**1.73).  grid_near_ts gives the atoms within hh_cut (+ a margin)
+!  in increasing order.  The search, the distance (with its image loop in a
+!  solid) and poly are done for each H atom in parallel; the energy and gradient
+!  are then added pair by pair in the original order, so the result does not
+!  depend on the number of threads and is bitwise the same as the serial sum.
 !
     double precision, parameter :: hh_cut = 6.d0
     e_hh = 0.d0
     allocate (grad_hh(3, numat*l123))
     grad_hh = 0.d0
-    allocate (cand(numat))
-    call grid_init (hh_cut*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
+    nh = 0
+    do i = 1, numat
+      if (nat(i) == 1) nh = nh + 1
+    end do
+    allocate (hlist(Max(nh, 1)), row(Max(nh, 1)))
+    nh = 0
     ilast = 0
     jlast = 0
-!
-! Iterate over H atoms twice
-!
     do i = 1, numat
       if (nat(i) /= 1) cycle
+      nh = nh + 1
+      hlist(nh) = i
       if (ilast /= 0) jlast = ilast
       ilast = i
-      call grid_near (i, 1, i - 1, cand, nc)
+    end do
+    call grid_init (hh_cut*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
+!$omp parallel private(ih, i, j, n, nc, m, r, v, cell, d_rad, cand, mk)
+    allocate (cand(numat), mk(numat))
+    mk = 0
+!$omp do schedule(dynamic, 64)
+    do ih = 1, nh
+      i = hlist(ih)
+      call grid_near_ts (i, 1, i - 1, cand, nc, mk)
+      m = 0
+      do n = 1, nc
+        if (nat(cand(n)) == 1) m = m + 1
+      end do
+      allocate (row(ih)%j(Max(m, 1)), row(ih)%kc(Max(m, 1)), row(ih)%e(Max(m, 1)), row(ih)%g(3, Max(m, 1)))
+      m = 0
       do n = 1, nc
         j = cand(n)
         if (nat(j) /= 1) cycle
 !
-! Calculate distance
+! Calculate distance (vector and image as "distance" gives them in Vab and cell_ijk)
 !
-        r = distance(j, i)
+        call distance_v(coord, j, i, r, v, cell)
         if (r > hh_cut) cycle
-        if (cell_ijk(1) /= 0) then
-          continue
-        end if
-
-        e_corr = poly(r, l_grad, d_rad)
-        e_hh = e_hh + e_corr
+        m = m + 1
+        row(ih)%j(m) = j
+        row(ih)%e(m) = poly(r, l_grad, d_rad)
         if (l_grad) then
 !
 ! Cartesian components of the gradient
 !
-          g(:) = Vab(:)/r*d_rad
+          row(ih)%g(:,m) = v(:)/r*d_rad
+!  Atom j stays in the central cell; atom i is in image -cell of it (see gdisp)
+          row(ih)%kc(m) = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1))) + 1
+        end if
+      end do
+      row(ih)%np = m
+    end do
+!$omp end do
+    deallocate (cand, mk)
+!$omp end parallel
+    call grid_free ()
+    do ih = 1, nh
+      i = hlist(ih)
+      iii = l123*(i - 1)
+      do m = 1, row(ih)%np
+        e_hh = e_hh + row(ih)%e(m)
+        if (l_grad) then
 !
 ! Add pair contribution to the global gradient
 !
-          iii = l123*(i - 1)
-          jjj = l123*(j - 1)
-!  Atom j stays in the central cell; atom i is in image -cell_ijk of it (see gdisp)
-!
-          kkkk = (l3u - cell_ijk(3)) + (2*l3u + 1)*(l2u - cell_ijk(2) + (2*l2u + 1)*(l1u - cell_ijk(1))) + 1
+          jjj = l123*(row(ih)%j(m) - 1)
+          kkkk = row(ih)%kc(m)
           i_cell = iii + kkkk
           j_cell = jjj + (l123 + 1)/2
-          grad_hh(:,i_cell) = grad_hh(:,i_cell) - g(:)
-          grad_hh(:,j_cell) = grad_hh(:,j_cell) + g(:)
+          grad_hh(:,i_cell) = grad_hh(:,i_cell) - row(ih)%g(:,m)
+          grad_hh(:,j_cell) = grad_hh(:,j_cell) + row(ih)%g(:,m)
         end if
       end do
     end do
-    call grid_free ()
-    deallocate (cand)
+    deallocate (row, hlist)
 !
 !  Leave Vab, cell_ijk and temp_1..3 as the loop over all H-H pairs left them (its last pair)
 !
