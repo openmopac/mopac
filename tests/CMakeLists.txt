@@ -34,6 +34,7 @@ target_sources(mopac-api-test PRIVATE mopac_api_test.F90)
 
 add_subdirectory(INDO-dev)
 add_subdirectory(keywords)
+add_subdirectory(consistency)
 
 add_mopac_test(port "port.mop;port.parameters;try.txt;aa.txt;mol.in;SETUP")
 add_mopac_test(crambin "Crambin_1SCF.mop")
