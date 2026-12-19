@@ -16,7 +16,6 @@
 subroutine scfcri (selcon)
     use molkst_C, only: numcal, keywrd, efield
     use chanel_C, only: iw
-    use MOZYME_C, only: precise_scf
  !   use common_convrg, only: scfref
    !
    !.. Implicit Declarations ..
@@ -46,7 +45,7 @@ subroutine scfcri (selcon)
       !
       i = Index (keywrd, " TS") + Index (keywrd, " FORCETS") + Index (keywrd, " IRC=")
       if (i /= 0) scfcrt = 2.0d-3
-      precis = (Index (keywrd, " PRECISE") /= 0 .or. precise_scf)
+      precis = (Index (keywrd, " PRECISE") /= 0)
       i = Index (keywrd, " RELSCF")
       if (i /= 0) then
         scfcrt = reada (keywrd, i) * scfcrt
