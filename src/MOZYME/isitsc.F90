@@ -22,7 +22,7 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
     integer, intent (inout) :: iemax, iemin
     double precision, intent (in) :: emin, escf, selcon, tstart
     double precision, external :: seconds
-    logical :: scf1 = .false., tlimit, stalled
+    logical :: scf1 = .false., tlimit, stalled, user_scf
     !
     !  Default MOZYME criteria (scfcri, without PRECISE), and the window, in iterations, over
     !  which PLS must fall by 10% to count as still converging (see below).
@@ -71,7 +71,19 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
       end if
     else
       scf1 = (ovmax < fmo_test .and. Abs (energy_diff) < energy_test)
-      if (emin /= 0.d0) then
+      !
+      !  The fast exit below accepts an unconverged SCF once the energy is consistently below
+      !  (or above) that of the previous geometry.  When the user asked for a tighter criterion
+      !  (PRECISE, or SCFCRT or RELSCF below the default) they want a converged density, so
+      !  that the gradient is right: no fast exit then.  In a large system the heat can change
+      !  by hundreds of kcal/mol per step, and the fast exit would otherwise end every SCF of
+      !  the optimization after a few iterations, whatever the criterion.  The API always sets
+      !  RELSCF, usually to 1, and the internal tightening of LOCATE-TS is not a user request:
+      !  neither turns the fast exit off.
+      !
+      user_scf = index(keywrd, " PRECISE") /= 0 .or. &
+        (index(keywrd, " SCFCRT") + index(keywrd, " RELSCF") /= 0 .and. selcon < selcon_default)
+      if (emin /= 0.d0 .and. .not. user_scf) then
         !*****************************************************************
         !
         !  THE FOLLOWING TESTS ARE INTENDED TO ALLOW A FAST EXIT FROM
