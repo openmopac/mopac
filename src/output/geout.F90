@@ -21,7 +21,7 @@
       & p, atmass, all_comments, pibonds_txt, l_atom
       USE parameters_C, only : tore, ams
       USE molkst_C, ONLY: numat, natoms, ndep, keywrd, maxtxt, line, &
-      & ncomments, moperr, nl_atoms, l_reduced_output, prt_coords
+      & ncomments, moperr, nl_atoms, l_reduced_output, prt_coords, iflepo
       USE symmetry_C, ONLY: depmul, locpar, idepfn, locdep
       USE elemts_C, only : elemnt
       USE chanel_C, only : iw
@@ -55,9 +55,11 @@
 !            n write geometry in normal MOPAC *.arc format
 !
 !*********************************************************************
-      if (l_reduced_output .and. .not. prt_coords .and. (mode1 == 1 .or. abs(mode1) == iw)) then
+      if (l_reduced_output .and. .not. prt_coords .and. iflepo /= -1 .and. (mode1 == 1 .or. abs(mode1) == iw)) then
 !
 !  Reduced output (keyword OUTPUT, or a large system): do not print the geometry in the output file.
+!  Exception: an optimization that stopped at its cycle or time limit (iflepo = -1) writes no ARC file,
+!  so the geometry printed then is the only copy of the result; it is always printed.
 !
         write (iw, '(/10x,a)') "Geometry not printed (reduced output; see the ARC file, or use OUTPUT(C) or LARGE)"
         return

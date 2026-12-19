@@ -843,8 +843,8 @@
       totim = totime + seconds(1) - time0
       mdfp(9) = 1
       mdfp(5) = nscf
+      iflepo = -1  !  Set before dfpsav, so its geometry print is not suppressed by reduced output
       call dfpsav (totim, xparam, gd, xlast, funct1, mdfp, xdfp)
       if (moperr) return
-      iflepo = -1
       return
       end subroutine flepo

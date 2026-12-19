@@ -1,0 +1,38 @@
+PM7 CYCLES=1 OUTPUT=5 EF
+Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+Optimizer EF
+C     0.000  0.000  0.000
+C     1.540  0.000  0.000
+O     2.050  1.330  0.000
+H    -0.380 -1.030  0.000
+H    -0.380  0.520  0.900
+H    -0.380  0.520 -0.900
+H     1.900 -0.520  0.900
+H     1.900 -0.520 -0.900
+H     3.020  1.300  0.000
+
+PM7 CYCLES=1 OUTPUT=5 LBFGS
+Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+Optimizer LBFGS
+C     0.000  0.000  0.000
+C     1.540  0.000  0.000
+O     2.050  1.330  0.000
+H    -0.380 -1.030  0.000
+H    -0.380  0.520  0.900
+H    -0.380  0.520 -0.900
+H     1.900 -0.520  0.900
+H     1.900 -0.520 -0.900
+H     3.020  1.300  0.000
+
+PM7 CYCLES=1 OUTPUT=5 BFGS
+Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+Optimizer BFGS
+C     0.000  0.000  0.000
+C     1.540  0.000  0.000
+O     2.050  1.330  0.000
+H    -0.380 -1.030  0.000
+H    -0.380  0.520  0.900
+H    -0.380  0.520 -0.900
+H     1.900 -0.520  0.900
+H     1.900 -0.520 -0.900
+H     3.020  1.300  0.000

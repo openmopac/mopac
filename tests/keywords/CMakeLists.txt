@@ -43,6 +43,7 @@ add_mopac_test(key-CIS "CIS.mop")
 add_mopac_test(key-CISD "CISD.mop")
 add_mopac_test(key-CISDT "CISDT.mop")
 #add_mopac_test(key-COMPFG "COMPFG.mop")
+add_mopac_test(key-CYCLES "CYCLES.mop") # EF, LBFGS, BFGS stopped at CYCLES=1 with reduced output: the geometry is printed
 #add_mopac_test(key-DCART "DCART.mop")
 #add_mopac_test(key-DEBUG "DEBUG.mop")
 #add_mopac_test(key-DEBUGPULAY "DEBUGPULAY.mop")

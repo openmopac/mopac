@@ -195,8 +195,8 @@
         i = iloop
         ipow(8) = nscf
         ipow(3) = icyc
+        iflepo = -1  !  Set before powsav, so its geometry print is not suppressed by reduced output
         call powsav (hess, gmin1, xparam, pmat, i, bmat, ipow)
-        iflepo = -1
         return
       end do
       write(iw,*)
@@ -254,8 +254,8 @@
         i = iloop
         ipow(8) = nscf
         ipow(3) = icyc
+        iflepo = -1  !  Set before powsav, so its geometry print is not suppressed by reduced output
         call powsav (hess, gmin1, xparam, pmat, i, bmat, ipow)
-        iflepo = -1
         return
       end if
   140 continue
