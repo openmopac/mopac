@@ -142,6 +142,119 @@ jobs:
           files: coverage.info
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  # The same build must print the same numbers whatever the number of OpenMP threads.
+  # With one thread MOPAC runs its serial code, so running the tests with 1 and with 4
+  # threads compares the OpenMP code with the serial code, and catches data races and
+  # thread-dependent results. tests/thread_invariance.py runs CTest at each thread count and
+  # compares every .out file with compare_output.py's parser: unlike the regression tests,
+  # any number beyond compare_output.py's thresholds is an error. See tests/README.md.
+  thread-invariance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check number of cores
+        run: |
+          lscpu
+          lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
+          echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install OpenBLAS with Ubuntu package manager
+        run: sudo apt-get install libopenblas-dev
+
+      - name: Install dependencies with PyPI
+        run: pip install numpy
+
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build MOPAC with Make
+        run: |
+          cmake --build build -- -j$NUM_CORES
+
+      - name: Run the tests with 1 and 4 threads and compare the outputs
+        run: |
+          python tests/thread_invariance.py build --threads 1 4 -j $NUM_CORES
+
+      - name: Save both runs as an artifact (on failure)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: thread-invariance-output
+          path: build/thread-runs
+
+  # Checked build: gfortran's run-time checks (array bounds and the rest of -fcheck=all),
+  # real variables initialised to signalling NaN so that a read before a write traps, and
+  # traps on invalid operations, division by zero and overflow. gfortran 13 is named
+  # explicitly: gfortran 15 refuses -finit-real=snan for deritr.F90 and
+  # Hydrogen_bond_corrections.F90 (an initialised local and an automatic array in the
+  # same declaration).
+  checked-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # On main, 34 of the 126 tests stop in this build, at three reads that PR #349 fixes:
+    #   ef.F90 (formd: SAVE eigit read before it is set; every EF optimisation): port,
+    #     erratic-1, erratic-2 and 26 key-* tests;
+    #   MOZYME/scfcri.F90 (SAVE scfref read on the first call): crambin, locate_ts,
+    #     key-ALLBONDS, mopac-api-test;
+    #   input/datin.F90:111 (a bare EXTERNAL keyword, substring out of bounds): key-EXTERNAL-2.
+    # Remove continue-on-error once #349 is merged.
+    continue-on-error: true
+
+    steps:
+      - name: Check number of cores
+        run: |
+          lscpu
+          lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
+          echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install OpenBLAS with Ubuntu package manager
+        run: sudo apt-get install libopenblas-dev
+
+      - name: Install dependencies with PyPI
+        run: pip install numpy
+
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_Fortran_COMPILER=gfortran-13 \
+            -DCMAKE_C_COMPILER=gcc-13 \
+            -DCMAKE_Fortran_FLAGS_DEBUG="-g -O0 -fcheck=all -finit-real=snan -ffpe-trap=invalid,zero,overflow -fbacktrace"
+
+      - name: Build MOPAC with Make
+        run: |
+          cmake --build build -- -j$NUM_CORES
+
+      # 2 threads, so that the checks also cover the OpenMP code
+      - name: Test MOPAC with CTest
+        env:
+          OMP_NUM_THREADS: 2
+        run: |
+          cd build
+          ctest --output-on-failure -j $NUM_CORES
+
+      - name: Save test results as an artifact (on failure)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: checked-build-test-output
+          path: build/tests
+
   linux-build:
     # Ubuntu 22+ switched to newer glibc (2.34) that breaks the compatibility library right now
     runs-on: ubuntu-latest

@@ -73,3 +73,9 @@ add_mopac_test(erratic-3 "erratic3.mop")
 
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
 
+# Medium-size systems (1,000-5,000 atoms), too slow for every pull request: see tests/README.md
+option(MEDIUM_TESTS "Add the medium-size regression tests (label 'medium')" OFF)
+if(MEDIUM_TESTS)
+  add_subdirectory(medium)
+endif()
+

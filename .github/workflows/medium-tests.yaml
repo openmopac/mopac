@@ -1,0 +1,63 @@
+name: Medium-size tests
+
+# Regression tests on systems of 1,000-5,000 atoms (tests/medium), which exercise the code
+# whose behaviour depends on the size of the system: MOZYME pair lists and cutoffs,
+# periodic images, COSMO, and conventional SCF with thousands of orbitals. They take too
+# long for every pull request, so they run weekly and on demand. Each test is run with 1
+# and with 4 OpenMP threads: both runs are compared with the reference outputs (as in the
+# regular tests) and with each other (as in CI.yaml's thread-invariance job).
+# See tests/README.md.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+
+jobs:
+  medium-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Check number of cores
+        run: |
+          lscpu
+          lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
+          echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install OpenBLAS with Ubuntu package manager
+        run: sudo apt-get install libopenblas-dev
+
+      - name: Install dependencies with PyPI
+        run: pip install numpy
+
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DMEDIUM_TESTS=ON
+
+      - name: Build MOPAC with Make
+        run: |
+          cmake --build build -- -j$NUM_CORES
+
+      # one test at a time, each using all the threads it is given
+      - name: Run the medium-size tests with 1 and 4 threads
+        run: |
+          python tests/thread_invariance.py build --threads 1 4 -j 1 --ctest-args="-L medium" \
+            --last-digits 3 --rel-tolerance 1e-7
+
+      - name: Save the outputs as an artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: medium-test-output
+          path: |
+            build/thread-runs/*/medium/*.out
+            build/thread-runs/*/LastTest.log
