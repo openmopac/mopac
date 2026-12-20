@@ -47,13 +47,17 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
     !  (about 1.d-3; the largest element changes sign on every iteration).  The SCF is then as
     !  converged as diagg2 can make it: accept it once the smallest PLS of the last n_stall
     !  iterations is not 10% below the smallest of the n_stall before them, and the default
-    !  criteria are satisfied, rather than iterate to itrmax and fail.  Iteration 1 is not used:
-    !  when the SCF starts from an earlier density, its PLS can be far below the later ones.
+    !  criteria are satisfied, rather than iterate to itrmax and fail.  Iterations whose PLS is
+    !  zero are not used: in a solid the first iterations print PLS = 0 before the occupied-virtual
+    !  interactions exist, and a zero in the older window would make any later PLS look stalled.
+    !  Iteration 1 is not used either: when the SCF starts from an earlier density, its PLS can be
+    !  far below the later ones.
     !
     pls_hist(2:) = pls_hist(:2*n_stall - 1)
     pls_hist(1) = ovmax
     stalled = (selcon < selcon_default .and. niter > 2*n_stall .and. ovmax < fmo_default .and. &
       Abs (energy_diff) < selcon_default)
+    if (stalled) stalled = (minval(pls_hist) > 0.d0)
     if (stalled) stalled = (minval(pls_hist(:n_stall)) > 0.9d0*minval(pls_hist(n_stall + 1:)))
     if (stalled) scf1 = .true.
 
