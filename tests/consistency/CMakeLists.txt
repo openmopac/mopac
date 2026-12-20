@@ -36,6 +36,9 @@ endmacro()
 add_fd_test(fd-fast-yne-PM7 consistency-fast yne PM7 --n-atom-coords 6)
 add_fd_test(fd-fast-water_cluster-PM6 consistency-fast water_cluster PM6 --n-atom-coords 6)
 add_fd_test(fd-fast-water_box-PM6 consistency-fast water_box PM6 --n-atom-coords 3)
+# The NDDO cell-vector gradient (openmopac/mopac#351): on rattled LiF the Tv error was about 3.0
+# before the fix and is 0.02 after it, so this case fails if the fix is lost.
+add_fd_test(fd-fast-lif-PM6 consistency-fast lif PM6 --n-atom-coords 6)
 
 option(CONSISTENCY_TESTS "Add the full finite-difference gradient matrix (ctest label 'release'; slow)" OFF)
 if(CONSISTENCY_TESTS)
