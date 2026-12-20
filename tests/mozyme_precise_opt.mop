@@ -1,4 +1,4 @@
-PM6 MOZYME PRECISE LBFGS CYCLES=3
+PM7 MOZYME PRECISE LBFGS CYCLES=3
 16 waters, atoms displaced up to 0.15 A: with PRECISE every step's SCF must converge (no fast exit)
 
 O      4.437213 1     3.388480 1     3.828676 1
@@ -50,6 +50,6 @@ O      1.162291 1     6.485315 1     7.352718 1
 H      1.048223 1     6.395162 1     8.552363 1
 H      1.475581 1     5.434401 1     7.290325 1
 
-PM6 MOZYME PRECISE 1SCF OLDGEO
+PM7 MOZYME PRECISE 1SCF OLDGEO
 heat at the geometry after the three steps above
 
