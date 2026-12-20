@@ -55,9 +55,11 @@ N_ATOM_COORDS = 12          # random atom coordinates per case
 SEED = 20261215
 TOL_ABS = 0.05              # kcal/mol/Angstrom
 TOL_REL = 0.001             # times |analytic|
-# MOPAC removes PRECISE when MOZYME is on (run_mopac.F90), which leaves MOZYME at its default
-# SCF criterion of 1e-2 kcal/mol (MOZYME/scfcri.F90). An explicit SCFCRT= is honoured, so MOZYME
-# cases get this one; MOPAC warns below 1e-5. Conventional SCF keeps PRECISE.
+# Before openmopac/mopac#348, MOPAC removed PRECISE when MOZYME was on (run_mopac.F90), which
+# left MOZYME at its default SCF criterion of 1e-2 kcal/mol (MOZYME/scfcri.F90). An explicit
+# SCFCRT= is honoured by every version, so MOZYME cases get this one; MOPAC warns below 1e-5.
+# Conventional SCF keeps PRECISE. --scfcrt 0 gives MOZYME cases PRECISE instead (the default
+# criterion where PRECISE is dropped).
 # MOZYME's test on the occupied-virtual Fock block (PLS < 5*SCFCRT) can stall near 1e-3 while
 # the energy is converged to 1e-6, and MOPAC then refuses to print results. A MOZYME evaluation
 # whose SCF fails is therefore retried with the criterion loosened by SCF_LADDER_FACTOR, up to
@@ -494,7 +496,7 @@ def main(argv=None):
         p.add_argument('--n-atom-coords', type=int, default=N_ATOM_COORDS)
         p.add_argument('--scfcrt', type=float, default=None,
                        help=f'SCF criterion for MOZYME cases, kcal/mol (default {MOZYME_SCFCRT}; '
-                            '0 = MOPAC default 1e-2)')
+                            '0 = PRECISE, which MOPAC before #348 dropped for MOZYME)')
     rep = sub.add_parser('report', help='markdown report from a results file')
     rep.add_argument('--results', required=True)
     rep.add_argument('--report', required=True)
