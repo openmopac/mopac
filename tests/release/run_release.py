@@ -697,21 +697,39 @@ def cmd_checked(args):
         vres['new_failures'] = sorted(cand_f - ref_f) if 'failed_tests' in vres.get('ref', {}) else sorted(cand_f)
         vres['fixed'] = sorted(ref_f - cand_f)
         vres['pre_existing'] = sorted(ref_f & cand_f)
-        cand = vres.get('cand', {})
-        if 'total' not in cand:
-            vres['status'] = 'SKIP' if cand.get('status') == 'skip' else 'NOT RUN'
-        elif vres['new_failures'] or cand['total'] is None:
-            vres['status'] = 'FAIL'
-        elif cand_f:
-            vres['status'] = 'REVIEW'
-        else:
-            vres['status'] = 'PASS'
         res['variants'][variant] = vres
-    st = [v['status'] for v in res['variants'].values()]
-    res['status'] = next((s for s in ('FAIL', 'REVIEW', 'PASS', 'SKIP') if s in st), 'NOT RUN')
+    checked_status(res)
     res['finished'] = now()
     save_json(w.result('checked.json'), res)
     log(f"checked: {res['status']}")
+
+
+# A failure in the checked or ASan build is a defect only when the build itself reported one: a
+# sanitizer report, a Fortran runtime error, a signal or a timeout.  A bare output mismatch (e.g. a
+# PARAM run that takes another path at -O1) is REVIEW.
+DEFECT = re.compile(r'ASan|AddressSanitizer|UndefinedBehavior|runtime error|Fortran runtime|signal|SIG[A-Z]+|'
+                    r'Segmentation|Floating-point|Timeout|timed out|Illegal instruction|Abort', re.I)
+
+
+def checked_status(res):
+    """Status of each variant and of the section, from the stored results (so the report re-judges
+    results written by an older driver)."""
+    for vres in res.get('variants', {}).values():
+        cand = vres.get('cand', {})
+        failed = cand.get('failed_tests', {})
+        defects = [t for t in vres.get('new_failures', []) if DEFECT.search(failed.get(t, ''))]
+        vres['new_defects'] = defects
+        if 'total' not in cand:
+            vres['status'] = 'SKIP' if cand.get('status') == 'skip' else 'NOT RUN'
+        elif defects or cand['total'] is None:
+            vres['status'] = 'FAIL'
+        elif failed:
+            vres['status'] = 'REVIEW'
+        else:
+            vres['status'] = 'PASS'
+    st = [v['status'] for v in res.get('variants', {}).values()]
+    res['status'] = next((s for s in ('FAIL', 'REVIEW', 'PASS', 'SKIP') if s in st), 'NOT RUN')
+    return res
 
 
 # ----------------------------------------------------------------------------- section 4: large systems
@@ -1217,6 +1235,8 @@ def cmd_report(args):
     threads = load_json(w.result('threads.json'))
     fd = load_json(w.result('fd.json'))
     checked = load_json(w.result('checked.json'))
+    if checked:
+        checked_status(checked)
     large = summarize_large(w, args.manifest, args.large_baseline)
     heats = summarize_heats(w)
     cand = cfg['builds']['cand']
@@ -1291,8 +1311,9 @@ def checked_line(vr):
     c = vr.get('cand', {})
     if 'total' not in c:
         return c.get('reason', '')
+    n, d = len(vr['new_failures']), len(vr.get('new_defects', []))
     return f"cand {c['passed']}/{c['total']} pass, ref {vr.get('ref', {}).get('passed', '?')}/{vr.get('ref', {}).get('total', '?')}; " \
-           f"{len(vr['new_failures'])} new failures"
+           f"{n} new failure(s)" + (f", {d} with a sanitizer/runtime report" if n else '')
 
 
 def heats_line(h):
