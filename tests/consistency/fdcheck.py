@@ -84,9 +84,10 @@ KNOWN_ISSUES = [
               'with PM6, 0.12-0.15 on the water box; atoms below 0.1'),
     dict(id='NDDO-periodic-dispersion', methods=['PM6-D3', 'PM6-D3H4', 'PM6-DH+', 'PM6-DH2'],
          systems=['water_box', 'lif'], kind=None, max_abs=4.5, max_rel=0.003,
-         note='periodic errors of the dispersion and H-bond terms, fixed by #342: up to 4.0 on rattled LiF '
-              '(PM6-D3H4, conventional; #351 removed an NDDO error that partly cancelled it). With #342 '
-              'and #351 together these are below 0.25 conventional and 0.9 MOZYME: tighten then'),
+         note='periodic errors of the dispersion and H-bond terms, fixed by #342 and #353: up to 4.0 on '
+              'rattled LiF (PM6-D3H4, conventional; #351 removed an NDDO error that partly cancelled it). '
+              'With #342, #351 and #353 (local-all) these are below 0.25 conventional and 0.9 MOZYME: '
+              'tighten then'),
     dict(id='PM7-Tv', methods=['PM7'], systems=['water_box', 'lif'], kind='Tv', max_abs=8.0,
          note='PM7 periodic Tv error (about 14 on the 32-water box; 0.33-0.38 on LiF after #342; on the '
               'water box #342 removes a missing dispersion Tv term that partly cancelled K3, so it rises)'),
