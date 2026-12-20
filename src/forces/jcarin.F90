@@ -208,8 +208,15 @@
 !  as JCARIN.  For molecules the result is identical to the general path; for
 !  solids the (l123) image terms are summed in column order, so the result can
 !  differ from the BLAS sum in the last bit.  Variables of translation vectors
-!  (and PRECISE for solids, where JCARIN's rows carry rounding residues in every
-!  column) still use the general path.
+!  still use the general path.
+!
+!  With PRECISE (central differences) for solids, JCARIN forms each element as
+!  (x+step + T.n) - x-step - T.n, which leaves rounding residues of about
+!  1.d-14 A in the columns of atoms that did not move; divided by 2*step they
+!  add noise to the gradient.  Here the image terms are differenced as
+!  (x+step + T.n) - (x-step + T.n), so the unmoved columns are exactly zero and
+!  only that noise differs.  (The general path for a large solid is serial and
+!  of order N**2: 3.6 hours for 50,000 atoms.)
 !
 !  Returns .false. (and does nothing) if the fast path does not apply.
 !
@@ -224,7 +231,6 @@
       double precision :: xv, xp, xm, p, q, sum
       jcarin_sparse = .false.
       if (ndep /= 0 .or. Abs(step_rp) > 1.d-4) return
-      if (id /= 0 .and. preci) return
       do i = 1, natoms
         if (labels(i) == 99) return
         if (i <= numat) then
@@ -253,6 +259,11 @@
         else
           xv = xparam(ivar)
           xp = xv + step
+          if (preci) then
+            xm = xv - step
+          else
+            xm = xv
+          end if
           sum = 0.d0
           n = 0
           do im = -l1u, l1u
@@ -260,7 +271,7 @@
               do kl = -l3u, l3u
                 n = n + 1
                 p = xp + tvec(c,1)*im + tvec(c,2)*jl + tvec(c,3)*kl
-                q = xv + tvec(c,1)*im + tvec(c,2)*jl + tvec(c,3)*kl
+                q = xm + tvec(c,1)*im + tvec(c,2)*jl + tvec(c,3)*kl
                 sum = sum + (p - q)*dxyz(3*((a - 1)*l123 + n - 1) + c)
               end do
             end do
@@ -272,7 +283,7 @@
 !  JCARIN leaves COORD as it was after its last GMETRY call: with PRECISE that
 !  is the geometry with the last variable displaced by -step.
 !
-      if (preci .and. id == 0) then
+      if (preci) then
         if (loc(1,nvar) <= numat) coord(loc(2,nvar), loc(1,nvar)) = xparam(nvar) - step
       end if
       end function jcarin_sparse
