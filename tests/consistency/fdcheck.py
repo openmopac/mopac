@@ -79,13 +79,18 @@ KNOWN_ISSUES = [
               'PM6 as 0.24-0.39 on the ideal LiF lattice, where symmetry hides most of it. Also bounds what '
               'is left of the dispersion methods once #342 fixes their own terms. MOZYME matches conventional '
               'once its SCF is tight (SCFCRT), so the entry covers both'),
-    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box', 'lif'], kind='Tv', max_abs=8.0,
-         note='PM7 periodic Tv error (about 14 on the 32-water box; 0.33-0.38 on LiF after #342; on the '
-              'water box #342 removes a missing dispersion Tv term that partly cancelled K3, so it rises)'),
+    # #342 (dispersion and H-bond gradients in solids) takes PM7 on LiF from 3.4 to 0.33, PM6-ORG on
+    # the water box from 26 to 2.6 and PM6-D3H4 from 7.7 to 0.75; the bounds below fail without it.
+    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=8.0,
+         note='PM7 periodic Tv error on the 32-water box (5.3 with #342; #342 removes a missing dispersion '
+              'Tv term that partly cancelled K3, so it rises from 2.8)'),
+    dict(id='PM7-Tv-LiF', methods=['PM7'], systems=['lif'], kind='Tv', max_abs=1.0,
+         note='PM7 periodic Tv error on rattled LiF: 0.33 with #342 (3.4 without)'),
     dict(id='Hbond-images', methods=['PM7', 'PM6-DH+', 'PM6-D3H4', 'PM6-ORG'], systems=['water_box'],
-         kind=None, max_abs=40.0,
+         kind=None, max_abs=6.0,
          note='EH_plus (PM7, PM6-DH+) / H_bonds4 (PM6-D3H4, PM6-ORG) H-bond angles computed without '
-              'cell images for H-bonds across a cell face'),
+              'cell images for H-bonds across a cell face (fixed by #353): with #342 up to 5.3 '
+              '(PM7, PM6-DH+ Tv); without #342 PM6-ORG reaches 26'),
 ]
 
 
