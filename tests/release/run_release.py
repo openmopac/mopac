@@ -173,7 +173,14 @@ def git(repo, *args):
 
 
 def describe_src(src):
+    """Commit, branch and state of a source tree: from git, or from the .release_source.json that
+    `export` writes next to a plain copy (e.g. a tarball unpacked on a cluster)."""
     info = {'src': src}
+    label = os.path.join(src, '.release_source.json')
+    if os.path.exists(label):
+        info.update(load_json(label))
+        info['src'] = src
+        return info
     try:
         info['commit'] = git(src, 'rev-parse', 'HEAD')
         info['branch'] = git(src, 'rev-parse', '--abbrev-ref', 'HEAD')
@@ -219,6 +226,22 @@ def cmd_setup(args):
     if args.thread_invariance:
         w.config['thread_invariance'] = os.path.abspath(args.thread_invariance)
     w.save()
+
+
+def cmd_export(args):
+    """A git ref as a tarball with its .release_source.json label, to unpack on another machine."""
+    commit = git(args.repo, 'rev-parse', f'{args.ref}^{{commit}}')
+    label = {'commit': commit, 'branch': args.ref, 'dirty': False, 'repo': os.path.abspath(args.repo),
+             'subject': git(args.repo, 'log', '-1', '--format=%s', commit)}
+    tmp = args.out + '.label'
+    os.makedirs(tmp, exist_ok=True)
+    with open(os.path.join(tmp, '.release_source.json'), 'w') as f:
+        json.dump(label, f, indent=1)
+    with open(args.out + '.tar', 'wb') as f:
+        subprocess.run(['git', '-C', args.repo, 'archive', commit], stdout=f, check=True)
+    subprocess.run(['tar', '-rf', args.out + '.tar', '-C', tmp, '.release_source.json'], check=True)
+    shutil.rmtree(tmp)
+    log(f'{args.out}.tar: {args.ref} {commit[:10]} {label["subject"]}')
 
 
 # ----------------------------------------------------------------------------- build
@@ -898,21 +921,30 @@ def fmt_s(s):
 
 
 def large_slurm(w, cases, args):
-    """One sbatch script per case for ARC (TinkerCliffs AMD nodes); written, never submitted."""
+    """sbatch scripts for ARC (TinkerCliffs AMD nodes): one per case, or one for all with --combine.
+    Written, never submitted."""
     d = w.p('slurm')
     os.makedirs(d, exist_ok=True)
     me = os.path.abspath(__file__)
-    for c in cases:
-        if not c.get('enabled', True):
+    cases = [c for c in cases if c.get('enabled', True)]
+    groups = [cases] if args.combine else [[c] for c in cases]
+    for group in groups:
+        if not group:
             continue
-        nt = max(c['threads'])
-        builds = [b for b in BUILDS if b == 'cand' or c.get('ref', True)]
-        hours = max(1, int(2 * (c.get('est', {}).get('first_s', 600) + c.get('est', {}).get('step_s', 300)
-                                * c['cycles']) * len(c['threads']) * len(builds) / 3600) + 1)
-        mem = max(8, int(2 * c.get('est', {}).get('mem_gb', 4)) + 4)
+        nt = max(max(c['threads']) for c in group)
+        builds = [b for b in BUILDS if b == 'cand' or any(c.get('ref', True) for c in group)]
+        secs = 0
+        for c in group:
+            e = c.get('est', {})
+            one = e.get('first_s', 600) + e.get('step_s', 300) * c['cycles']
+            secs += one * len(c['threads']) * (1 + (ref_factor(c) if c.get('ref', True) else 0))
+        hours = max(1, int(2 * secs / 3600) + 1)
+        mem = max(8, int(2 * max(c.get('est', {}).get('mem_gb', 4) for c in group)) + 4)
+        name = group[0]['name'] if len(group) == 1 else args.name
+        regex = '|'.join(re.escape(c['name']) for c in group)
         # double quotes, so that e.g. -DCMAKE_PREFIX_PATH=$EBROOTOPENBLAS expands inside the job
         extra_cmake = ' '.join('"--cmake-arg=' + a.replace('"', '\\"') + '"' for a in args.cmake_arg or [])
-        path = os.path.join(d, f"large_{c['name']}.slurm")
+        path = os.path.join(d, f"large_{name}.slurm")
         with open(path, 'w') as f:
             f.write(f"""#!/bin/bash
 #SBATCH -A {args.account}
@@ -921,16 +953,16 @@ def large_slurm(w, cases, args):
 #SBATCH --constraint=amd
 #SBATCH --mem={mem}G
 #SBATCH -t {hours}:00:00
-#SBATCH -J rel_{c['name']}
+#SBATCH -J rel_{name}
 #SBATCH -o {w.p('logs')}/%x-%j.log
-# MOPAC release suite, section 4 (large systems): {c['name']}, {c.get('atoms', '?')} atoms.
+# MOPAC release suite, section 4 (large systems): {', '.join(f"{c['name']} ({c.get('atoms', '?')} atoms)" for c in group)}.
 # Written by run_release.py large slurm; submit only with Paul's OK.
 set -u
 module reset > /dev/null 2>&1; module load {args.modules}
 echo "node $(hostname) start $(date)"; lscpu | grep -E "Model name|NUMA node\\(s\\)"
 # build (or update) the release variants inside the job, never on a login node
 python3 {me} build --work {w.path} --variants release --builds {' '.join(builds)} -j {nt} {extra_cmake}
-python3 {me} large run --work {w.path} --manifest {os.path.abspath(args.manifest)} --case '{c['name']}' \\
+python3 {me} large run --work {w.path} --manifest {os.path.abspath(args.manifest)} --case '{regex}' \\
     --builds {' '.join(builds)}
 echo "ALLDONE $(date)"
 """)
@@ -1522,6 +1554,12 @@ def main():
     p.add_argument('-j', '--jobs', type=int, help='default parallelism of this run')
     p.set_defaults(func=cmd_setup)
 
+    p = sub.add_parser('export', help='a git ref as a labelled tarball, for setup --ref-src/--cand-src elsewhere')
+    p.add_argument('--repo', required=True)
+    p.add_argument('--ref', required=True)
+    p.add_argument('--out', required=True, help='tarball path without .tar')
+    p.set_defaults(func=cmd_export)
+
     p = sub.add_parser('build', help='configure and build the variants')
     add_work(p)
     build_args(p)
@@ -1560,6 +1598,8 @@ def main():
     p.add_argument('--modules', default='foss/2024a CMake/3.29.3-GCCcore-13.3.0')
     p.add_argument('--cmake-arg', action='append',
                    help='CMake arguments for the in-job build, e.g. --cmake-arg=-DBLA_VENDOR=OpenBLAS')
+    p.add_argument('--combine', action='store_true', help='one job for all selected cases (one build, no races)')
+    p.add_argument('--name', default='combined', help='job name with --combine')
     p.set_defaults(func=cmd_large)
 
     p = sub.add_parser('heats', help='section 5: prepare or run')
