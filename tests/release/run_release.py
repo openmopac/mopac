@@ -850,7 +850,10 @@ def cmd_large(args):
             if b == 'ref' and not c.get('ref', True):
                 log(f"large {c['name']}: no reference run ({c.get('ref_note', 'reference build cannot run it')})")
                 continue
-            for nt in (args.threads or c['threads']):
+            counts = args.threads or c['threads']
+            if args.max_threads:
+                counts = sorted({min(n, args.max_threads) for n in counts})
+            for nt in counts:
                 d = w.p('large', b, f"{c['name']}_t{nt}")
                 os.makedirs(d, exist_ok=True)
                 inp = os.path.join(d, f"{c['name']}.mop")
@@ -1592,6 +1595,7 @@ def main():
     p.add_argument('--case', help='regex of case names')
     p.add_argument('--builds', nargs='+', choices=BUILDS)
     p.add_argument('--threads', type=int, nargs='+', help='override the manifest thread counts')
+    p.add_argument('--max-threads', type=int, help='cap the thread counts, e.g. to the CPUs a shared node can give')
     p.add_argument('--mopac', action='append', help='label=path of a MOPAC binary built elsewhere')
     p.add_argument('--account', default='seamm')
     p.add_argument('--partition', default='normal_q')
