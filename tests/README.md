@@ -60,14 +60,16 @@ To reproduce it locally:
 
 ```
 cmake -B build-checked -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_PROJECT_INCLUDE=$PWD/cmake/CheckedBuild.cmake \
   -DCMAKE_Fortran_FLAGS_DEBUG="-g -O0 -fcheck=all -finit-real=snan -ffpe-trap=invalid,zero,overflow -fbacktrace"
 cmake --build build-checked -j
 cd build-checked && OMP_NUM_THREADS=2 ctest --output-on-failure -j
 ```
 
-gfortran 15 refuses `-finit-real=snan` for `forces/deritr.F90` and
-`corrections/Hydrogen_bond_corrections.F90`, so the CI job uses gfortran 13; with gfortran 15,
-compile those two files without that flag.
+gfortran (13 and 15 at least) refuses `-finit-real=snan` for `forces/deritr.F90` and
+`corrections/Hydrogen_bond_corrections.F90`: each declares an initialised local and an
+automatic array in one statement. `cmake/CheckedBuild.cmake` adds `-fno-init-local-zero` to
+those two files, which turns the initialisation off for them; the other checks still apply.
 
 ## Medium-size tests (`medium/`, workflow `medium-tests.yaml`)
 

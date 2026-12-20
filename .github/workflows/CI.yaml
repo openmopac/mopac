@@ -194,10 +194,10 @@ jobs:
 
   # Checked build: gfortran's run-time checks (array bounds and the rest of -fcheck=all),
   # real variables initialised to signalling NaN so that a read before a write traps, and
-  # traps on invalid operations, division by zero and overflow. gfortran 13 is named
-  # explicitly: gfortran 15 refuses -finit-real=snan for deritr.F90 and
-  # Hydrogen_bond_corrections.F90 (an initialised local and an automatic array in the
-  # same declaration).
+  # traps on invalid operations, division by zero and overflow. gfortran refuses
+  # -finit-real=snan for deritr.F90 and Hydrogen_bond_corrections.F90 (an initialised
+  # local and an automatic array in the same declaration), so cmake/CheckedBuild.cmake
+  # compiles those two files without it.
   checked-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -236,6 +236,7 @@ jobs:
             -DPython3_EXECUTABLE=$(which python) \
             -DCMAKE_Fortran_COMPILER=gfortran-13 \
             -DCMAKE_C_COMPILER=gcc-13 \
+            -DCMAKE_PROJECT_INCLUDE=$GITHUB_WORKSPACE/cmake/CheckedBuild.cmake \
             -DCMAKE_Fortran_FLAGS_DEBUG="-g -O0 -fcheck=all -finit-real=snan -ffpe-trap=invalid,zero,overflow -fbacktrace"
 
       - name: Build MOPAC with Make
