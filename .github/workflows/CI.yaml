@@ -174,7 +174,8 @@ jobs:
       - name: Configure MOPAC with CMake
         run: |
           cmake -B build \
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPython3_EXECUTABLE=$(which python)
 
       - name: Build MOPAC with Make
         run: |
@@ -232,6 +233,7 @@ jobs:
         run: |
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Debug \
+            -DPython3_EXECUTABLE=$(which python) \
             -DCMAKE_Fortran_COMPILER=gfortran-13 \
             -DCMAKE_C_COMPILER=gcc-13 \
             -DCMAKE_Fortran_FLAGS_DEBUG="-g -O0 -fcheck=all -finit-real=snan -ffpe-trap=invalid,zero,overflow -fbacktrace"
