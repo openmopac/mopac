@@ -65,6 +65,7 @@ set_tests_properties(salt PROPERTIES DEPENDS ionize) # uses Neutral.mop
 add_mopac_test(salt2 "SALT_2.mop")
 add_mopac_test(residues "SITE_Individual_residues.mop")
 set_tests_properties(residues PROPERTIES DEPENDS ionize) # uses IONIZE.arc
+add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above 46,340 orbitals (#365)
 
 set(HOF_ERROR 1.0) # Raise threshold, these tests are only looking for crashes
 add_mopac_test(erratic-1 "erratic1.mop")
