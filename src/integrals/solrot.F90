@@ -44,7 +44,8 @@
       double precision, dimension(3) :: xjuc
       double precision, dimension(45) :: e1bits = 0.d0, e2bits = 0.d0
       double precision, dimension(3) :: xdumy
-      double precision :: one, cutof2, r, enubit
+      double precision :: one, cutof2, r, enubit, r2min
+      logical :: nearest
 
       save xdumy, icalcn, cutof2
 !$omp threadprivate (xdumy, icalcn, cutof2, e1bits, e2bits)   ! one copy per OpenMP thread
@@ -73,11 +74,18 @@
       e1b = 0.D0
       e2a = 0.D0
       enuc = 0.D0
+      r2min = huge(1.d0)
       do i = -l1u, l1u
         do j = -l2u, l2u
           do k = -l3u, l3u
             xjuc = xj + tvec(:,1)*i + tvec(:,2)*j + tvec(:,3)*k - xi
             r = xjuc(1)**2 + xjuc(2)**2 + xjuc(3)**2
+!
+!  The "K" integrals come only from the nearest image.  Among (numerically)
+!  equidistant images the first in loop order is used; DCART uses the same rule.
+!
+            nearest = (r < r2min - 1.d-8)
+            if (nearest) r2min = r
             if (r > cutof2) then
 !
 !  Interaction distance is greater than cutoff, so use point-charge
@@ -92,7 +100,7 @@
               call rotate (ni, nj, xdumy, xjuc, wbits, kb, e1bits, e2bits, enubit)
             end if
             wsum(:kb) = wsum(:kb) + wbits(:kb)
-            if (wmax(1) < wbits(1)) wmax(:kb) = wbits(:kb) ! "K" integrals apply only to nearest pair
+            if (nearest) wmax(:kb) = wbits(:kb) ! "K" integrals apply only to nearest pair
             e1b = e1b + e1bits
             e2a = e2a + e2bits
             enuc = enuc + enubit*one
@@ -114,7 +122,7 @@
 !
 !  Up to 3 Angstroms, use "exact" NDDO, beyond 3 Angstroms, use a Gauusian mixture.
 !
-      use molkst_C, only : l_feather
+      use molkst_C, only : l_feather, clower
         implicit none
         double precision, dimension(45) :: e1bits, e2bits, e1bits_p = 0.d0, e2bits_p = 0.d0
 !$omp threadprivate (e1bits_p, e2bits_p)   ! one copy per OpenMP thread
@@ -123,7 +131,7 @@
         double precision, intent (inout):: enubit
         integer, intent (in) :: ni, nj
         integer :: kb
-        double precision :: const, enubit_p, dummy
+        double precision :: const, enubit_p, dummy, r1, t
         double precision, dimension(2025) :: wbits_p
 
         if (l_feather) then
@@ -131,6 +139,20 @@
         else
           if (r < 3.0d0) return
           const = Exp (-0.025d0*(r - 3.d0)**2)
+!
+!  Beyond CLOWER, SOLROT and DHC use point charges only, so the NDDO fraction
+!  must reach zero at CLOWER: the Gaussian alone is still 0.0074 at 17 Angstroms,
+!  which made the energy jump each time an image pair crossed CLOWER.
+!  Switch it off smoothly over the last 3 Angstroms (quintic, continuous to the
+!  second derivative); below CLOWER - 3 Angstroms nothing changes.
+!
+          r1 = max(3.d0, clower - 3.d0)
+          if (r >= clower) then
+            const = 0.d0
+          else if (r > r1) then
+            t = (r - r1)/(clower - r1)
+            const = const*(1.d0 - t**3*(10.d0 - 15.d0*t + 6.d0*t**2))
+          end if
         end if
         call point (r, ni, nj, wbits_p, kb, e1bits_p, e2bits_p, enubit_p)
         wbits(1:kb) = const*wbits(1:kb) +(1.d0-const)*wbits_p(1:kb)

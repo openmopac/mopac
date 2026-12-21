@@ -144,6 +144,12 @@
           if (allocated(eigb))     deallocate(eigb)
           allocate(h(mpack), p(mpack), pa(mpack), pb(mpack), stat=i)
           j = j + i
+!
+!  The Pulay arrays hold npulay packed matrices and are indexed with default integers, so
+!  npulay*mpack must not exceed huge(1).  Above about 19,760 orbitals it would overflow, giving
+!  empty arrays and a crash in iter; keep fewer matrices instead (11 is the default in molkst_C).
+!
+          npulay = max(2, min(11, huge(npulay)/max(mpack, 1)))
           allocate(pold(npulay*mpack),  pold2(npulay*mpack), f(mpack), stat=i)
           j = j + i
           allocate(c(norbs, norbs), eigs(norbs + 1), q(numat), stat=i)
