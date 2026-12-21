@@ -70,6 +70,12 @@ add_mopac_test(residues "SITE_Individual_residues.mop")
 set_tests_properties(residues PROPERTIES DEPENDS ionize) # uses IONIZE.arc
 add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above 46,340 orbitals (#365)
 
+# Small MOZYME tests of solids and COSMO (a few seconds each): point charges beyond CUTOFF (outer1/outer2),
+# dispersion and hydrogen-bond corrections in solids, d orbitals, and MOZYME with COSMO
+add_mopac_test(periodic-mozyme-water "periodic_mozyme_water.mop")
+add_mopac_test(periodic-mozyme-h2s "periodic_mozyme_h2s.mop")
+add_mopac_test(mozyme-cosmo-water "mozyme_cosmo_water.mop")
+
 set(HOF_ERROR 1.0) # Raise threshold, these tests are only looking for crashes
 add_mopac_test(erratic-1 "erratic1.mop")
 add_mopac_test(erratic-2 "erratic2.mop")
