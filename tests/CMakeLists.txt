@@ -64,6 +64,7 @@ add_mopac_test(ionize "IONIZE.mop;Neutral.mop")
 add_mopac_test(salt "SALT.mop")
 set_tests_properties(salt PROPERTIES DEPENDS ionize) # uses Neutral.mop
 add_mopac_test(salt2 "SALT_2.mop")
+add_mopac_test(mozyme-precise-opt "mozyme_precise_opt.mop") # no MOZYME SCF fast exit with PRECISE (#366)
 add_mopac_test(residues "SITE_Individual_residues.mop")
 set_tests_properties(residues PROPERTIES DEPENDS ionize) # uses IONIZE.arc
 add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above 46,340 orbitals (#365)
