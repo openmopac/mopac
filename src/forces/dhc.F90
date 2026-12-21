@@ -13,10 +13,19 @@
 ! See the License for the specific language governing permissions and
 ! limitations under the License.
 
-subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode)
-    use molkst_C, only : numcal, cutofp, id, uhf, clower
+subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode, exchange)
+!
+!  exchange: in solids, .true. if this image of the second atom is the one nearest
+!            the first atom.  SOLROT puts the exchange ("K") integrals of only that
+!            image into the energy, so only that image may contribute them here.
+!            MOZYME keeps the older rule (exchange only where W(1) > 4 eV): with the
+!            nearest-image rule its finite-difference check gets worse, so the
+!            MOZYME far-pair exchange gradient needs its own investigation.
+!
+    use molkst_C, only : numcal, cutofp, id, uhf, clower, mozyme
     implicit none
     integer, intent (in) :: if, il, jf, jl, mode
+    logical, intent (in) :: exchange
     double precision, intent (out) :: dener
     integer, dimension (2), intent (in) :: nat
     double precision, dimension (*), intent (in) :: p, pa, pb
@@ -24,7 +33,6 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode)
     logical, save :: ignor1, ignor2, lpoint, cutoff
     integer, save :: icalcn = 0
     double precision, save :: cutof
-    double precision, save :: wlim
     integer :: ic
     integer :: i, i1, i2, ia, ii, j, j1, ja, jc, jj, k, kr, linear, ni, nj
     double precision :: ee, enuclr_loc, rij
@@ -44,10 +52,6 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode)
       icalcn = numcal
       ignor1 = .false.
       ignor2 = .false.
-      wlim = 4.d0
-      if (id == 0) then
-        wlim = 0.d0
-      end if
     end if
     rij = (xi(1, 1)-xi(1, 2)) ** 2 + (xi(2, 1)-xi(2, 2)) ** 2 &
          & + (xi(3, 1)-xi(3, 2)) ** 2
@@ -126,7 +130,11 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode)
           wk(i) = w(i)
         end do
         if (mode == 1) then
-          cutoff = (w(1) < wlim)
+          if (mozyme) then
+            cutoff = (w(1) < 4.d0)
+          else
+            cutoff = .not. exchange
+          end if
         end if
         if (cutoff) then
           do i = 1, kr - 1

@@ -45,7 +45,7 @@
       double precision, external :: reada
 
       character :: infile * 100
-      logical :: first = .true., found = .false.
+      logical :: first = .true., found = .false., no_file
 
       save elemnt
 !-----------------------------------------------
@@ -108,32 +108,42 @@
     if (.not. allocated(ijpars))  allocate(ijpars(5,5000), parsij(5000))
     i = Index(keywrd_quoted, "EXTERNAL=")
     nref = 0
-    k = Index (keywrd_quoted(i:), "=") + i
-    j = end_of_keyword(keywrd_quoted, len_trim(keywrd_quoted), k)
+!
+!  A bare EXTERNAL (no "=") means the parameters are in a BEGIN EXTERNAL block in the
+!  input file.  There is then no file list to parse: keywrd_quoted(0:) would be out of bounds.
+!
+    no_file = (i == 0)
+    if (no_file) then
+      nref = 1
+      file(1) = " "
+    else
+      k = Index (keywrd_quoted(i:), "=") + i
+      j = end_of_keyword(keywrd_quoted, len_trim(keywrd_quoted), k)
 !
 ! k = start of reference data directory list
 ! j = end of list.
 ! in between are the names of the reference directories, separated by ";"
 !
-    do l = 1, 20
-      i = Index(keywrd_quoted(k:j),";")
-      if (i /= 0) then
-        nref = nref + 1
-        file(nref) = trim(get_a_name(keywrd_quoted(k:j), len_trim(keywrd_quoted(k:j))))
-        k = k + i
-      end if
-      if (i == 0) then
+      do l = 1, 20
+        i = Index(keywrd_quoted(k:j),";")
+        if (i /= 0) then
+          nref = nref + 1
+          file(nref) = trim(get_a_name(keywrd_quoted(k:j), len_trim(keywrd_quoted(k:j))))
+          k = k + i
+        end if
+        if (i == 0) then
 !
 !  Last entry
 !
-        nref = nref + 1
-        file(nref) = keywrd_quoted(k:j)
-        exit
-      end if
-    end do
-    if (file(nref)(1:1) == '"') file(nref) = file(nref)(2:)
-    i = len_trim(file(nref))
-    if (file(nref)(i:i) == '"') file(nref) = file(nref)(:i - 1)
+          nref = nref + 1
+          file(nref) = keywrd_quoted(k:j)
+          exit
+        end if
+      end do
+      if (file(nref)(1:1) == '"') file(nref) = file(nref)(2:)
+      i = len_trim(file(nref))
+      if (file(nref)(i:i) == '"') file(nref) = file(nref)(:i - 1)
+    end if
 
   !
   !   Read in parameters from a previous run - these will overwrite
@@ -142,8 +152,12 @@
     lpars = 0
     do 10 loop = 1, nref
       mpar = 0
-      call add_path(file(loop))
-      inquire (file=trim(file(loop)), exist = exists)
+      if (no_file) then
+        exists = .false.
+      else
+        call add_path(file(loop))
+        inquire (file=trim(file(loop)), exist = exists)
+      end if
       if (.not. exists) then
         ! first look for BEGIN EXTERNAL block farther down in the file
         rewind(ir)

@@ -253,7 +253,8 @@ if(ENABLE_COVERAGE)
   if(NOT ("${CMAKE_Fortran_COMPILER_ID}" MATCHES "GNU"))
     message(FATAL_ERROR "Code coverage requires the GNU Fortran compiler! Aborting...")
   endif()
-  target_compile_options(mopac-core PUBLIC -fprofile-arcs -ftest-coverage -O0)
+  # atomic counter updates keep the coverage counts consistent in OpenMP parallel regions
+  target_compile_options(mopac-core PUBLIC -fprofile-arcs -ftest-coverage -fprofile-update=atomic -O0)
   target_link_options(mopac-core PUBLIC -fprofile-arcs -ftest-coverage)
   find_program(GCOV_PATH ${GCOV_PROGRAM_NAME})
   find_program(LCOV_PATH ${LCOV_PROGRAM_NAME})
@@ -343,6 +344,8 @@ install(FILES "${CMAKE_SOURCE_DIR}/include/mopac_wrapper_internal.F90" DESTINATI
 install(FILES "${CMAKE_SOURCE_DIR}/include/mopac_wrapper.F90" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT redist EXCLUDE_FROM_ALL)
 install(FILES "${CMAKE_SOURCE_DIR}/include/LICENSE" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR} COMPONENT redist EXCLUDE_FROM_ALL)
 install(DIRECTORY "${CMAKE_SOURCE_DIR}/examples" DESTINATION "." COMPONENT redist EXCLUDE_FROM_ALL)
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/jsmol-launcher" DESTINATION "." COMPONENT redist EXCLUDE_FROM_ALL
+        USE_SOURCE_PERMISSIONS PATTERN ".gitattributes" EXCLUDE)
 
 # Install the executables and library
 install(TARGETS mopac RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT main)

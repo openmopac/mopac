@@ -310,11 +310,12 @@
     implicit none
     logical, intent (in) :: l_grad
     double precision, intent (inout) :: dxyz(3, numat*l123)
-    double precision :: grad_hh(3, numat*l123)
+    double precision, allocatable :: grad_hh(:,:)   ! on the heap: 3*numat*l123 can exceed a 1 MB stack (Windows)
     double precision :: e_corr, r, d_rad, g(3), energy_corr_hh_rep
     integer :: i, j, iii, jjj, i_cell, j_cell, kkkk
     double precision, external :: distance, poly
     e_hh = 0.d0
+    allocate (grad_hh(3, numat*l123))
     grad_hh = 0.d0
 !
 ! Iterate over H atoms twice
@@ -343,9 +344,11 @@
 !
           iii = l123*(i - 1)
           jjj = l123*(j - 1)
+!  Atom j stays in the central cell; atom i is in image -cell_ijk of it (see gdisp)
+!
           kkkk = (l3u - cell_ijk(3)) + (2*l3u + 1)*(l2u - cell_ijk(2) + (2*l2u + 1)*(l1u - cell_ijk(1))) + 1
           i_cell = iii + kkkk
-          j_cell = jjj + kkkk
+          j_cell = jjj + (l123 + 1)/2
           grad_hh(:,i_cell) = grad_hh(:,i_cell) - g(:)
           grad_hh(:,j_cell) = grad_hh(:,j_cell) + g(:)
         end if
@@ -357,7 +360,7 @@
       if (index(keywrd, " DERIV") > 0) then
         write (iw, '(/25X,a)')"HH REPULSION"
         write (iw, '(" NUMBER  ATOM  ",5X,"X",12X,"Y",12X,"Z",/)')
-        write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), grad_hh(:,i), i = 1,numat)
+        write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), sum(grad_hh(:,(i - 1)*l123 + 1:i*l123), dim=2), i = 1,numat)
       end if
     end if
     return

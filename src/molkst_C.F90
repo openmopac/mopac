@@ -116,7 +116,7 @@ module molkst_C
   &  nscf,     & !  Number of SCF calculations done
   &  iscf,     & !  Index of message of how the SCF ended
   &  npulay    & !  Total number of previous SCF solutions in Pulay converger
-  &  = 10,     & !  Default set to standard value in quantum chemistry codes
+  &  = 11,     & !  Default set to standard value in quantum chemistry codes
   &  iflepo,   & !  Index of message of how the geometry operation ended
   &  maxtxt,   & !  Maximum number of characters in labeled atoms (e.g. C(on Si))
   &  last,     & !
@@ -157,6 +157,8 @@ module molkst_C
     CPU_1,         & !  Curresnt CPU time (in seconds)
     wall_clock_0,  & !  Start of wall-clock time (in seconds)
     wall_clock_1     !  Current wall-clock time (in seconds)
+  double precision, parameter :: small_cell = 15.d0 ! Cells narrower than this (Angstroms) get a warning:
+                     !  with only the Gamma point their heat per cell is not converged with cell size
   double precision ::  &
   & arc_hof_1,     & !  Heat of formation from an old ARC file
   & arc_hof_2,     & !  Heat of formation from another old ARC file
@@ -222,6 +224,8 @@ module molkst_C
                      !  Default     13 Angstroms
   &  cupper,       & !  Upper bound for transition to point charges in solid-state
                      !  Default     cutofp
+  &  cell_spacing = 0.d0, & ! Smallest distance between opposite faces of the unit cell (Angstroms)
+                     !  (repeat length for polymers); 0 for molecules.  Set in SETCUP
                      !
   &  pressure,     & !  Term        Pressure or stress for solid-state and polymer work
                      !  Definition  Applied isotropic pressure (for solids) or pull (for polymers)
@@ -356,7 +360,6 @@ module molkst_C
        & method_indo,          &
        & method_x,             &  ! 20 To be used some day
        & l_feather,            &  ! Smooth transition from NDDO to point-charge
-       & l_feather_1,          &  ! Type of smoothing used in l_feather
        & method             !  Default method = PM7
   character :: methods_keys(n_methods)*11
   data methods_keys/ " MNDO ", " AM1 ", " PM3 ", " RM1 ", " MNDOD ", " PM6 ", " PM6-DH+ ", &
