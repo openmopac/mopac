@@ -335,6 +335,17 @@ subroutine moldat(mode)
       else
         i = norbs
       end if
+!
+!  Conventional SCF indexes packed (lower-triangle) matrices with default integers, so
+!  norbs*(norbs+1) must not exceed huge(1): norbs <= 46,340.  Above that mpack overflows.
+!  MOZYME does not use these packed matrices.
+!
+      if (i > 46340 .and. index(keywrd," MOZ") + index(keywrd," LOCATE-TS") + index(keywrd," RAPID") == 0) then
+        write(line,'(a,i0,a)')"The system has ", i, &
+          " orbitals, too many for a conventional SCF (the limit is 46,340). Use MOZYME."
+        call mopend(trim(line))
+        return
+      end if
       mpack = (i*(i+1))/2
 !
 !   NOW TO CALCULATE THE NUMBER OF LEVELS OCCUPIED
