@@ -1633,7 +1633,7 @@ def main():
     p.add_argument('--data', help='directory of PARAM inputs (default <cand src>/data/normal; read only)')
     p.add_argument('--method', help='replace the method keyword, e.g. PM6-ORG (default: each file\'s own)')
     p.add_argument('--builds', nargs='+', choices=BUILDS)
-    p.add_argument('-j', '--jobs', type=int, default=1, help='concurrent MOPAC runs (1 thread each)')
+    p.add_argument('-j', '--jobs', type=int, default=4, help='concurrent MOPAC runs, 1 thread each (default 4)')
     p.add_argument('--limit', type=int)
     p.add_argument('--every', type=int, default=1, help='take every n-th molecule')
     p.add_argument('--shard', help='i/n: this process runs molecules i, i+n, ...')

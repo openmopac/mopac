@@ -18,7 +18,7 @@ separate jobs; `report` assembles one markdown report.
 | 2. `fd` | finite-difference gradient matrix of `tests/consistency/fdcheck.py` (126 cases), both builds; status changes flagged | ARC node or ChemAI (32 workers) | ~10 min on 32 cores |
 | 3. `checked` | standard suite in a checked build (`-fcheck=all -finit-real=snan -ffpe-trap=…`) and an AddressSanitizer build, both builds; new failures flagged | Linux (ASan); checked also on the Mac | ~2 min a build (Mac) |
 | 4. `large` | water spheres 2k–50k atoms (MOZYME and conventional), chymotrypsin boxes 25k/45k (50k/100k later), 3–5 geometry steps: heats, gradient norms, SCF iterations, time per step after the first, peak memory | ChemAI (spheres), TinkerCliffs `_base` AMD (boxes) | candidate ~3.5 h, reference ~6 h on 64 cores |
-| 5. `heats` | one SCF on each of the 8,274 PARAM inputs in `data/normal`: heats, dipoles, IPs, candidate against reference and against the reference data | anywhere; one process is enough | ~15 min a build (one process; 0.11 s a molecule) |
+| 5. `heats` | one SCF on each of the 8,274 PARAM inputs in `data/normal`: heats, dipoles, IPs, candidate against reference and against the reference data | anywhere; 4 processes by default (`-j`), tens of MB each | about 4 min a build expected at `-j 4` (14 min measured with one process; median 0.02 s a molecule, 75 % of the time in the slowest 10 %, mostly open-shell transition-metal dimers) |
 
 ## Running it
 
@@ -160,7 +160,7 @@ The inputs:
 
 ```bash
 python3 $R heats prepare --work $W                       # 8,274 inputs from <cand>/data/normal
-python3 $R heats run --work $W -j 32                     # both builds; resumable
+python3 $R heats run --work $W -j 32                     # both builds; resumable (default -j 4)
 python3 $R heats run --work $W --every 20 --limit 100    # a sample
 python3 $R heats prepare --work $W --method PM6-ORG      # the same molecules with another method
 ```
