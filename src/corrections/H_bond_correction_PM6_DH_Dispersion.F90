@@ -14,7 +14,7 @@
 ! limitations under the License.
 
 double precision function PM6_DH_Dispersion(l_grad)
-  use molkst_C, only : numat, E_disp
+  use molkst_C, only : numat, E_disp, l123, id
   use common_arrays_C, only: coord, dxyz
   implicit none
   logical, intent (in) :: l_grad
@@ -24,20 +24,24 @@ double precision function PM6_DH_Dispersion(l_grad)
 !
   double precision :: sum, sum1, sum2, delta = 1.d-5
   integer :: i, k
-  E_disp = PM6_DH_Disp(0, numat)
+!
+!  In solids, the gradient is analytic and is added to dxyz, atom by atom and image by image,
+!  while the energy is evaluated.  That gives the derivatives with respect to the translation vectors.
+!
+  E_disp = PM6_DH_Disp(0, numat, l_grad .and. id /= 0)
   PM6_DH_Dispersion = E_disp
-  if (l_grad) then
+  if (l_grad .and. id == 0) then
 !
 !   Dispersion contribution is small, so only calculate the CUC.
 !
     do k = 1, numat
-      sum2 = PM6_DH_Disp(k, 1)
+      sum2 = PM6_DH_Disp(k, 1, .false.)
       do i = 1, 3
         coord(i,k) = coord(i,k) + delta
-        sum = PM6_DH_Disp(k, 1)
+        sum = PM6_DH_Disp(k, 1, .false.)
         sum1 = (sum2 - sum)/delta
         if (Abs(sum1) < 50.d0) then
-          dxyz((k - 1)*3 + i) = dxyz((k - 1)*3 + i) - sum1
+          dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) = dxyz(((k - 1)*l123 + (l123 + 1)/2 - 1)*3 + i) - sum1
         end if
         coord(i,k) = coord(i,k) - delta
       end do
@@ -46,7 +50,7 @@ double precision function PM6_DH_Dispersion(l_grad)
   return
 end function PM6_DH_Dispersion
 
-double precision function PM6_DH_Disp(set_a, nsa)
+double precision function PM6_DH_Disp(set_a, nsa, l_grad_solid)
 !
 !  Based on materials provided by Jan Rezak, as described in:
 !
@@ -55,18 +59,22 @@ double precision function PM6_DH_Disp(set_a, nsa)
 !
 !  J Chem Theory and Computation 6:344-352 (2010)
 !
-  use common_arrays_C, only: nat, nbonds, tvec, coord
-  use molkst_C, only : Rij => Rab, method_PM7, numcal, line, id, l11, l21, l31, numat
+  use common_arrays_C, only: nat, nbonds, tvec, coord, dxyz
+  use molkst_C, only : Rij => Rab, method_PM7, numcal, line, id, l11, l21, l31, numat, &
+    l1u, l2u, l3u, l123
   use chanel_C, only : iw
   use elemts_C, only : atom_names
   implicit none
   integer :: nsa
   integer :: set_a
+  logical :: l_grad_solid  ! if true (solids only), add the gradient to dxyz
   logical :: first_1 = .true., l_eles(110), first_2 = .true.
   double precision :: alpha = 20.d0, s = 1.04d0, cscale = 0.89d0, C6i, C6j, V_ab(3)
   integer :: ii, i, j, ni, nj, j_start, icalcn = 0, i1, j1, k1
   double precision :: C(86),R(86),N(86)
   double precision :: C6, R0, E_disp_tmp, damp, disp_limit = 6.5d0, sum, E_disp
+  double precision :: fcut, dfcut, ddamp, dE_dR, g(3)
+  integer :: ii_cell, jj_cell
   logical, external :: connected
   save :: icalcn, first_1, first_2
 
@@ -206,8 +214,25 @@ double precision function PM6_DH_Disp(set_a, nsa)
 !  In molecules, there is no equivalent increase.
 !
 
-                  E_disp_tmp = C6/Rij**6*damp/(1000.d0*4.184d0)*(1.d0 - exp(-(Rij*10.d0 - disp_limit)**2))
+                  fcut = 1.d0 - exp(-(Rij*10.d0 - disp_limit)**2)
+                  E_disp_tmp = C6/Rij**6*damp/(1000.d0*4.184d0)*fcut
                     sum = sum + E_disp_tmp
+                  if (l_grad_solid) then
+!
+!  Gradient of -cscale*E_disp_tmp.  V_ab = (atom i) - (atom j) + T, with T the translation
+!  (i1, j1, k1), so atom i is in the central cell and atom j is in image -(i1, j1, k1).
+!  Rij is in nm and V_ab in Angstroms, so dRij/dV_ab = 0.01*V_ab/Rij.
+!
+                    dfcut = 20.d0*(Rij*10.d0 - disp_limit)*exp(-(Rij*10.d0 - disp_limit)**2)
+                    ddamp = damp*(1.d0 - damp)*alpha/(s*R0)
+                    dE_dR = C6/(1000.d0*4.184d0)*(-6.d0/Rij**7*damp*fcut + ddamp*fcut/Rij**6 + &
+                      damp*dfcut/Rij**6)
+                    g = -cscale*dE_dR*0.01d0*V_ab/Rij
+                    ii_cell = (i - 1)*l123 + (l123 + 1)/2
+                    jj_cell = (j - 1)*l123 + (l3u - k1) + (2*l3u + 1)*(l2u - j1 + (2*l2u + 1)*(l1u - i1)) + 1
+                    dxyz((ii_cell - 1)*3 + 1:(ii_cell - 1)*3 + 3) = dxyz((ii_cell - 1)*3 + 1:(ii_cell - 1)*3 + 3) + g
+                    dxyz((jj_cell - 1)*3 + 1:(jj_cell - 1)*3 + 3) = dxyz((jj_cell - 1)*3 + 1:(jj_cell - 1)*3 + 3) - g
+                  end if
                 end if
               end do
             end do

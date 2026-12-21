@@ -90,13 +90,18 @@ KNOWN_ISSUES = [
               'rattled LiF (PM6-D3H4, conventional; #351 removed an NDDO error that partly cancelled it). '
               'With #342, #351 and #353 (local-all) these are below 0.25 conventional and 0.9 MOZYME: '
               'tighten then'),
-    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box', 'lif'], kind='Tv', max_abs=8.0,
-         note='PM7 periodic Tv error (about 14 on the 32-water box; 0.33-0.38 on LiF after #342; on the '
-              'water box #342 removes a missing dispersion Tv term that partly cancelled K3, so it rises)'),
+    # #342 (dispersion and H-bond gradients in solids) takes PM7 on LiF from 3.4 to 0.33, PM6-ORG on
+    # the water box from 26 to 2.6 and PM6-D3H4 from 7.7 to 0.75; the bounds below fail without it.
+    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=8.0,
+         note='PM7 periodic Tv error on the 32-water box (5.3 with #342; #342 removes a missing dispersion '
+              'Tv term that partly cancelled K3, so it rises from 2.8)'),
+    dict(id='PM7-Tv-LiF', methods=['PM7'], systems=['lif'], kind='Tv', max_abs=1.0,
+         note='PM7 periodic Tv error on rattled LiF: 0.33 with #342 (3.4 without)'),
     dict(id='Hbond-images', methods=['PM7', 'PM6-DH+', 'PM6-D3H4', 'PM6-ORG'], systems=['water_box'],
-         kind=None, max_abs=40.0,
+         kind=None, max_abs=6.0,
          note='EH_plus (PM7, PM6-DH+) / H_bonds4 (PM6-D3H4, PM6-ORG) H-bond angles computed without '
-              'cell images for H-bonds across a cell face'),
+              'cell images for H-bonds across a cell face (fixed by #353): with #342 up to 5.3 '
+              '(PM7, PM6-DH+ Tv); without #342 PM6-ORG reaches 26'),
     dict(id='NDDO-periodic-hbface', methods=['AM1'], systems=['hbface_box'], kind='Tv', max_abs=1.0,
          note='the NDDO periodic Tv error on hbface_box, about 0.3 for AM1 (fixed by #351, which takes it '
               'to 0.1; then remove this entry). Tv only and bounded at 1.0, so the H-N-C=O torsion error '

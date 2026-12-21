@@ -47,6 +47,11 @@ add_fd_test(fd-fast-hbface_box-AM1 consistency-fast hbface_box AM1 --n-atom-coor
 # The NDDO cell-vector gradient (openmopac/mopac#351): on rattled LiF the Tv error was about 3.0
 # before the fix and is 0.02 after it, so this case fails if the fix is lost.
 add_fd_test(fd-fast-lif-PM6 consistency-fast lif PM6 --n-atom-coords 6)
+# The dispersion and H-bond gradients in solids and the hbsimple units (openmopac/mopac#342): on the
+# water box the PM6-D3 Tv error was 32 before the fix and 0.24 after it; on the water cluster (a
+# molecule) the atom error was 0.23 and is 0.02. Both cases fail if the fix is lost.
+add_fd_test(fd-fast-water_box-PM6-D3 consistency-fast water_box PM6-D3 --n-atom-coords 6)
+add_fd_test(fd-fast-water_cluster-PM6-D3 consistency-fast water_cluster PM6-D3 --n-atom-coords 6)
 
 option(CONSISTENCY_TESTS "Add the full finite-difference gradient matrix (ctest label 'release'; slow)" OFF)
 if(CONSISTENCY_TESTS)
