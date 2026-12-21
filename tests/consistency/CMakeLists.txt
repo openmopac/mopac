@@ -34,8 +34,16 @@ endmacro()
 # gradients (PM7 with its C#C term; PM6) and a periodic cell, whose Tv error is the known,
 # bounded NDDO-Tv issue (an expected failure until fixed; a larger error fails).
 add_fd_test(fd-fast-yne-PM7 consistency-fast yne PM7 --n-atom-coords 6)
+# MOZYME with PRECISE (--scfcrt 0 passes PRECISE, not SCFCRT=): #348 keeps PRECISE for MOZYME;
+# before it, MOPAC dropped it and the PM7 gradient missed finite differences by 1.3 kcal/mol/A.
+add_fd_test(fd-fast-yne-PM7-moz-precise consistency-fast yne PM7 --mozyme --scfcrt 0 --n-atom-coords 6)
 add_fd_test(fd-fast-water_cluster-PM6 consistency-fast water_cluster PM6 --n-atom-coords 6)
 add_fd_test(fd-fast-water_box-PM6 consistency-fast water_box PM6 --n-atom-coords 3)
+# The molecular-mechanics corrections (openmopac/mopac#350): the PM6 nitrogen-sp2 correction
+# (amide N of yne) and the H-N-C=O torsion correction across cell faces (hbface_box, with its
+# cell vectors). Both failed before #350 (atom 0.6; atom 1.9, Tv 22 kcal/mol/A).
+add_fd_test(fd-fast-yne-PM6 consistency-fast yne PM6 --n-atom-coords 12)
+add_fd_test(fd-fast-hbface_box-AM1 consistency-fast hbface_box AM1 --n-atom-coords 12)
 # The NDDO cell-vector gradient (openmopac/mopac#351): on rattled LiF the Tv error was about 3.0
 # before the fix and is 0.02 after it, so this case fails if the fix is lost.
 add_fd_test(fd-fast-lif-PM6 consistency-fast lif PM6 --n-atom-coords 6)
