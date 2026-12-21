@@ -201,14 +201,6 @@ jobs:
   checked-build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
-    # On main, 34 of the 126 tests stop in this build, at three reads that PR #349 fixes:
-    #   ef.F90 (formd: SAVE eigit read before it is set; every EF optimisation): port,
-    #     erratic-1, erratic-2 and 26 key-* tests;
-    #   MOZYME/scfcri.F90 (SAVE scfref read on the first call): crambin, locate_ts,
-    #     key-ALLBONDS, mopac-api-test;
-    #   input/datin.F90:111 (a bare EXTERNAL keyword, substring out of bounds): key-EXTERNAL-2.
-    # Remove continue-on-error once #349 is merged.
-    continue-on-error: true
 
     steps:
       - name: Check number of cores
