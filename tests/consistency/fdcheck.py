@@ -88,6 +88,10 @@ KNOWN_ISSUES = [
          kind=None, max_abs=40.0,
          note='EH_plus (PM7, PM6-DH+) / H_bonds4 (PM6-D3H4, PM6-ORG) H-bond angles computed without '
               'cell images for H-bonds across a cell face'),
+    dict(id='NDDO-periodic-hbface', methods=['AM1'], systems=['hbface_box'], kind='Tv', max_abs=1.0,
+         note='the NDDO periodic Tv error on hbface_box, about 0.3 for AM1 (fixed by #351, which takes it '
+              'to 0.1; then remove this entry). Tv only and bounded at 1.0, so the H-N-C=O torsion error '
+              'fixed by #350 (atoms 1.9, Tv 22) still fails'),
 ]
 
 

@@ -39,6 +39,11 @@ add_fd_test(fd-fast-yne-PM7 consistency-fast yne PM7 --n-atom-coords 6)
 add_fd_test(fd-fast-yne-PM7-moz-precise consistency-fast yne PM7 --mozyme --scfcrt 0 --n-atom-coords 6)
 add_fd_test(fd-fast-water_cluster-PM6 consistency-fast water_cluster PM6 --n-atom-coords 6)
 add_fd_test(fd-fast-water_box-PM6 consistency-fast water_box PM6 --n-atom-coords 3)
+# The molecular-mechanics corrections (openmopac/mopac#350): the PM6 nitrogen-sp2 correction
+# (amide N of yne) and the H-N-C=O torsion correction across cell faces (hbface_box, with its
+# cell vectors). Both failed before #350 (atom 0.6; atom 1.9, Tv 22 kcal/mol/A).
+add_fd_test(fd-fast-yne-PM6 consistency-fast yne PM6 --n-atom-coords 12)
+add_fd_test(fd-fast-hbface_box-AM1 consistency-fast hbface_box AM1 --n-atom-coords 12)
 
 option(CONSISTENCY_TESTS "Add the full finite-difference gradient matrix (ctest label 'release'; slow)" OFF)
 if(CONSISTENCY_TESTS)
