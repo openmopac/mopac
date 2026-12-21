@@ -77,6 +77,7 @@
       csave = " Unused"
       lsave = .false.
       isave = 0
+      dsave = 0.d0   ! SETULB sets it, PLBFGS (PRECON) does not, and every cycle adds to dsave(2)
       geo_ref = ((Index (keywrd_txt, " GEO_REF") /= 0) .and. (Index(keywrd, "LOCATE-TS") == 0))
       times = (Index (keywrd, " TIMES") /= 0)
       maxcyc = 100000
