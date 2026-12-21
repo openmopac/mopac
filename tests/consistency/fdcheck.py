@@ -55,9 +55,11 @@ N_ATOM_COORDS = 12          # random atom coordinates per case
 SEED = 20261215
 TOL_ABS = 0.05              # kcal/mol/Angstrom
 TOL_REL = 0.001             # times |analytic|
-# MOPAC removes PRECISE when MOZYME is on (run_mopac.F90), which leaves MOZYME at its default
-# SCF criterion of 1e-2 kcal/mol (MOZYME/scfcri.F90). An explicit SCFCRT= is honoured, so MOZYME
-# cases get this one; MOPAC warns below 1e-5. Conventional SCF keeps PRECISE.
+# Before openmopac/mopac#348, MOPAC removed PRECISE when MOZYME was on (run_mopac.F90), which
+# left MOZYME at its default SCF criterion of 1e-2 kcal/mol (MOZYME/scfcri.F90). An explicit
+# SCFCRT= is honoured by every version, so MOZYME cases get this one; MOPAC warns below 1e-5.
+# Conventional SCF keeps PRECISE. --scfcrt 0 gives MOZYME cases PRECISE instead (the default
+# criterion where PRECISE is dropped).
 # MOZYME's test on the occupied-virtual Fock block (PLS < 5*SCFCRT) can stall near 1e-3 while
 # the energy is converged to 1e-6, and MOPAC then refuses to print results. A MOZYME evaluation
 # whose SCF fails is therefore retried with the criterion loosened by SCF_LADDER_FACTOR, up to
@@ -72,13 +74,22 @@ MOZYME_DEFAULT_SCFCRT = 1e-2
 # entry to builds with those labels (as given to --mopac label=path). The error must also stay
 # within the bound max_abs, or max_rel*|analytic|: a known issue that grows is a failure.
 KNOWN_ISSUES = [
-    dict(id='NDDO-periodic', methods=['PM6', 'PM6-D3', 'PM6-D3H4', 'PM6-DH+', 'PM6-DH2', 'AM1', 'RM1'],
-         systems=['water_box', 'lif'], kind=None, max_abs=3.5, max_rel=0.003,
-         note='periodic gradient error of the NDDO core: Tv about 3 on rattled LiF (PM6 conventional; AM1 '
-              '2.5, conventional and MOZYME), 0.1-0.4 on the water box, atoms up to 0.2. Reported for plain '
-              'PM6 as 0.24-0.39 on the ideal LiF lattice, where symmetry hides most of it. Also bounds what '
-              'is left of the dispersion methods once #342 fixes their own terms. MOZYME matches conventional '
-              'once its SCF is tight (SCFCRT), so the entry covers both'),
+    # The NDDO core's periodic gradient error (Tv about 3 on rattled LiF, 0.35-0.4 on the water box) is
+    # fixed by #351 for the conventional SCF: Tv 0.016-0.26 and atoms below 0.1 for PM6, AM1 and RM1.
+    dict(id='NDDO-periodic', methods=['PM6', 'AM1', 'RM1'], mozyme=False,
+         systems=['water_box', 'lif'], kind=None, max_abs=0.3,
+         note='what is left of the NDDO periodic gradient error after #351, conventional SCF: Tv 0.26 on '
+              'rattled LiF with AM1, 0.02-0.05 otherwise'),
+    dict(id='NDDO-periodic-MOZYME', methods=['PM6', 'AM1', 'RM1'], mozyme=True,
+         systems=['water_box', 'lif'], kind=None, max_abs=2.0,
+         note='the MOZYME periodic Tv error, which #351 does not fix: 1.8 on rattled LiF with AM1, 0.22 '
+              'with PM6, 0.12-0.15 on the water box; atoms below 0.1'),
+    dict(id='NDDO-periodic-dispersion', methods=['PM6-D3', 'PM6-D3H4', 'PM6-DH+', 'PM6-DH2'],
+         systems=['water_box', 'lif'], kind=None, max_abs=4.5, max_rel=0.003,
+         note='periodic errors of the dispersion and H-bond terms, fixed by #342 and #353: up to 4.0 on '
+              'rattled LiF (PM6-D3H4, conventional; #351 removed an NDDO error that partly cancelled it). '
+              'With #342, #351 and #353 (local-all) these are below 0.25 conventional and 0.9 MOZYME: '
+              'tighten then'),
     # #342 (dispersion and H-bond gradients in solids) takes PM7 on LiF from 3.4 to 0.33, PM6-ORG on
     # the water box from 26 to 2.6 and PM6-D3H4 from 7.7 to 0.75; the bounds below fail without it.
     dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=8.0,
@@ -91,6 +102,10 @@ KNOWN_ISSUES = [
          note='EH_plus (PM7, PM6-DH+) / H_bonds4 (PM6-D3H4, PM6-ORG) H-bond angles computed without '
               'cell images for H-bonds across a cell face (fixed by #353): with #342 up to 5.3 '
               '(PM7, PM6-DH+ Tv); without #342 PM6-ORG reaches 26'),
+    dict(id='NDDO-periodic-hbface', methods=['AM1'], systems=['hbface_box'], kind='Tv', max_abs=1.0,
+         note='the NDDO periodic Tv error on hbface_box, about 0.3 for AM1 (fixed by #351, which takes it '
+              'to 0.1; then remove this entry). Tv only and bounded at 1.0, so the H-N-C=O torsion error '
+              'fixed by #350 (atoms 1.9, Tv 22) still fails'),
 ]
 
 
@@ -499,7 +514,7 @@ def main(argv=None):
         p.add_argument('--n-atom-coords', type=int, default=N_ATOM_COORDS)
         p.add_argument('--scfcrt', type=float, default=None,
                        help=f'SCF criterion for MOZYME cases, kcal/mol (default {MOZYME_SCFCRT}; '
-                            '0 = MOPAC default 1e-2)')
+                            '0 = PRECISE, which MOPAC before #348 dropped for MOZYME)')
     rep = sub.add_parser('report', help='markdown report from a results file')
     rep.add_argument('--results', required=True)
     rep.add_argument('--report', required=True)

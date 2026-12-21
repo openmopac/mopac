@@ -192,8 +192,8 @@ contains
     end select
     methods(i) = .true.
     keywrd = trim(keywrd) // methods_keys(i)
-    ! feathered interactions for PM6-ORG and PM7, or for MOZYME calculations of PM6-based models
-    l_feather = (methods(14) .or. methods(18) .or. index(keywrd, " MOZ") /= 0 .and. (index(keywrd, " PM6") /= 0))
+    ! feathered interactions only for the models defined with them: PM6-ORG and PM7
+    l_feather = (methods(14) .or. methods(18))
     ! check for use of COSMO model
     if (system%epsilon /= 1.d0) then
       iseps = .true.

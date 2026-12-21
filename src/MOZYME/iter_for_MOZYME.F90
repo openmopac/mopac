@@ -65,8 +65,6 @@ subroutine iter_for_MOZYME (ee)
     integer, external :: ijbo
     logical, external :: PLS_faulty
     double precision, external :: helecz, reada, seconds
-    integer, dimension (:), allocatable :: iwork
-    double precision, dimension (:), allocatable :: rwork
     add_niter = 0
     tstart = seconds(1)
 !
@@ -222,104 +220,8 @@ subroutine iter_for_MOZYME (ee)
       do
         call tidy (noccupied, ncf, icocc, icocc_dim, cocc, cocc_dim, nncf, ncocc, lno, mn, 1)
         if (moperr) then
-!
-!  During a run of "tidy", the amount of expansion space for the LMO's to use had
-!  become small.  The LMOs were stored to disc.  The old arrays will now be deleted
-!  and re-created 60% larger than before.  Then the LMOs are read off disc
-!
-          if (use_disk) then
-            deallocate (icocc, cocc, icvir, cvir)
-
-!
-!  Re-allocate more memory
-!
-            icocc_dim = Nint(icocc_dim*1.6)
-            cocc_dim = Nint(cocc_dim*1.6)
-            icvir_dim = Nint(icvir_dim*1.6)
-            cvir_dim = Nint(cvir_dim*1.6)
-            allocate (icocc(icocc_dim), cocc(cocc_dim), &
-                  & icvir(icvir_dim), cvir(cvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-!
-!  Read in old density
-!
-            call pinout (0, .false.)
-          else
-!
-!  Re-allocate LMO memory without use of disk
-!
-            allocate (iwork(icocc_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            iwork = icocc
-            deallocate (icocc)
-            allocate (icocc(Nint(icocc_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            icocc(:icocc_dim) = iwork(:icocc_dim)
-            icocc(icocc_dim+1:) = 0
-            icocc_dim = Nint(icocc_dim*1.6)
-            deallocate (iwork)
-
-            allocate (rwork(cocc_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            rwork = cocc
-            deallocate (cocc)
-            allocate (cocc(Nint(cocc_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            cocc(:cocc_dim) = rwork(:cocc_dim)
-            cocc(cocc_dim+1:) = 0.0d0
-            cocc_dim = Nint(cocc_dim*1.6)
-            deallocate (rwork)
-
-            allocate (iwork(icvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            iwork = icvir
-            deallocate (icvir)
-            allocate (icvir(Nint(icvir_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            icvir(:icvir_dim) = iwork(:icvir_dim)
-            icvir(icvir_dim+1:) = 0
-            icvir_dim = Nint(icvir_dim*1.6)
-            deallocate (iwork)
-
-            allocate (rwork(cvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            rwork = cvir
-            deallocate (cvir)
-            allocate (cvir(Nint(cvir_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            cvir(:cvir_dim) = rwork(:cvir_dim)
-            cvir(cvir_dim+1:) = 0.0d0
-            cvir_dim = Nint(cvir_dim*1.6)
-            deallocate (rwork)
-          end if
-          moperr = .false.
+          call expand_lmo_storage(i)
+          if (i /= 0) return
         else
           exit
         end if
@@ -327,101 +229,8 @@ subroutine iter_for_MOZYME (ee)
       do
         call tidy (nvirtual, nce, icvir, icvir_dim, cvir, cvir_dim, nnce, ncvir, lnv, mn, 2)
         if (moperr) then
-!  Delete old memory
-!
-          if (use_disk) then
-            deallocate (icocc, cocc, icvir, cvir)
-
-!
-!  Re-allocate more memory
-!
-            icocc_dim = Nint(icocc_dim*1.6)
-            cocc_dim = Nint(cocc_dim*1.6)
-            icvir_dim = Nint(icvir_dim*1.6)
-            cvir_dim = Nint(cvir_dim*1.6)
-            allocate (icocc(icocc_dim), cocc(cocc_dim), &
-                  & icvir(icvir_dim), cvir(cvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-!
-!  Read in old density
-!
-            call pinout (0, .false.)
-          else
-!
-!  Re-allocate LMO memory without use of disk
-!
-            allocate (iwork(icocc_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            iwork = icocc
-            deallocate (icocc)
-            allocate (icocc(Nint(icocc_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            icocc(:icocc_dim) = iwork(:icocc_dim)
-            icocc(icocc_dim+1:) = 0
-            icocc_dim = Nint(icocc_dim*1.6)
-            deallocate (iwork)
-
-            allocate (rwork(cocc_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            rwork = cocc
-            deallocate (cocc)
-            allocate (cocc(Nint(cocc_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            cocc(:cocc_dim) = rwork(:cocc_dim)
-            cocc(cocc_dim+1:) = 0.0d0
-            cocc_dim = Nint(cocc_dim*1.6)
-            deallocate (rwork)
-
-            allocate (iwork(icvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            iwork = icvir
-            deallocate (icvir)
-            allocate (icvir(Nint(icvir_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            icvir(:icvir_dim) = iwork(:icvir_dim)
-            icvir(icvir_dim+1:) = 0
-            icvir_dim = Nint(icvir_dim*1.6)
-            deallocate (iwork)
-
-            allocate (rwork(cvir_dim), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            rwork = cvir
-            deallocate (cvir)
-            allocate (cvir(Nint(cvir_dim*1.6)), stat = i)
-            if (i /= 0) then
-              call memory_error(" iter_for MOZYME")
-              return
-            end if
-            cvir(:cvir_dim) = rwork(:cvir_dim)
-            cvir(cvir_dim+1:) = 0.0d0
-            cvir_dim = Nint(cvir_dim*1.6)
-            deallocate (rwork)
-          end if
-          moperr = .false.
+          call expand_lmo_storage(i)
+          if (i /= 0) return
         else
           exit
         end if
@@ -690,4 +499,103 @@ subroutine iter_for_MOZYME (ee)
     end if
     nmol = numcal
     return
+  contains
+
+    subroutine expand_lmo_storage(i)
+      integer, intent(out) :: i
+      integer, dimension(:), allocatable :: iwork
+      double precision, dimension(:), allocatable :: rwork
+
+      ! Increase occupied and virtual LMO storage by 60%.
+      if (use_disk) then
+        deallocate (icocc, cocc, icvir, cvir)
+
+        ! Re-allocate more memory
+        icocc_dim = Nint(icocc_dim*1.6)
+        cocc_dim = Nint(cocc_dim*1.6)
+        icvir_dim = Nint(icvir_dim*1.6)
+        cvir_dim = Nint(cvir_dim*1.6)
+        allocate (icocc(icocc_dim), cocc(cocc_dim), &
+              & icvir(icvir_dim), cvir(cvir_dim), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+
+        ! Read in old density
+        call pinout (0, .false.)
+      else
+
+        ! Re-allocate LMO memory without use of disk
+        allocate (iwork(icocc_dim), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        iwork = icocc
+        deallocate (icocc)
+        allocate (icocc(Nint(icocc_dim*1.6)), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        icocc(:icocc_dim) = iwork(:icocc_dim)
+        icocc(icocc_dim+1:) = 0
+        icocc_dim = Nint(icocc_dim*1.6)
+        deallocate (iwork)
+
+        allocate (rwork(cocc_dim), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        rwork = cocc
+        deallocate (cocc)
+        allocate (cocc(Nint(cocc_dim*1.6)), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        cocc(:cocc_dim) = rwork(:cocc_dim)
+        cocc(cocc_dim+1:) = 0.0d0
+        cocc_dim = Nint(cocc_dim*1.6)
+        deallocate (rwork)
+
+        allocate (iwork(icvir_dim), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        iwork = icvir
+        deallocate (icvir)
+        allocate (icvir(Nint(icvir_dim*1.6)), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        icvir(:icvir_dim) = iwork(:icvir_dim)
+        icvir(icvir_dim+1:) = 0
+        icvir_dim = Nint(icvir_dim*1.6)
+        deallocate (iwork)
+
+        allocate (rwork(cvir_dim), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        rwork = cvir
+        deallocate (cvir)
+        allocate (cvir(Nint(cvir_dim*1.6)), stat = i)
+        if (i /= 0) then
+          call memory_error(" iter_for MOZYME")
+          return
+        end if
+        cvir(:cvir_dim) = rwork(:cvir_dim)
+        cvir(cvir_dim+1:) = 0.0d0
+        cvir_dim = Nint(cvir_dim*1.6)
+        deallocate (rwork)
+      end if
+      moperr = .false.
+    end subroutine expand_lmo_storage
+
     end subroutine iter_for_MOZYME

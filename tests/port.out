@@ -68553,6 +68553,12 @@ OPEN(2,3) symoir
            Empirical Formula: H16  =    16 atoms
 
 
+          WARNING: The unit cell is small: its narrowest width is 4.41 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
 
       RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 8
 
@@ -68666,6 +68672,7 @@ OPEN(2,3) symoir
 
 
           FINAL HEAT OF FORMATION =        -77.08943 KCAL/MOL =    -322.54216 KJ/MOL
+          NOTE: Small unit cell (4.41 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =         -4.81809 KCAL, for 16 unit cells, unit cell = H1
 
 
