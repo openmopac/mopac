@@ -34,6 +34,9 @@ endmacro()
 # gradients (PM7 with its C#C term; PM6) and a periodic cell, whose Tv error is the known,
 # bounded NDDO-Tv issue (an expected failure until fixed; a larger error fails).
 add_fd_test(fd-fast-yne-PM7 consistency-fast yne PM7 --n-atom-coords 6)
+# MOZYME with PRECISE (--scfcrt 0 passes PRECISE, not SCFCRT=): #348 keeps PRECISE for MOZYME;
+# before it, MOPAC dropped it and the PM7 gradient missed finite differences by 1.3 kcal/mol/A.
+add_fd_test(fd-fast-yne-PM7-moz-precise consistency-fast yne PM7 --mozyme --scfcrt 0 --n-atom-coords 6)
 add_fd_test(fd-fast-water_cluster-PM6 consistency-fast water_cluster PM6 --n-atom-coords 6)
 add_fd_test(fd-fast-water_box-PM6 consistency-fast water_box PM6 --n-atom-coords 3)
 
