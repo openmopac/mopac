@@ -14,7 +14,7 @@
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Tue Dec 15 14:43:27 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Mon Dec 21 15:10:57 2026  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
@@ -254,10 +254,9 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
           NO CHARGES FOUND.
 
           COMPUTED CHARGE ON SYSTEM: +0
- Overlap Cutoff Distance:                                   7.000000 CUTOFS
- Cutoff for quadrupolar and higher 2-electron integrals:    3.900000 CUTOF2
- Cutoff for dipolar integrals:                              4.000000 CUTOF1
- Madelung cutoff:                                          30.000000 CUTOFP
+
+          Cutoffs: NDDO integrals within  3.90 A (CUTOF2), dipoles to  4.00 A (CUTOF1), overlaps within  7.00 A (CUTOFS)
+                   long-range electrostatics truncated at 30.00 A (CUTOFP)
 
                    THE SYSTEM IS A SOLID
 
@@ -281,7 +280,7 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
                               PM7 CALCULATION
                                                        MOPAC v23.2.6 MacOS
-                                                       Tue Dec 15 14:43:30 2026
+                                                       Mon Dec 21 15:11:00 2026
 
 
 
@@ -316,8 +315,8 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      2.945 SECONDS
-          COMPUTATION TIME        =      2.600 SECONDS
+          WALL-CLOCK TIME         =      2.273 SECONDS
+          COMPUTATION TIME        =      2.086 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -862,6 +861,6 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
 
 
- TOTAL JOB TIME:             2.96 SECONDS
+ TOTAL JOB TIME:             2.29 SECONDS
 
  == MOPAC DONE ==

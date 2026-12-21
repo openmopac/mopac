@@ -90,12 +90,42 @@ contains
       state%iorbs = create_copy(iorbs, [numat])
       state%ncf = create_copy(ncf, [noccupied])
       state%nce = create_copy(nce, [nvirtual])
-      state%icocc = create_copy(icocc, [icocc_dim])
-      state%icvir = create_copy(icvir, [icvir_dim])
-      state%cocc = create_copy(cocc, [cocc_dim])
-      state%cvir = create_copy(cvir, [cvir_dim])
+      ! mozyme_load expects the LMOs packed from the start of the arrays, in order, as
+      ! pinout writes them; the live arrays have free space between LMOs (see tidy)
+      call pack_lmos(noccupied, ncf, nncf, ncocc, icocc, icocc_dim, cocc, cocc_dim, &
+        state%icocc, state%cocc)
+      call pack_lmos(nvirtual, nce, nnce, ncvir, icvir, icvir_dim, cvir, cvir_dim, &
+        state%icvir, state%cvir)
     end if
   end subroutine mozyme_save
+
+  subroutine pack_lmos(nmos, nc, nnc, ncmo, ic, ic_dim, c, c_dim, ic_out, c_out)
+    integer, intent(in) :: nmos, ic_dim, c_dim
+    integer, intent(in) :: nc(nmos), nnc(nmos), ncmo(nmos), ic(ic_dim)
+    double precision, intent(in) :: c(c_dim)
+    type(c_ptr), intent(out) :: ic_out, c_out
+    integer, allocatable :: ic_t(:)
+    double precision, allocatable :: c_t(:)
+    integer :: i, j, l, li, lc
+    allocate (ic_t(ic_dim), c_t(c_dim))
+    ic_t = 0
+    c_t = 0.d0
+    li = 0
+    lc = 0
+    do i = 1, nmos
+      l = 0
+      do j = nnc(i) + 1, nnc(i) + nc(i)
+        li = li + 1
+        ic_t(li) = ic(j)
+        l = l + iorbs(ic(j))
+      end do
+      c_t(lc + 1:lc + l) = c(ncmo(i) + 1:ncmo(i) + l)
+      lc = lc + l
+    end do
+    ic_out = create_copy(ic_t, [ic_dim])
+    c_out = create_copy(c_t, [c_dim])
+    deallocate (ic_t, c_t)
+  end subroutine pack_lmos
 
   ! load MOZYME density matrix, or construct initial guess
   module subroutine mozyme_load(state)

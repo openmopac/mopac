@@ -14,7 +14,7 @@
 ! limitations under the License.
 
 subroutine iter_for_MOZYME (ee)
-    use molkst_C, only: norbs, step_num, numcal, numcal0, nscf, escf, &
+    use molkst_C, only: norbs, step_num, numcal, numcal0, numcal_silent, nscf, escf, &
        & numat,  enuclr, atheat, emin, keywrd, moperr, line, use_disk
 !
     use chanel_C, only: iw, iend, end_fn
@@ -321,6 +321,7 @@ subroutine iter_for_MOZYME (ee)
 !  This corrects the fault.
 !
           numcal = numcal + 1
+          numcal_silent = numcal_silent + 1  !  not a new calculation for the output
           add_niter = niter
           if (use_disk) call pinout(1, .false.)
           call l_control("OLDEN", len_trim("OLDEN"), 1)
