@@ -60,6 +60,7 @@ add_mopac_test(pdb_compare5 "Compare_PDB_Bacteriorhodopsin_1AP9_and_1BRR.mop;Bac
 add_mopac_test(pdb_compare6 "Compare_PDB_Bacteriorhodopsin_1AP9_and_1AT9.mop")
 set_tests_properties(pdb_compare2 pdb_compare3 pdb_compare4 pdb_compare5 pdb_compare6 PROPERTIES DEPENDS "add-h;add-h2") # uses ADD-H_Bacteriorhodopsin_1AP9.arc & ADD-H_Bacteriorhodopsin_1AT9.arc or Bacteriorhodopsin_1AP9.ent & Bacteriorhodopsin_1AT9.ent
 add_mopac_test(locate_ts "Locate_TS.mop;Cyclobutadiene_1.arc;Cyclobutadiene_2.arc")
+add_mopac_test(mozyme-pm6-water "mozyme_pm6_water.mop") # MOZYME PM6 heat = conventional (#352)
 add_mopac_test(ionize "IONIZE.mop;Neutral.mop")
 add_mopac_test(salt "SALT.mop")
 set_tests_properties(salt PROPERTIES DEPENDS ionize) # uses Neutral.mop
