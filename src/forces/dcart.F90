@@ -58,14 +58,14 @@
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
       integer :: icalcn, icuc, numtot, i, j, ii, iii, im1, if, il, jj, &
-        jjj, jf, jl, kkkk, ik, jk, kl, l, ij, k, loop, i2, j2, Si, O, H
+        jjj, jf, jl, kkkk, kmin, ik, jk, kl, l, ij, k, loop, i2, j2, Si, O, H
       double precision, dimension(3,numat) :: work2
       double precision, dimension(171) :: pdi, padi, pbdi
       double precision, dimension(3,2) :: cdi
       double precision, dimension(numat) :: q
       integer :: ndi(2), ione
       double precision :: chnge, chnge2, const, aa, ee, deriv, del, &
-        sum, sumx, sumy, sumz, half, rij, der, dstat(3) = 0.d0
+        sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0
       double precision, external :: derp, Si_O_H_bond_correction
       logical :: debug, force, large, refeps, point
       integer, external :: ijbo
@@ -245,6 +245,32 @@
               end if
             end do
           end if
+!
+!   In solids, find the image of atom jj nearest atom ii: as in SOLROT, only
+!   that image contributes exchange integrals, and none for ii == jj.  Ties
+!   are broken exactly as in SOLROT (first image in loop order).
+!   (MOZYME does not use this yet; see DHC.)
+!
+          kmin = 0
+          if (id /= 0 .and. ii /= jj .and. .not. mozyme) then
+            rmin = huge(1.d0)
+            kkkk = 0
+            do ik = -l1u, l1u
+              do jk = -l2u, l2u
+                do kl = -l3u, l3u
+                  kkkk = kkkk + 1
+                  cdi(:,1) = coord(:,jj) + tvec(:,1)*ik + tvec(:,2)*jk + tvec(:,3)*kl
+                  rij = (cdi(1, 1)-cdi(1, 2)) ** 2 &
+                       & + (cdi(2, 1)-cdi(2, 2)) ** 2 &
+                       & + (cdi(3, 1)-cdi(3, 2)) ** 2
+                  if (rij < rmin - 1.d-8) then
+                    rmin = rij
+                    kmin = kkkk
+                  end if
+                end do
+              end do
+            end do
+          end if
           kkkk = 0
           do ik = -l1u, l1u
             do jk = -l2u, l2u
@@ -283,15 +309,15 @@
                    cdi(1,1) = cdi(1,1) + chnge2
                    cdi(2,1) = cdi(2,1) + chnge2
                    cdi(3,1) = cdi(3,1) + chnge2
-                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1)
+                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
                   end if
                   do k = 1, 3
                     if (force) then
                       cdi(k,2) = cdi(k,2) - chnge2
-                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1)
+                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
                     end if
                     cdi(k,2) = cdi(k,2) + chnge
-                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2)
+                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2, kkkk == kmin)
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
