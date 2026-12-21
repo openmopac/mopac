@@ -1123,7 +1123,7 @@ subroutine formd (eigval, fx, nvar, dmax, ddmin, ts, lorjk, rrscal, &
     integer :: i, it, j, jt, ncnt, newmod
     integer, save :: icalcn = 0
     double precision, parameter :: big = 1.0d+3, half = 0.5d0
-    double precision, save :: eone, eigit
+    double precision, save :: eone = 0.d0, eigit = 0.d0   ! eigit is set only for TS; it is read in a non-short-circuit test
     double precision, parameter :: tmtwo = 1.0d-2
     double precision :: bl, bu, d2max, fl, fm, fu, ssmax, ssmin, &
          & sstoll, temp, xlambda, lambda, lambda0, sstep, store_ddx
