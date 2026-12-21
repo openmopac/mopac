@@ -22,8 +22,15 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
     integer, intent (inout) :: iemax, iemin
     double precision, intent (in) :: emin, escf, selcon, tstart
     double precision, external :: seconds
-    logical :: scf1 = .false., tlimit
+    logical :: scf1 = .false., tlimit, stalled, user_scf
+    !
+    !  Default MOZYME criteria (scfcri, without PRECISE), and the window, in iterations, over
+    !  which PLS must fall by 10% to count as still converging (see below).
+    !
+    double precision, parameter :: selcon_default = 1.d-2, fmo_default = 5.d0*selcon_default
+    integer, parameter :: n_stall = 10
     integer :: i, iemax1, iemin1
+    double precision :: pls_hist(2*n_stall) = 0.d0
     double precision :: energy_test, fmo_test, tnow
     double precision, dimension (10) :: escf0
     data escf0 / 10 * 0.d0 /
@@ -34,11 +41,30 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
    !
     energy_test = selcon
     fmo_test = selcon * 5.0d0
+    !
+    !  With a criterion tighter than the default (PRECISE, SCFCRT, RELSCF), the 2 by 2 rotations
+    !  of diagg2 can leave PLS, the largest occ-vir element, on a plateau above fmo_test
+    !  (about 1.d-3; the largest element changes sign on every iteration).  The SCF is then as
+    !  converged as diagg2 can make it: accept it once the smallest PLS of the last n_stall
+    !  iterations is not 10% below the smallest of the n_stall before them, and the default
+    !  criteria are satisfied, rather than iterate to itrmax and fail.  Iterations whose PLS is
+    !  zero are not used: in a solid the first iterations print PLS = 0 before the occupied-virtual
+    !  interactions exist, and a zero in the older window would make any later PLS look stalled.
+    !  Iteration 1 is not used either: when the SCF starts from an earlier density, its PLS can be
+    !  far below the later ones.
+    !
+    pls_hist(2:) = pls_hist(:2*n_stall - 1)
+    pls_hist(1) = ovmax
+    stalled = (selcon < selcon_default .and. niter > 2*n_stall .and. ovmax < fmo_default .and. &
+      Abs (energy_diff) < selcon_default)
+    if (stalled) stalled = (minval(pls_hist) > 0.d0)
+    if (stalled) stalled = (minval(pls_hist(:n_stall)) > 0.9d0*minval(pls_hist(n_stall + 1:)))
+    if (stalled) scf1 = .true.
 
     tlimit = index(keywrd,' CYCLES') + index(keywrd,' BIGCYCLES') == 0
     tnow = seconds(2)
     if (ovmax < fmo_test .and. Abs (energy_diff) < energy_test &
-         & .and. scf1 .or. niter > itrmax &
+         & .and. scf1 .or. stalled .or. niter > itrmax &
          & .or. (tlimit .and. tnow - tstart >= tleft)) then
       okscf = .true.
       if (scf1) then
@@ -49,7 +75,19 @@ subroutine isitsc (escf, selcon, emin, iemin, iemax, okscf, niter, itrmax, tstar
       end if
     else
       scf1 = (ovmax < fmo_test .and. Abs (energy_diff) < energy_test)
-      if (emin /= 0.d0) then
+      !
+      !  The fast exit below accepts an unconverged SCF once the energy is consistently below
+      !  (or above) that of the previous geometry.  When the user asked for a tighter criterion
+      !  (PRECISE, or SCFCRT or RELSCF below the default) they want a converged density, so
+      !  that the gradient is right: no fast exit then.  In a large system the heat can change
+      !  by hundreds of kcal/mol per step, and the fast exit would otherwise end every SCF of
+      !  the optimization after a few iterations, whatever the criterion.  The API always sets
+      !  RELSCF, usually to 1, and the internal tightening of LOCATE-TS is not a user request:
+      !  neither turns the fast exit off.
+      !
+      user_scf = index(keywrd, " PRECISE") /= 0 .or. &
+        (index(keywrd, " SCFCRT") + index(keywrd, " RELSCF") /= 0 .and. selcon < selcon_default)
+      if (emin /= 0.d0 .and. .not. user_scf) then
         !*****************************************************************
         !
         !  THE FOLLOWING TESTS ARE INTENDED TO ALLOW A FAST EXIT FROM

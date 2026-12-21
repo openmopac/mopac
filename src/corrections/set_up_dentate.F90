@@ -141,11 +141,12 @@
 !   Add a molecular mechanics correction to all nitrogen atoms that have exactly
 !   three ligands.
 !
-    use common_arrays_C, only : nat, coord, nbonds, ibonds
+    use common_arrays_C, only : nat, nbonds, ibonds
     use molkst_C, only : numat, method_pm6, method_pm7, method_pm6_org, method_pm8
     implicit none
     integer :: i, j
-    double precision :: correction, sum
+    double precision :: correction, sum, v(3,4)
+    integer :: cell(3,4)
     double precision, external :: nsp2_atom_correction
     if ( .not. (method_pm6 .or. method_pm7 .or. method_pm6_org .or. method_pm8)) then
       nsp2_correction = 0.d0
@@ -159,7 +160,12 @@
         if (nat(ibonds(2,i)) == 1) j = j + 1
         if (nat(ibonds(3,i)) == 1) j = j + 1
         if ( j < 2) then
-          sum = nsp2_atom_correction(coord, i, ibonds(1,i), ibonds(2,i), ibonds(3,i))
+!
+!  Use the image of each ligand nearest to the nitrogen (in a solid, a ligand can be
+!  across a face of the unit cell).  nsp2_correction_deriv uses the same positions.
+!
+          call nsp2_center(i, v, cell)
+          sum = nsp2_atom_correction(v, 1, 2, 3, 4)
           correction = correction + sum
          end if
       end if
@@ -367,3 +373,160 @@
         Si_O_H_bond_correction = 15.d0*(angle - ref_angle)**2*exp(-33.d0*max(0.d0, r_Si_O))*exp(-68.d0*max(0.d0, r_O_H ))
         return
       end function Si_O_H_bond_correction
+!
+!
+!
+  subroutine mm_nearest_image(ref, iatom, v, cell)
+!
+!   Molecular-mechanics corrections in solids.
+!
+!   On exit, v is the position of the image of atom iatom nearest to atom ref, relative to
+!   atom ref in the central cell, and cell holds that image's cell indices.  The search is
+!   over the same cells, in the same order, as in dihed, so the dihedral of the H-N-C=O
+!   correction uses these images too.  For a molecule, v = coord(:,iatom) - coord(:,ref)
+!   and cell = 0.
+!
+    use common_arrays_C, only : coord, tvec
+    use molkst_C, only : id, l11, l21, l31
+    implicit none
+    integer, intent (in) :: ref, iatom
+    double precision, intent (out) :: v(3)
+    integer, intent (out) :: cell(3)
+    integer :: ik, jk, kl
+    double precision :: w(3), r2, rmin
+    v = coord(:,iatom) - coord(:,ref)
+    cell = 0
+    if (id == 0) return
+    rmin = 1.d30
+    do ik = -l11, l11
+      do jk = -l21, l21
+        do kl = -l31, l31
+          w = coord(:,iatom) - coord(:,ref) + tvec(:,1)*ik + tvec(:,2)*jk + tvec(:,3)*kl
+          r2 = w(1)**2 + w(2)**2 + w(3)**2
+          if (r2 < rmin) then
+            rmin = r2
+            v = w
+            cell = (/ik, jk, kl/)
+          end if
+        end do
+      end do
+    end do
+  end subroutine mm_nearest_image
+!
+!
+!
+  subroutine mm_add_image_gradient(dxyz, iatom, cell, g)
+!
+!   Add g, the derivative of the energy with respect to the position of the image "cell" of
+!   atom iatom, to dxyz.  dxyz is laid out as dxyz(3, numat*l123): the image (a,b,c) of atom
+!   iatom is in slot l123*(iatom - 1) + ((a + l1u)*(2*l2u + 1) + (b + l2u))*(2*l3u + 1) + c + l3u + 1,
+!   the central cell is (a,b,c) = 0.  The gradient with respect to the translation vectors
+!   comes from the slots, so a term contributes to it only if its atoms are in different
+!   cells.  For a molecule, l123 = 1 and the slot is iatom.
+!
+    use molkst_C, only : numat, l1u, l2u, l3u, l123
+    implicit none
+    integer, intent (in) :: iatom, cell(3)
+    double precision, intent (in) :: g(3)
+    double precision, intent (inout) :: dxyz(3, numat*l123)
+    integer :: islot
+    islot = l123*(iatom - 1) + ((cell(1) + l1u)*(2*l2u + 1) + (cell(2) + l2u))*(2*l3u + 1) &
+      + cell(3) + l3u + 1
+    dxyz(:,islot) = dxyz(:,islot) + g
+  end subroutine mm_add_image_gradient
+!
+!
+!
+  subroutine nsp2_center(n, v, cell)
+!
+!   Positions, relative to nitrogen atom n, of n (v(:,1)) and of the images of its three
+!   ligands ibonds(1:3,n) nearest to it (v(:,2:4)), with their cell indices.
+!
+    use common_arrays_C, only : ibonds
+    implicit none
+    integer, intent (in) :: n
+    double precision, intent (out) :: v(3,4)
+    integer, intent (out) :: cell(3,4)
+    integer :: j
+    v(:,1) = 0.d0
+    cell(:,1) = 0
+    do j = 1, 3
+      call mm_nearest_image(n, ibonds(j,n), v(:,j+1), cell(:,j+1))
+    end do
+  end subroutine nsp2_center
+!
+!
+!
+  subroutine nsp2_correction_deriv(dxyz)
+!
+!   Derivative of nsp2_correction: the same nitrogen atoms, ligands and images.
+!   dxyz(3, numat*l123) is in kcal/mol/Angstrom.
+!
+    use common_arrays_C, only : nat, nbonds, ibonds
+    use molkst_C, only : numat, l123
+    implicit none
+    double precision, intent (inout) :: dxyz(3, numat*l123)
+    integer :: i, j, k, nh, atoms(4), cell(3,4)
+    double precision :: v(3,4), g(3), e_minus, e_plus
+    double precision, parameter :: del = 1.d-6
+    double precision, external :: nsp2_atom_correction
+    do i = 1, numat
+      if (nat(i) /= 7 .or. nbonds(i) /= 3) cycle
+      nh = 0
+      do j = 1, 3
+        if (nat(ibonds(j,i)) == 1) nh = nh + 1
+      end do
+      if (nh >= 2) cycle
+      call nsp2_center(i, v, cell)
+      atoms(1) = i
+      atoms(2:4) = ibonds(1:3,i)
+      do j = 1, 4
+        do k = 1, 3
+          v(k,j) = v(k,j) - del
+          e_minus = nsp2_atom_correction(v, 1, 2, 3, 4)
+          v(k,j) = v(k,j) + 2.d0*del
+          e_plus = nsp2_atom_correction(v, 1, 2, 3, 4)
+          v(k,j) = v(k,j) - del
+          g(k) = (e_plus - e_minus)/(2.d0*del)
+        end do
+        call mm_add_image_gradient(dxyz, atoms(j), cell(:,j), g)
+      end do
+    end do
+  end subroutine nsp2_correction_deriv
+!
+!
+!
+  subroutine nhco_correction_deriv(dxyz)
+!
+!   Derivative of the molecular-mechanics correction to the X-N-C=O torsion,
+!   sum of htype*sin(angle)**2 over the nnhco dihedrals nhco(1:4,i) (see setup_nhco, compfg).
+!   dihed measures the dihedral with the images of atoms nhco(1,i), nhco(2,i) and nhco(4,i)
+!   nearest to the nitrogen, nhco(3,i); the gradient goes to those images.
+!   dxyz(3, numat*l123) is in kcal/mol/Angstrom.
+!
+    use molkst_C, only : numat, l123
+    use molmec_C, only : nnhco, nhco, htype
+    implicit none
+    double precision, intent (inout) :: dxyz(3, numat*l123)
+    integer :: i, j, k, cell(3,4)
+    double precision :: v(3,4), g(3), angle, e_minus, e_plus
+    double precision, parameter :: del = 1.d-6
+    do i = 1, nnhco
+      do j = 1, 4
+        call mm_nearest_image(nhco(3,i), nhco(j,i), v(:,j), cell(:,j))
+      end do
+      do j = 1, 4
+        do k = 1, 3
+          v(k,j) = v(k,j) - del
+          call dihed (v, 1, 2, 3, 4, angle)
+          e_minus = htype*sin(angle)**2
+          v(k,j) = v(k,j) + 2.d0*del
+          call dihed (v, 1, 2, 3, 4, angle)
+          e_plus = htype*sin(angle)**2
+          v(k,j) = v(k,j) - del
+          g(k) = (e_plus - e_minus)/(2.d0*del)
+        end do
+        call mm_add_image_gradient(dxyz, nhco(j,i), cell(:,j), g)
+      end do
+    end do
+  end subroutine nhco_correction_deriv

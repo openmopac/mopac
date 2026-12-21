@@ -2814,15 +2814,15 @@ subroutine test_crystal1(nfail)
     allocate(test_target%lattice_update(3*3))
     test_target%lattice_update = test_in%lattice
     allocate(test_target%lattice_deriv(3*3))
-    test_target%lattice_deriv(1) = 0.789858d0
-    test_target%lattice_deriv(2) = 0.794858d0
-    test_target%lattice_deriv(3) = -0.823270d0
-    test_target%lattice_deriv(4) = 0.804858d0
-    test_target%lattice_deriv(5) = -0.818529d0
-    test_target%lattice_deriv(6) = 0.820482d0
-    test_target%lattice_deriv(7) = -0.817673d0
-    test_target%lattice_deriv(8) = 0.823382d0
-    test_target%lattice_deriv(9) = 0.837838d0
+    test_target%lattice_deriv(1) = 0.936388d0
+    test_target%lattice_deriv(2) = 0.953483d0
+    test_target%lattice_deriv(3) = -0.994023d0
+    test_target%lattice_deriv(4) = 1.044000d0
+    test_target%lattice_deriv(5) = -1.043599d0
+    test_target%lattice_deriv(6) = 1.033445d0
+    test_target%lattice_deriv(7) = -1.111259d0
+    test_target%lattice_deriv(8) = 1.104572d0
+    test_target%lattice_deriv(9) = 1.156978d0
     allocate(test_target%charge(54))
     test_target%charge(1) = 0.855660d0
     test_target%charge(2) = -0.855642d0
@@ -2879,12 +2879,12 @@ subroutine test_crystal1(nfail)
     test_target%charge(53) = 0.855636d0
     test_target%charge(54) = -0.855641d0
     test_target%dipole(:) = 0.0d0
-    test_target%stress(1) = 0.198d0
-    test_target%stress(2) = 0.194d0
-    test_target%stress(3) = 0.194d0
-    test_target%stress(4) = 0.001d0
-    test_target%stress(5) = 0.000d0
-    test_target%stress(6) = 0.002d0
+    test_target%stress(1) = 0.282d0
+    test_target%stress(2) = 0.266d0
+    test_target%stress(3) = 0.265d0
+    test_target%stress(4) = 0.008d0
+    test_target%stress(5) = 0.004d0
+    test_target%stress(6) = 0.013d0
     allocate(test_target%bond_index(55))
     do i = 1, 55
         test_target%bond_index(i) = 1 + 7*(i-1)

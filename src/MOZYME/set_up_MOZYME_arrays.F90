@@ -37,7 +37,8 @@
   call delete_MOZYME_arrays()
   allocate (iorbs(numat), stat = i)
     if (i /= 0) then
-
+      call memory_error("set_up_MOZYME_arrays")
+      return
     end if
     iorbs = nlast - nfirst + 1
 !
@@ -93,7 +94,7 @@
     end if
     allocate(dxyz(3*numat*l123), errfn(3*numat*l123), stat = i)
     j = j + i
-    dxyz = 0.d0
+    if (i == 0) dxyz = 0.d0
   end if
   allocate(p1(norbs), p2(norbs), p3(norbs), nfmo(norbs), idiag(norbs), stat = i)
   j = j + i
@@ -104,10 +105,12 @@
     j = j + i
   else
     allocate(  partf(1), partp(1), parth(1), stat = i)
+    j = j + i
     mode = 0
   end if
   fmo_dim = Min(300, norbs)*norbs
   allocate (fmo(fmo_dim), ifmo(2,fmo_dim), stat = i)
+  j = j + i
   if (j /= 0) then
     call mopend("Failed to assign memory in MOZYME")
     return
@@ -178,14 +181,12 @@
     if (allocated(kopt))       deallocate(kopt)
     if (allocated(ncf))        deallocate(ncf)
     if (allocated(nce))        deallocate(nce)
-    if (allocated(pbold2))     deallocate(pbold2)
     if (allocated(ifact))      deallocate(ifact)
     if (allocated(cocc))       deallocate(cocc)
     if (allocated(cvir))       deallocate(cvir)
     if (allocated(q))          deallocate(q)
     if (allocated(dxyz))       deallocate(dxyz)
     if (allocated(errfn))      deallocate(errfn)
-    if (allocated(pold))       deallocate(pold)
     if (allocated(p1))         deallocate(p1)
     if (allocated(p2))         deallocate(p2)
     if (allocated(p3))         deallocate(p3)

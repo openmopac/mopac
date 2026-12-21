@@ -14,7 +14,7 @@
                               PM6-ORG CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Tue Dec 15 14:43:26 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 11)             Mon Dec 21 09:52:53 2026  *
  *  PM6-ORG    - The PM6-ORG Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
@@ -250,6 +250,12 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
            Empirical Formula: H64 O32  =    96 atoms
 
 
+          WARNING: The unit cell is small: its narrowest width is 11.00 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
           NO CHARGES FOUND.
 
           COMPUTED CHARGE ON SYSTEM: +0
@@ -280,12 +286,13 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
                               PM6-ORG CALCULATION
                                                        MOPAC v23.2.6 MacOS
-                                                       Tue Dec 15 14:43:27 2026
+                                                       Mon Dec 21 09:52:53 2026
 
 
 
 
           FINAL HEAT OF FORMATION =      -1652.91463 KCAL/MOL =   -6915.79483 KJ/MOL
+          NOTE: Small unit cell (11.00 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =        -51.65358 KCAL, for 32 unit cells, unit cell = H2 O1
 
 
@@ -315,8 +322,8 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      1.059 SECONDS
-          COMPUTATION TIME        =      0.935 SECONDS
+          WALL-CLOCK TIME         =      0.926 SECONDS
+          COMPUTATION TIME        =      0.911 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -861,6 +868,6 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
 
 
- TOTAL JOB TIME:             1.11 SECONDS
+ TOTAL JOB TIME:             0.94 SECONDS
 
  == MOPAC DONE ==
