@@ -960,7 +960,7 @@ subroutine setcup
    !
    !***********************************************************************
     use molkst_C, only: cutofp, id, keywrd, l1u, l2u, l3u, l123, l11, l21, l31, line, &
-      clower, numat
+      clower, numat, cell_spacing, numcal, small_cell
     use common_arrays_C, only : tvec, coord
     use chanel_C, only: iw
     implicit none
@@ -969,6 +969,13 @@ subroutine setcup
          & r23, r3, tv1, tv2, tv3, vol, sum, lcoord, lcoord_min(3), lcoord_max(3)
     double precision, dimension (3, 3) :: lvec, rvec
     double precision, external :: reada, volume, dot
+    integer, save :: icalcn = 0
+!
+!  Cells whose opposite faces are closer than small_cell Angstroms get a warning: MOPAC
+!  uses only the Gamma point, so the heat per cell can change a lot when the cell is
+!  enlarged (20-water box: 8.45 A, 30 kcal/mol per cell; 16.9 A, converged to 1e-4).
+!
+    cell_spacing = 0.d0
     cutofp = 1.d10
     l1u = 0
     l2u = 0
@@ -1158,6 +1165,34 @@ subroutine setcup
       l3u = 0
     end if
     l123 = (2*l1u + 1)*(2*l2u + 1)*(2*l3u + 1)
+!
+!  Smallest distance between opposite faces of the cell (for a polymer, its repeat
+!  length; for a layer, the in-plane widths).  rvec is normalised so that
+!  rvec(:,i).lvec(:,j) = delta(i,j), so the spacing of the faces normal to rvec(:,i)
+!  is 1/|rvec(:,i)|.
+!
+    cell_spacing = 1.d0/sqrt(dot(rvec(:,1), rvec(:,1), 3))
+    do i = 2, id
+      cell_spacing = min(cell_spacing, 1.d0/sqrt(dot(rvec(:,i), rvec(:,i), 3)))
+    end do
+    if (cell_spacing < small_cell .and. icalcn /= numcal) then
+      icalcn = numcal
+      if (id == 1) then
+        write(iw,'(/10x,a,f0.2,a)')"WARNING: The polymer's repeat unit is short: ", cell_spacing, " Angstroms."
+      else
+        write(iw,'(/10x,a,f0.2,a)')"WARNING: The unit cell is small: its narrowest width is ", cell_spacing, " Angstroms."
+      end if
+      write(iw,'(10x,a)')"MOPAC uses only the Gamma point, so in cells this small the heat of"
+      write(iw,'(10x,a)')"formation per cell can change substantially when the cell is enlarged."
+      if (id == 1) then
+        line = "double the repeat unit"
+      else if (id == 2) then
+        line = "repeat the cell 2x2"
+      else
+        line = "repeat the cell 2x2x2"
+      end if
+      write(iw,'(10x,a,/)')"To check, "//trim(line)//", run again, and compare the heat per original cell."
+    end if
     l11 = min(l1u,1)
     l21 = min(l2u,1)
     l31 = min(l3u,1)
