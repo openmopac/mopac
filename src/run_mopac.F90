@@ -524,6 +524,7 @@
 !
           if (mozyme) then
             call set_up_MOZYME_arrays()
+            if (moperr) return
           else
             if (allocated(p))      deallocate (p)
             if (allocated(pa))     deallocate (pa)
