@@ -31,12 +31,14 @@
 !
       use ef_C, only : nstep, lbfgs_max_coord, lbfgs_max_norm, lbfgs_line_search
 !
+      use lbfgs_precon, only : precon_possible, plbfgs, plbfgs_end
+!
       implicit none
       double precision, intent (inout) :: escf
       double precision, dimension (nvar), intent (inout) ::  xparam
 !
       character :: txt, csave*60, task*60, line1*30
-      logical :: resfil, times, lsave(4), geo_ref, restrt
+      logical :: resfil, times, lsave(4), geo_ref, restrt, use_precon
       integer :: i, icyc, niwa, nwa, maxcyc, alloc_stat, m, isave(44), nflush = 1, &
         n_bad = 0, max_bad
 !
@@ -80,6 +82,16 @@
       maxcyc = 100000
       slog = 0.2d0
       lbfgs_line_search = (Index (keywrd, " NOLSEARCH") == 0)
+      use_precon = (Index (keywrd, " PRECON") /= 0)
+      if (use_precon) then
+        if (precon_possible ()) then
+          write (iw, "(/10x,a)") "L-BFGS uses a bond-stretch model Hessian as its preconditioner (PRECON)"
+        else
+          write (iw, "(/10x,a,/10x,a)") "PRECON needs every optimized parameter to be a Cartesian coordinate", &
+            "and no symmetry: L-BFGS runs without the preconditioner"
+          use_precon = .false.
+        end if
+      end if
       if (index(keywrd," SLOG=") /= 0) then
         slog = reada(keywrd, index(keywrd," SLOG="))
       else if (index(keywrd," SLOG") /= 0) then
@@ -146,6 +158,7 @@
        !
         call dcopy (nvar, grad, 1, gold, 1)
         icyc = nstep
+        if (use_precon) task = "START"   ! The preconditioned L-BFGS starts again from this geometry
       else
         task = "START"
         nstep = 0
@@ -194,8 +207,12 @@
         lbfgs_max_norm = 2.d0*stepmx
        !     THIS IS THE CALL TO THE L-BFGS-B CODE.
        !
-        call setulb (nvar, m, xparam, bot, top, nbd, escf, grad, 0.d0, &
-       & 0.d0, wa, iwa, task,-1, csave, lsave, isave, dsave)
+        if (use_precon) then
+          call plbfgs (nvar, m, xparam, escf, grad, task, lbfgs_max_coord, lbfgs_max_norm)
+        else
+          call setulb (nvar, m, xparam, bot, top, nbd, escf, grad, 0.d0, &
+         & 0.d0, wa, iwa, task,-1, csave, lsave, isave, dsave)
+        end if
         if (moperr) goto 99
         if (times) then
           call timer (" AFTER SETULB")
@@ -403,6 +420,7 @@
       lbfgs_max_coord = 0.d0
       lbfgs_max_norm = 0.d0
       lbfgs_line_search = .false.
+      if (use_precon) call plbfgs_end ()
       deallocate (best_xparam, best_gradients, best_nc, stat=alloc_stat)
       return
     end subroutine lbfgs
