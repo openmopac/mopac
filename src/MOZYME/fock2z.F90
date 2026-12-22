@@ -34,7 +34,7 @@ end subroutine fock2z
 !
 subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
      & ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks
     use cosmo_C, only : useps
     use parameters_C, only: am, dd, ad, tore
     use funcon_C, only: ev, a0
@@ -77,7 +77,9 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     logical, allocatable :: calcia(:)
     integer, allocatable :: krst(:), kren(:), dpos(:)
     double precision, allocatable :: fd(:), fdc(:,:)
-    integer :: it, nt, ia, kd, ndiag, ith
+    integer :: it, nt, ia, kd, ndiag, ith, ib, nb
+    integer :: s_int(3)
+    double precision :: s_dbl(10)
     integer, allocatable, save :: cmap(:)
     integer, external :: ijbo
    !
@@ -226,9 +228,11 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     end do
     krst(numat+1) = kr
     krinc = 0
-    nt = 1
-!$  nt = omp_get_max_threads()
-    allocate (fdc(Max(ndiag,1), nt))
+    nb = Min(n_omp_blocks, Max(numat, 1))
+    !  values that each block starts from (they were firstprivate per thread)
+    s_dbl = (/dx, dy, dz, r2, w2, w3, w4, w5, w6, w7/)
+    s_int = (/ni, nj, krinc/)
+    allocate (fdc(Max(ndiag,1), nb))
 !$omp parallel default(shared) &
 !$omp   private(calci, calcj, i, i1, iab, ii, iim1, ij, ilim, j, j1, jba) &
 !$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
@@ -236,21 +240,25 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
 !$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
 !$omp   private(wjloc, fd, ia, kd, ith) &
 !$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
-    ith = 1
-!$  ith = omp_get_thread_num() + 1
     allocate (fd(Max(ndiag,1)))
     fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
-    !  The first thread's copy starts from F itself, so that with one thread
-    !  every element is summed in exactly the serial order.
-    if (ith == 1) then
-      do kd = 1, ndiag
-        fd(kd) = f(dpos(kd))
-      end do
-    else
-      fd = 0.d0
-    end if
-!$omp do schedule(static, 1)
-    do ii = 1, numat
+    !  The atoms are dealt out to n_omp_blocks blocks (atom ii to block mod(ii-1, nb)+1), a
+    !  number that does not depend on the number of threads.  Each block is done by one
+    !  thread, in atom order, into its own copy of the diagonal blocks, and the copies are
+    !  added in block order, so F is the same, bit for bit, for any number of threads.
+!$omp do schedule(dynamic, 1)
+    do ib = 1, nb
+      if (ib == 1) then     ! the first block starts from F itself
+        do kd = 1, ndiag
+          fd(kd) = f(dpos(kd))
+        end do
+      else
+        fd = 0.d0
+      end if
+      dx = s_dbl(1); dy = s_dbl(2); dz = s_dbl(3); r2 = s_dbl(4); w2 = s_dbl(5)
+      w3 = s_dbl(6); w4 = s_dbl(7); w5 = s_dbl(8); w6 = s_dbl(9); w7 = s_dbl(10)
+      ni = s_int(1); nj = s_int(2); krinc = s_int(3)
+    do ii = ib, numat, nb
       calci = calcia(ii)
       kr = krst(ii)
         iab = iorbs(ii)
@@ -743,14 +751,14 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
         end if
       kren(ii) = kr
     end do
+      fdc(1:ndiag, ib) = fd(1:ndiag)
+    end do
 !$omp end do
-    fdc(1:ndiag, ith) = fd(1:ndiag)
     deallocate (fd)
-!$omp barrier
 !$omp do schedule(static)
     do kd = 1, ndiag
       sum = fdc(kd, 1)
-      do ia = 2, nt
+      do ia = 2, nb
         sum = sum + fdc(kd, ia)
       end do
       f(dpos(kd)) = sum
@@ -794,7 +802,7 @@ end subroutine fz2
 !
 subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
      & kopt, ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks
     use MOZYME_C, only : nijbo, &
        & direct, semidr
     use parameters_C, only: am, dd, ad, tore
@@ -843,7 +851,9 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     logical, allocatable :: calcia(:)
     integer, allocatable :: krst(:), kren(:), dpos(:)
     double precision, allocatable :: fd(:), fdc(:,:)
-    integer :: it, nt, ia, kd, ndiag, ith
+    integer :: it, nt, ia, kd, ndiag, ith, ib, nb
+    integer :: s_int(3)
+    double precision :: s_dbl(10)
     integer, allocatable, save :: cmap(:)
    !
     dx = 0.d0
@@ -986,9 +996,11 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     end do
     krst(numat+1) = kr
     krinc = 0
-    nt = 1
-!$  nt = omp_get_max_threads()
-    allocate (fdc(Max(ndiag,1), nt))
+    nb = Min(n_omp_blocks, Max(numat, 1))
+    !  values that each block starts from (they were firstprivate per thread)
+    s_dbl = (/dx, dy, dz, r2, w2, w3, w4, w5, w6, w7/)
+    s_int = (/ni, nj, krinc/)
+    allocate (fdc(Max(ndiag,1), nb))
 !$omp parallel default(shared) &
 !$omp   private(calci, calcj, i, i1, iab, ii, iim1, ij, ilim, j, j1, jba) &
 !$omp   private(ji, jj, jk, jred, k, kj, kl, kr, l, li, lii, lij) &
@@ -996,21 +1008,25 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
 !$omp   private(ri5, rm, rp, w1, enuc, point, const, pja, pjb, e1b, e2a, fdummy) &
 !$omp   private(wjloc, fd, ia, kd, ith, rij) &
 !$omp   firstprivate(dx, dy, dz, r2, w2, w3, w4, w5, w6, w7, ni, nj, krinc)
-    ith = 1
-!$  ith = omp_get_thread_num() + 1
     allocate (fd(Max(ndiag,1)))
     fdummy = 0.d0   ! jab_for_MOZYME's unused second output; was SAVEd = 0 before threading
-    !  The first thread's copy starts from F itself, so that with one thread
-    !  every element is summed in exactly the serial order.
-    if (ith == 1) then
-      do kd = 1, ndiag
-        fd(kd) = f(dpos(kd))
-      end do
-    else
-      fd = 0.d0
-    end if
-!$omp do schedule(static, 1)
-    do ii = 1, numat
+    !  The atoms are dealt out to n_omp_blocks blocks (atom ii to block mod(ii-1, nb)+1), a
+    !  number that does not depend on the number of threads.  Each block is done by one
+    !  thread, in atom order, into its own copy of the diagonal blocks, and the copies are
+    !  added in block order, so F is the same, bit for bit, for any number of threads.
+!$omp do schedule(dynamic, 1)
+    do ib = 1, nb
+      if (ib == 1) then     ! the first block starts from F itself
+        do kd = 1, ndiag
+          fd(kd) = f(dpos(kd))
+        end do
+      else
+        fd = 0.d0
+      end if
+      dx = s_dbl(1); dy = s_dbl(2); dz = s_dbl(3); r2 = s_dbl(4); w2 = s_dbl(5)
+      w3 = s_dbl(6); w4 = s_dbl(7); w5 = s_dbl(8); w6 = s_dbl(9); w7 = s_dbl(10)
+      ni = s_int(1); nj = s_int(2); krinc = s_int(3)
+    do ii = ib, numat, nb
       calci = calcia(ii)
       kr = krst(ii)
         iab = iorbs(ii)
@@ -1503,14 +1519,14 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
         end if
       kren(ii) = kr
     end do
+      fdc(1:ndiag, ib) = fd(1:ndiag)
+    end do
 !$omp end do
-    fdc(1:ndiag, ith) = fd(1:ndiag)
     deallocate (fd)
-!$omp barrier
 !$omp do schedule(static)
     do kd = 1, ndiag
       sum = fdc(kd, 1)
-      do ia = 2, nt
+      do ia = 2, nb
         sum = sum + fdc(kd, ia)
       end do
       f(dpos(kd)) = sum

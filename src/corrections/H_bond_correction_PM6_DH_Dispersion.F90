@@ -17,6 +17,7 @@ double precision function PM6_DH_Dispersion(l_grad)
 !$ use omp_lib
   use molkst_C, only : numat, E_disp, method_PM7, l123, id
   use common_arrays_C, only: coord, dxyz
+  use molkst_C, only: omp_paths
   implicit none
   logical, intent (in) :: l_grad
   interface
@@ -42,7 +43,7 @@ double precision function PM6_DH_Dispersion(l_grad)
 !
   if (l_grad .and. id /= 0) then
     E_disp = PM6_DH_Disp(0, numat, .true.)
-  else if (nt > 1 .and. method_PM7) then
+  else if (omp_paths .and. method_PM7) then
 !
 !  OpenMP: row ii holds the pairs (ii, j > ii); rows are added in atom order, so
 !  the result does not depend on the number of threads.  (PM7 only: there the
@@ -63,7 +64,7 @@ double precision function PM6_DH_Dispersion(l_grad)
     E_disp = PM6_DH_Disp(0, numat, .false.)
   end if
   PM6_DH_Dispersion = E_disp
-  if (l_grad .and. id == 0 .and. nt > 1) then
+  if (l_grad .and. id == 0 .and. omp_paths) then
 !
 !  OpenMP version of the loop below.  The serial loop moves coord(i,k) by +delta
 !  and back by -delta; because (x + delta) - delta need not equal x, every atom

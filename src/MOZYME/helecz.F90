@@ -22,6 +22,7 @@ double precision function helecz ()
     use MOZYME_C, only : iorbs
     use common_arrays_C, only : p, h, f
 !$  use omp_lib
+    use molkst_C, only: omp_paths
     implicit none
     integer :: i, j, k, l, l1, l2, m
     double precision :: ed, ee
@@ -30,7 +31,7 @@ double precision function helecz ()
     integer, external :: ijbo
     nt = 1
 !$  nt = omp_get_max_threads()
-    if (nt == 1) then
+    if (.not. omp_paths) then
     ed = 0.0d00
     ee = 0.0d00
     do i = 1, numat

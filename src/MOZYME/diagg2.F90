@@ -32,6 +32,7 @@
     use parameters_C, only: main_group
     use chanel_C, only: iw
 !$  use omp_lib
+    use molkst_C, only: omp_paths
     implicit none
     integer, intent (in) :: idiagg, nij, nocc, nvir
     logical, dimension (numat), intent (out) :: latoms
@@ -194,7 +195,7 @@
     nthr = 1
 !$  nthr = omp_get_max_threads()
     sumb_r = 0.d0
-    if (nthr == 1 .or. nact < 2) then
+    if (.not. omp_paths .or. nact < 2) then
       do kk = 1, nact
         call rot_pair (act(kk), iused, latoms, storei, storej, sumb_r, nrej)
       end do

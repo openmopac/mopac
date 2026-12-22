@@ -23,6 +23,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
   use parameters_C, only : tore
   use common_arrays_C, only: coord, nat, q, p, hblist, dxyz, cell_ijk
 !$ use omp_lib
+  use molkst_C, only: omp_paths
   implicit none
   logical, intent (in) :: l_grad, prt
 !
@@ -119,7 +120,7 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     .not. (method_pm6_dh_plus .or. method_pm7)) call hb4_neighbour_list
   nt = 1
 !$ nt = omp_get_max_threads()
-  if (nt > 1 .and. nrpairs > 16 .and. .not. prt .and. .not. (method_pm6_dh_plus .or. method_pm7) .and. &
+  if (omp_paths .and. nrpairs > 16 .and. .not. prt .and. .not. (method_pm6_dh_plus .or. method_pm7) .and. &
     (method_pm6_d3h4 .or. method_pm6_d3h4x .or. method_pm6_org)) then
     call H4_threaded(nrpairs, l_grad, delta, E_hb)
     Hydrogen_bond_corrections = E_hb

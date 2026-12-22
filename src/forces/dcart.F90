@@ -43,6 +43,7 @@
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
 !$    use omp_lib
+      use molkst_C, only: n_omp_blocks
       implicit none
 !-----------------------------------------------
 !   G l o b a l   P a r a m e t e r s
@@ -72,7 +73,7 @@
       ! OpenMP work arrays
       logical, allocatable :: act(:)
       double precision, allocatable :: dxyz_t(:,:), dxyz_c(:,:,:)
-      integer :: nt, ith, it
+      integer :: nt, ith, it, ib, nb
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
 !***********************************************************************
@@ -128,10 +129,11 @@
       end if
       q(:numat) = tore(nat(:numat)) - q(:numat)
 !
-!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii.  Each thread
-!  adds its terms into its own copy of the gradient, dxyz_t; the copies are
-!  added to dxyz in thread order at the end, so that the result does not
-!  depend on timing.  Atoms skipped by MOZYME (jopt) are found first.
+!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii, in n_omp_blocks
+!  fixed blocks (atom ii to block mod(ii-1, nb)+1).  Each block is done by one
+!  thread, in atom order, into its own copy of the gradient, dxyz_t; the copies
+!  are added to dxyz in block order at the end, so that the result is the same,
+!  bit for bit, for any number of threads.  Atoms skipped by MOZYME (jopt) are found first.
 !
       allocate (act(numat))
       i2 = 1
@@ -146,27 +148,23 @@
         end if
       end do
       if (id /= 0) der = derp (cutofp)   ! sets derp's saved constants before the threads start
-      nt = 1
-!$    nt = omp_get_max_threads()
-      allocate (dxyz_c(3, numtot, nt))
+      nb = Min(n_omp_blocks, Max(numat, 1))
+      allocate (dxyz_c(3, numtot, nb))
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
 !$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
 !$omp   private(dxyz_t, rmin, kmin)
-      ith = 1
-!$    ith = omp_get_thread_num() + 1
       allocate (dxyz_t(3, numtot))
-      !  The first thread's copy starts from dxyz itself, so that with one
-      !  thread every component is summed in exactly the serial order.
-      if (ith == 1) then
+      aa = 0.d0
+!$omp do schedule(dynamic, 1)
+      do ib = 1, nb
+      if (ib == 1) then      ! the first block starts from dxyz itself
         dxyz_t = dxyz
       else
         dxyz_t = 0.d0
       end if
-      aa = 0.d0
-!$omp do schedule(static, 1)
-      do ii = 1, numat
+      do ii = ib, numat, nb
         if (.not. act(ii)) cycle
         iii = l123*(ii - 1)
         im1 = ii - ione
@@ -367,14 +365,14 @@
           end do
         end do
       end do
+      dxyz_c(:, :, ib) = dxyz_t
+      end do
 !$omp end do
-      dxyz_c(:, :, ith) = dxyz_t
       deallocate (dxyz_t)
-!$omp barrier
 !$omp do schedule(static)
       do j = 1, numtot
         dxyz(:, j) = dxyz_c(:, j, 1)
-        do it = 2, nt
+        do it = 2, nb
           dxyz(:, j) = dxyz(:, j) + dxyz_c(:, j, it)
         end do
       end do
