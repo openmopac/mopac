@@ -73,5 +73,12 @@ url="http://localhost:$PORT/$enc"
 echo "JSmol root : $root"
 echo "Opening    : $url"
 if [ "$OPEN" = 1 ]; then
-  if command -v open >/dev/null; then open "$url"; else xdg-open "$url"; fi
+  # Choose by OS, not by whether 'open' exists: on Ubuntu /usr/bin/open is xdg-open.
+  # With no browser running, xdg-open starts the browser as its child and waits,
+  # so detach it (own session, no terminal I/O) and return at once.
+  if [ "$(uname -s)" = Darwin ]; then
+    open "$url"
+  else
+    setsid xdg-open "$url" >/dev/null 2>&1 </dev/null &
+  fi
 fi

@@ -1,0 +1,550 @@
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.5                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              AM1 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Thu Dec  3 00:49:04 2026  *
+ *  AM1        - The AM1 Hamiltonian to be used
+ *  MMOK       - APPLY MM CORRECTION TO CONH BARRIER
+ *  ESP        - ELECTROSTATIC POTENTIAL CALCULATION
+ *  THREADS=1  - MULTI-THREADING NOT USED
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  AUX        - OUTPUT AUXILIARY INFORMATION
+ *  ENPART     - ENERGY TO BE PARTITIONED INTO COMPONENTS
+ *  BONDS      - FINAL BOND-ORDER MATRIX TO BE PRINTED
+ *  SUPER      - PRINT SUPERDELOCALIZABILITIES
+ *  MULLIK     - THE MULLIKEN ANALYSIS TO BE PERFORMED
+ *  PI         - BONDS MATRIX, SPLIT INTO SIGMA-PI-DELL COMPONENTS, TO BE PRINTED
+ *  PL         - MONITOR CONVERGENCE IN DENSITY MATRIX
+ *******************************************************************************
+ esp mullik bonds pi super plotesp esp plotden plotalie plotalea plotmo=2 AM1 +
+ENPART THREADS=1 AUX(PRECISION=10) MMOK
+ Input for structure 1, created by Schrodinger semiempirical python module.
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C         -0.67881700  *   1.21633900  *  -0.00000000  *
+     2       C         -2.08761400  *   1.21801900  *   0.00000000  *
+     3       C         -2.79361500  *  -0.00104300  *   0.00000000  *
+     4       C         -2.09074500  *  -1.22186700  *   0.00000000  *
+     5       C         -0.68186500  *  -1.22401500  *   0.00000000  *
+     6       C          0.02494600  *  -0.00452600  *   0.00000000  *
+     7       O          1.38947000  *  -0.00429200  *  -0.00000000  *
+     8       H          1.76028700  *  -0.87335600  *  -0.00000000  *
+     9       H         -0.14010600  *   2.15258900  *  -0.00000000  *
+    10       H         -2.62596900  *   2.15439900  *   0.00000000  *
+    11       H         -3.87370000  *   0.00063500  *   0.00000000  *
+    12       H         -2.63225500  *  -2.15642400  *   0.00000000  *
+    13       H         -0.14738100  *  -2.16276400  *   0.00000000  *
+
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1         C         -0.6788      1.2163     -0.0000
+     2         C         -2.0876      1.2180      0.0000
+     3         C         -2.7936     -0.0010      0.0000
+     4         C         -2.0907     -1.2219      0.0000
+     5         C         -0.6819     -1.2240      0.0000
+     6         C          0.0249     -0.0045      0.0000
+     7         O          1.3895     -0.0043     -0.0000
+     8         H          1.7603     -0.8734     -0.0000
+     9         H         -0.1401      2.1526     -0.0000
+    10         H         -2.6260      2.1544      0.0000
+    11         H         -3.8737      0.0006      0.0000
+    12         H         -2.6323     -2.1564      0.0000
+    13         H         -0.1474     -2.1628      0.0000
+
+  H: (AM1): M.J.S. DEWAR ET AL, J. AM. CHEM. SOC. 107 3902-3909 (1985)
+  C: (AM1): M.J.S. DEWAR ET AL, J. AM. CHEM. SOC. 107 3902-3909 (1985)
+  O: (AM1): M.J.S. DEWAR ET AL, J. AM. CHEM. SOC. 107 3902-3909 (1985)
+
+           Empirical Formula: C6 H6 O  =    13 atoms
+
+
+
+      MOLECULAR POINT GROUP   :   Cs  
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 18
+
+
+          Geometry optimization using EF
+
+          DIAGONAL MATRIX USED AS START HESSIAN
+
+ CYCLE:     1 TIME:   0.008 TIME LEFT:  2.00D  GRAD.:   108.264 HEAT: -19.39561
+ CYCLE:     2 TIME:   0.012 TIME LEFT:  2.00D  GRAD.:   112.065 HEAT: -19.53101
+ CYCLE:     3 TIME:   0.007 TIME LEFT:  2.00D  GRAD.:    57.126 HEAT: -21.39398
+ CYCLE:     4 TIME:   0.011 TIME LEFT:  2.00D  GRAD.:    45.542 HEAT: -21.79071
+ CYCLE:     5 TIME:   0.009 TIME LEFT:  2.00D  GRAD.:    18.153 HEAT: -22.11335
+ CYCLE:     6 TIME:   0.005 TIME LEFT:  2.00D  GRAD.:    11.466 HEAT: -22.19205
+ CYCLE:     7 TIME:   0.002 TIME LEFT:  2.00D  GRAD.:    11.158 HEAT: -22.24127
+ CYCLE:     8 TIME:   0.003 TIME LEFT:  2.00D  GRAD.:    10.473 HEAT: -22.29234
+ CYCLE:     9 TIME:   0.006 TIME LEFT:  2.00D  GRAD.:     6.296 HEAT: -22.31189
+ CYCLE:    10 TIME:   0.005 TIME LEFT:  2.00D  GRAD.:     5.195 HEAT: -22.31730
+ CYCLE:    11 TIME:   0.004 TIME LEFT:  2.00D  GRAD.:     2.757 HEAT: -22.32464
+ CYCLE:    12 TIME:   0.017 TIME LEFT:  2.00D  GRAD.:     3.408 HEAT: -22.32517
+ CYCLE:    13 TIME:   0.005 TIME LEFT:  2.00D  GRAD.:     3.385 HEAT: -22.32623
+ CYCLE:    14 TIME:   0.005 TIME LEFT:  2.00D  GRAD.:     2.206 HEAT: -22.32808
+ CYCLE:    15 TIME:   0.006 TIME LEFT:  2.00D  GRAD.:     1.105 HEAT: -22.32908
+ CYCLE:    16 TIME:   0.006 TIME LEFT:  2.00D  GRAD.:     0.715 HEAT: -22.32953
+
+     GRADIENT =  0.71514 IS LESS THAN CUTOFF =  1.00000
+
+
+
+ -------------------------------------------------------------------------------
+ esp mullik bonds pi super plotesp esp plotden plotalie plotalea plotmo=2 AM1 +
+ ENPART THREADS=1 AUX(PRECISION=10) MMOK
+ Input for structure 1, created by Schrodinger semiempirical python module.
+
+
+
+     GEOMETRY OPTIMISED USING EIGENVECTOR FOLLOWING (EF).     
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              AM1 CALCULATION
+                                                       MOPAC v23.2.5 MacOS
+                                                       Thu Dec  3 00:49:04 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =        -22.32954 KCAL/MOL =     -93.42677 KJ/MOL
+
+
+          COSMO AREA              =        129.26 SQUARE ANGSTROMS
+          COSMO VOLUME            =        118.76 CUBIC ANGSTROMS
+
+          GRADIENT NORM           =          0.71514          =       0.19834 PER ATOM
+          IONIZATION POTENTIAL    =          9.114481 EV
+          HOMO LUMO ENERGIES (EV) =         -9.114  0.397
+          NO. OF FILLED LEVELS    =         18
+          MOLECULAR WEIGHT        =         94.1128         POINT GROUP:  Cs  
+
+          MOLECULAR DIMENSIONS (Angstroms)
+
+            Atom       Atom       Distance
+            H    11    H     8     5.66066
+            H    12    H     9     4.64965
+            H    10    C     4     0.00000
+
+
+          SCF CALCULATIONS        =         22
+
+          WALL-CLOCK TIME         =      0.144 SECONDS
+          COMPUTATION TIME        =      1.379 SECONDS
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C         -0.67587624  *   1.20704678  *   0.00000000  *
+     2       C         -2.06705352  *   1.20326456  *   0.00000000  *
+     3       C         -2.77471098  *  -0.00066402  *  -0.00000000  *
+     4       C         -2.08858942  *  -1.21407447  *   0.00000000  *
+     5       C         -0.69506002  *  -1.23577077  *   0.00000000  *
+     6       C          0.00608540  *  -0.02175480  *   0.00000000  *
+     7       O          1.38131705  *   0.03984933  *  -0.00000000  *
+     8       H          1.71876660  *  -0.86719006  *  -0.00000000  *
+     9       H         -0.10509216  *   2.14580263  *   0.00000000  *
+    10       H         -2.61155789  *   2.15934858  *  -0.00000000  *
+    11       H         -3.87364996  *   0.00913834  *  -0.00000000  *
+    12       H         -2.64622493  *  -2.16238927  *  -0.00000000  *
+    13       H         -0.15205150  *  -2.19064059  *  -0.00000000  *
+
+                             CARTESIAN COORDINATES
+
+   1    C       -0.675876240     1.207046780     0.000000000
+   2    C       -2.067053522     1.203264556     0.000000000
+   3    C       -2.774710983    -0.000664022    -0.000000000
+   4    C       -2.088589420    -1.214074465     0.000000000
+   5    C       -0.695060021    -1.235770772     0.000000000
+   6    C        0.006085398    -0.021754798     0.000000000
+   7    O        1.381317045     0.039849333    -0.000000000
+   8    H        1.718766600    -0.867190056    -0.000000000
+   9    H       -0.105092159     2.145802626     0.000000000
+  10    H       -2.611557888     2.159348581    -0.000000000
+  11    H       -3.873649964     0.009138342    -0.000000000
+  12    H       -2.646224933    -2.162389265    -0.000000000
+  13    H       -0.152051495    -2.190640585    -0.000000000
+
+
+           Empirical Formula: C6 H6 O  =    13 atoms
+
+
+
+      MOLECULAR POINT GROUP   :   Cs  
+
+
+                  EIGENVALUES  
+ -40.14653 -37.38485 -31.62236 -30.25511 -23.68389 -23.00505 -18.99916 -17.42751
+ -16.54645 -15.04872 -15.03513 -14.40903 -14.27168 -12.64473 -12.50419 -11.94247
+  -9.85143  -9.11448   0.39713   0.50758   2.83896   3.02774   3.80117   3.83424
+   4.08262   4.30603   4.42314   4.72120   5.03681   5.21909   5.41883   5.61160
+   5.83555   6.31821
+
+           SUPERDELOCALIZABILITIES
+
+ Mulliken electronegativity:        4.358675
+ Parr & Pople absolute hardness:    4.755806
+ Schuurmann MO shift alpha:        -4.358675
+
+ Ehomo:                            -9.114481
+ Elumo:                             0.397131
+
+
+  a   n        Dn(r)        De(r)   q(r) - Z(r)
+
+  C   1    -0.490812    -0.402630    -4.156639
+  C   2    -0.501197    -0.380425    -4.097025
+  C   3    -0.483340    -0.404392    -4.165554
+  C   4    -0.503392    -0.379595    -4.091580
+  C   5    -0.491297    -0.405108    -4.213572
+  C   6    -0.533146    -0.332426    -3.922070
+  O   7    -0.206193    -0.497882    -6.252439
+
+ Total:    -3.209378    -2.802458
+
+  a   n        piS(r)
+
+  C   1    -0.210676
+  C   2    -0.207870
+  C   3    -0.209532
+  C   4    -0.207966
+  C   5    -0.210440
+  C   6    -0.193686
+  O   7    -0.104363
+
+ Total:    -1.344532
+
+  a   n       homo-1         homo         lumo       lumo+1
+
+  C   1    24.172470    13.972258    16.113316    14.729230
+  C   2    26.077899     3.154977    31.423544     2.142713
+  C   3     0.160553    28.284679     1.643701    28.820100
+  C   4    21.561122     6.476665    18.151680    16.825739
+  C   5    27.947019    10.649955    29.356644     1.620560
+  C   6     0.049366    22.701351     3.006751    32.796603
+  O   7     0.031572    14.760116     0.304363     3.065054
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1          C          -0.156639        4.1566     1.21412     2.94252
+    2          C          -0.097026        4.0970     1.21685     2.88017
+    3          C          -0.165553        4.1656     1.21706     2.94849
+    4          C          -0.091580        4.0916     1.21554     2.87604
+    5          C          -0.213571        4.2136     1.21819     2.99538
+    6          C           0.077930        3.9221     1.20021     2.72186
+    7          O          -0.252439        6.2524     1.86267     4.38977
+    8          H           0.217277        0.7827     0.78272
+    9          H           0.149679        0.8503     0.85032
+   10          H           0.133890        0.8661     0.86611
+   11          H           0.133216        0.8668     0.86678
+   12          H           0.132175        0.8678     0.86782
+   13          H           0.132642        0.8674     0.86736
+ DIPOLE           X         Y         Z       TOTAL
+ POINT-CHG.    -0.579    -0.459    -0.000     0.739
+ HYBRID         0.121    -0.685     0.000     0.696
+ SUM           -0.458    -1.144    -0.000     1.233
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1  C   1.21412   0.93325   0.95767   1.05160
+    2  C   1.21685   0.93155   0.97528   0.97334
+    3  C   1.21706   0.99139   0.91844   1.03866
+    4  C   1.21554   0.92886   0.97470   0.97248
+    5  C   1.21819   0.94928   0.95341   1.09269
+    6  C   1.20021   0.82706   0.93590   0.95890
+    7  O   1.86267   1.16427   1.31318   1.91232
+    8  H   0.78272
+    9  H   0.85032
+   10  H   0.86611
+   11  H   0.86678
+   12  H   0.86782
+   13  H   0.86736
+
+
+          SIGMA-PI BOND-ORDER MATRIX
+
+                 S-SIGMA    P-SIGMA      P-PI     S-SIGMA    P-SIGMA      P-PI 
+                  C  1       C  1       C  1       C  2       C  2       C  2
+------------------------------------------------------------------------------
+ S-SIGMA  C  1   0.947644
+ P-SIGMA  C  1   0.000000   1.946960
+   P-PI   C  1   0.000000   0.000000   1.032326
+ S-SIGMA  C  2   0.084005   0.227904   0.000039   0.948360
+ P-SIGMA  C  2   0.240080   0.405417   0.000077   0.000000   1.953512
+   P-PI   C  2   0.000047   0.000015   0.478394   0.000000   0.000000   1.033949
+ S-SIGMA  C  3   0.000118   0.000863   0.000189   0.081189   0.230109   0.000022
+ P-SIGMA  C  3   0.000809   0.001389   0.001082   0.231650   0.414967   0.000009
+   P-PI   C  3   0.000142   0.001017   0.001081   0.000018   0.000004   0.442557
+ S-SIGMA  C  4   0.000410   0.000215   0.000034   0.000186   0.000838   0.000096
+ P-SIGMA  C  4   0.000152   0.000096   0.000023   0.000817   0.001176   0.001004
+   P-PI   C  4   0.000059   0.000019   0.107246   0.000101   0.001045   0.000362
+ S-SIGMA  C  5   0.000475   0.001854   0.000437   0.000417   0.000146   0.000060
+ P-SIGMA  C  5   0.001379   0.002443   0.001362   0.000223   0.000102   0.000017
+   P-PI   C  5   0.000433   0.001780   0.000864   0.000036   0.000026   0.105847
+ S-SIGMA  C  6   0.091852   0.264527   0.000029   0.000416   0.001919   0.000407
+ P-SIGMA  C  6   0.197321   0.383862   0.000000   0.000188   0.000251   0.000429
+   P-PI   C  6   0.001014   0.001387   0.408821   0.000489   0.001989   0.000602
+ S-SIGMA  O  7   0.000820   0.001428   0.000003   0.000249   0.000705   0.000029
+ P-SIGMA  O  7   0.001910   0.001257   0.000515   0.001434   0.003036   0.000285
+   P-PI   O  7   0.000203   0.002366   0.029620   0.000292   0.001224   0.000847
+ S-SIGMA  H  8   0.003841   0.007831   0.000072   0.000343   0.001042   0.000176
+ S-SIGMA  H  9   0.315690   0.629251   0.000038   0.002157   0.003668   0.001043
+ S-SIGMA  H 10   0.002747   0.002980   0.001384   0.311348   0.637251   0.000001
+ S-SIGMA  H 11   0.002421   0.004731   0.000516   0.002355   0.003605   0.001198
+ S-SIGMA  H 12   0.000005   0.000001   0.000014   0.002451   0.004813   0.000500
+ S-SIGMA  H 13   0.001712   0.004326   0.000487   0.000053   0.000020   0.000005
+
+                 S-SIGMA    P-SIGMA      P-PI     S-SIGMA    P-SIGMA      P-PI 
+                  C  3       C  3       C  3       C  4       C  4       C  4
+------------------------------------------------------------------------------
+ S-SIGMA  C  3   0.948377
+ P-SIGMA  C  3   0.000000   1.954016
+   P-PI   C  3   0.000000   0.000000   1.033257
+ S-SIGMA  C  4   0.081834   0.233021   0.000017   0.948818
+ P-SIGMA  C  4   0.230058   0.413289   0.000003   0.000000   1.953447
+   P-PI   C  4   0.000019   0.000007   0.464436   0.000000   0.000000   1.033587
+ S-SIGMA  C  5   0.000126   0.000847   0.000168   0.082850   0.237611   0.000031
+ P-SIGMA  C  5   0.000790   0.001245   0.000938   0.227551   0.410988   0.000007
+   P-PI   C  5   0.000230   0.001210   0.001844   0.000016   0.000025   0.456029
+ S-SIGMA  C  6   0.000771   0.000355   0.000000   0.000358   0.001759   0.000351
+ P-SIGMA  C  6   0.000209   0.000092   0.000000   0.000154   0.000179   0.000365
+   P-PI   C  6   0.000000   0.000000   0.103744   0.000384   0.001698   0.000079
+ S-SIGMA  O  7   0.000000   0.000001   0.000000   0.000053   0.000203   0.000008
+ P-SIGMA  O  7   0.000043   0.000022   0.000001   0.002287   0.005340   0.000570
+   P-PI   O  7   0.000000   0.000001   0.013836   0.000036   0.000035   0.000251
+ S-SIGMA  H  8   0.000002   0.000009   0.000004   0.000012   0.000001   0.000002
+ S-SIGMA  H  9   0.002261   0.004820   0.000625   0.000047   0.000021   0.000004
+ S-SIGMA  H 10   0.002253   0.003839   0.001122   0.002455   0.004716   0.000495
+ S-SIGMA  H 11   0.312868   0.636680   0.000000   0.002403   0.003570   0.001238
+ S-SIGMA  H 12   0.002225   0.003901   0.001083   0.311696   0.637319   0.000002
+ S-SIGMA  H 13   0.002199   0.004771   0.000616   0.001863   0.003366   0.000860
+
+                 S-SIGMA    P-SIGMA      P-PI     S-SIGMA    P-SIGMA      P-PI 
+                  C  5       C  5       C  5       C  6       C  6       C  6
+------------------------------------------------------------------------------
+ S-SIGMA  C  5   0.947673
+ P-SIGMA  C  5   0.000000   1.948431
+   P-PI   C  5   0.000000   0.000000   1.030527
+ S-SIGMA  C  6   0.092398   0.262495   0.000027   0.958320
+ P-SIGMA  C  6   0.202086   0.380190   0.000001   0.000000   1.896546
+   P-PI   C  6   0.000959   0.001557   0.422677   0.000000   0.000000   1.065682
+ S-SIGMA  O  7   0.000031   0.000002   0.000526   0.011373   0.066518   0.000068
+ P-SIGMA  O  7   0.007124   0.009404   0.000881   0.217368   0.639718   0.001472
+   P-PI   O  7   0.000780   0.000003   0.032765   0.001064   0.008634   0.110643
+ S-SIGMA  H  8   0.000448   0.000067   0.002675   0.001171   0.000457   0.000550
+ S-SIGMA  H  9   0.001915   0.004125   0.000574   0.001462   0.003558   0.002633
+ S-SIGMA  H 10   0.000002   0.000005   0.000018   0.003297   0.003634   0.001205
+ S-SIGMA  H 11   0.002442   0.004756   0.000599   0.000013   0.000063   0.000000
+ S-SIGMA  H 12   0.002521   0.003365   0.001443   0.003161   0.003502   0.001147
+ S-SIGMA  H 13   0.311947   0.635421   0.000000   0.001746   0.005134   0.002563
+
+                 S-SIGMA    P-SIGMA      P-PI     S-SIGMA    S-SIGMA    S-SIGMA
+                  O  7       O  7       O  7       H  8       H  9       H 10
+------------------------------------------------------------------------------
+ S-SIGMA  O  7   0.166795
+ P-SIGMA  O  7   0.000000   1.735863
+   P-PI   O  7   0.000000   0.000000   0.210894
+ S-SIGMA  H  8   0.084351   0.840902   0.006540   0.952791
+ S-SIGMA  H  9   0.000019   0.000007   0.001348   0.000004   0.977596
+ S-SIGMA  H 10   0.000116   0.000362   0.000285   0.000369   0.000590   0.982074
+ S-SIGMA  H 11   0.000019   0.000136   0.000030   0.000022   0.000744   0.000555
+ S-SIGMA  H 12   0.000003   0.001057   0.000003   0.000047   0.000167   0.000879
+ S-SIGMA  H 13   0.000269   0.000731   0.000088   0.001854   0.000824   0.000165
+
+                 S-SIGMA    S-SIGMA    S-SIGMA
+                  H 11       H 12       H 13
+------------------------------------------
+ S-SIGMA  H 11   0.982253
+ S-SIGMA  H 12   0.000564   0.982530
+ S-SIGMA  H 13   0.000724   0.000661   0.982406
+
+          BONDING CONTRIBUTION OF EACH M.O.
+
+  1.4267  1.2679  1.7276  1.5723  1.8732  1.7716  2.0038  1.8636  1.7500  1.0496
+  2.0773  1.9309  1.9227  1.4552  2.1003  2.1151  1.9484  1.6986 -2.0487 -2.0591
+ -2.0440 -2.0392 -1.8987 -1.9519 -1.9367 -2.1077 -2.0342 -1.9455 -1.8823 -1.9217
+ -1.9685 -1.8896 -1.9368 -1.8902
+
+
+
+
+
+            (VALENCIES)   BOND ORDERS
+
+     1  C     (3.927)     2  C 1.436     6  C 1.349     9  H 0.945     4  C 0.108     7  O 0.038     8  H 0.012
+                          5  C 0.011
+
+     2  C     (3.936)     1  C 1.436     3  C 1.401    10  H 0.949     5  C 0.107
+
+     3  C     (3.936)     4  C 1.423     2  C 1.401    11  H 0.950     6  C 0.105     7  O 0.014
+
+     4  C     (3.936)     3  C 1.423     5  C 1.415    12  H 0.949     1  C 0.108
+
+     5  C     (3.927)     4  C 1.415     6  C 1.362    13  H 0.947     2  C 0.107     7  O 0.052     1  C 0.011
+
+     6  C     (3.921)     5  C 1.362     1  C 1.349     7  O 1.057     3  C 0.105
+
+     7  O     (2.114)     6  C 1.057     8  H 0.932     5  C 0.052     1  C 0.038     3  C 0.014
+
+     8  H     (0.953)     7  O 0.932     1  C 0.012
+
+     9  H     (0.978)     1  C 0.945
+
+    10  H     (0.982)     2  C 0.949
+
+    11  H     (0.982)     3  C 0.950
+
+    12  H     (0.983)     4  C 0.949
+
+    13  H     (0.982)     5  C 0.947
+
+
+            For more detail of energy partitioning, add keyword 'LARGE'
+
+                    Total contribution from hydrogen bonds:         0.000 disp.:    0.000 Tot:     0.000 kcal/mol
+
+
+
+
+***  SUMMARY OF ENERGY PARTITION  ***
+ ---------------------------------------
+     ONE-CENTER TERMS
+
+ ELECTRON-NUCLEAR  (ONE-ELECTRON)        -1650.6647 EV
+ ELECTRON-ELECTRON (TWO-ELECTRON)          682.0992 EV
+
+ TOTAL OF ONE-CENTER TERMS                -968.5655 EV
+ ---------------------------------------
+     TWO-CENTER TERMS
+
+ RESONANCE ENERGY                         -191.0584 EV
+ EXCHANGE ENERGY                           -85.9999 EV
+
+ EXCHANGE + RESONANCE ENERGY:             -277.0583 EV
+
+ ELECTRON-ELECTRON REPULSION              3152.4364 EV
+ ELECTRON-NUCLEAR ATTRACTION             -6363.1338 EV
+ NUCLEAR-NUCLEAR REPULSION                3285.3782 EV
+
+ TOTAL ELECTROSTATIC INTERACTION            74.6808 EV
+
+ GRAND TOTAL OF TWO-CENTER TERMS          -202.3775 EV
+ ---------------------------------------
+ ETOT (EONE + ETWO)                      -1170.9430 EV
+
+
+
+           MULLIKEN POPULATION ANALYSIS
+
+
+
+        MULLIKEN POPULATIONS AND CHARGES
+
+      NO.  ATOM   POPULATION      CHARGE
+        1    C     4.212157     -0.212157
+        2    C     4.157945     -0.157945
+        3    C     4.226457     -0.226457
+        4    C     4.149961     -0.149961
+        5    C     4.273170     -0.273170
+        6    C     3.926371      0.073629
+        7    O     6.305978     -0.305978
+        8    H     0.743542      0.256458
+        9    H     0.783808      0.216192
+       10    H     0.803783      0.196217
+       11    H     0.804587      0.195413
+       12    H     0.805920      0.194080
+       13    H     0.806322      0.193678
+
+NAICAS DUMPED:   7.69 PERCENT COMPLETE
+NAICAS DUMPED:  15.38 PERCENT COMPLETE
+NAICAS DUMPED:  23.08 PERCENT COMPLETE
+NAICAS DUMPED:  30.77 PERCENT COMPLETE
+NAICAS DUMPED:  38.46 PERCENT COMPLETE
+NAICAS DUMPED:  46.15 PERCENT COMPLETE
+NAICAS DUMPED:  53.85 PERCENT COMPLETE
+NAICAS DUMPED:  61.54 PERCENT COMPLETE
+NAICAS DUMPED:  69.23 PERCENT COMPLETE
+NAICAS DUMPED:  76.92 PERCENT COMPLETE
+NAICAS DUMPED:  84.62 PERCENT COMPLETE
+NAICAS DUMPED:  92.31 PERCENT COMPLETE
+NAICAS DUMPED: 100.00 PERCENT COMPLETE
+
+NAICAP DUMPED:  10.00 PERCENT COMPLETE
+NAICAP DUMPED:  20.00 PERCENT COMPLETE
+NAICAP DUMPED:  30.00 PERCENT COMPLETE
+NAICAP DUMPED:  40.00 PERCENT COMPLETE
+NAICAP DUMPED:  50.00 PERCENT COMPLETE
+NAICAP DUMPED:  60.00 PERCENT COMPLETE
+NAICAP DUMPED:  70.00 PERCENT COMPLETE
+NAICAP DUMPED:  80.00 PERCENT COMPLETE
+NAICAP DUMPED:  90.00 PERCENT COMPLETE
+NAICAP DUMPED: 100.00 PERCENT COMPLETE
+
+
+            ELECTROSTATIC POTENTIAL CHARGES
+
+               ATOM NO.    TYPE    CHARGE
+                    1          C    -0.2433
+                    2          C    -0.1173
+                    3          C    -0.2176
+                    4          C    -0.0874
+                    5          C    -0.3387
+                    6          C     0.1472
+                    7          O    -0.3018
+                    8          H     0.2685
+                    9          H     0.2075
+                   10          H     0.1629
+                   11          H     0.1670
+                   12          H     0.1587
+                   13          H     0.1943
+
+            THE NUMBER OF POINTS IS:       744
+            THE RMS DEVIATION IS:       0.9282
+            THE RRMS DEVIATION IS:      0.0937
+
+
+     DIPOLE MOMENT EVALUATED FROM THE POINT CHARGES
+
+             X        Y        Z       TOTAL
+          -0.3342  -0.6170  -0.0000   0.7017
+
+         TIME TO CALCULATE ESP:    0.46 SECONDS
+
+ **********************
+ *                    *
+ * JOB ENDED NORMALLY *
+ *                    *
+ **********************
+
+
+
+ TOTAL JOB TIME:             0.61 SECONDS
+
+ == MOPAC DONE ==

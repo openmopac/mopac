@@ -943,7 +943,7 @@ subroutine wrtcon (allkey)
   if (myword(allkey, " CHARGES"))write (iw, '(" *  CHARGES    - IDENTIFY AND PRINT CHARGED ATOMS")')
   if ( .not. l_add_H) l_add_H = (index(keywrd, " ADD-H") /= 0)
   if (myword(allkey, " NORES"))  write (iw, '(" *  NORESEQ    - DO NOT RESEQUENCE Z-MATRIX INTO NORMAL PDB FORMAT")')
-  if (myword(allkey, " MACRO"))  write (iw, '(" *  MACRO      - MODIFY METHODS TO SMOOTH NDDO - POINT-CHARGE TRANSITION")')
+  if (myword(allkey, " MACRO"))  write (iw, '(" *  MACRO      - OBSOLETE KEYWORD, HAS NO EFFECT")')
   if (myword(allkey, " XENO"))   then
                                  write (iw, '(" *  XENO       - RENAME PROTEIN FRAGMENTS AND SMALL MOLECULES")')
     if ( .not. (Index (keywrd, " RESI") /= 0 )) then

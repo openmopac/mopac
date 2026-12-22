@@ -34,6 +34,7 @@ target_sources(mopac-api-test PRIVATE mopac_api_test.F90)
 
 add_subdirectory(INDO-dev)
 add_subdirectory(keywords)
+add_subdirectory(consistency)
 
 add_mopac_test(port "port.mop;port.parameters;try.txt;aa.txt;mol.in;SETUP")
 add_mopac_test(crambin "Crambin_1SCF.mop")
@@ -59,12 +60,21 @@ add_mopac_test(pdb_compare5 "Compare_PDB_Bacteriorhodopsin_1AP9_and_1BRR.mop;Bac
 add_mopac_test(pdb_compare6 "Compare_PDB_Bacteriorhodopsin_1AP9_and_1AT9.mop")
 set_tests_properties(pdb_compare2 pdb_compare3 pdb_compare4 pdb_compare5 pdb_compare6 PROPERTIES DEPENDS "add-h;add-h2") # uses ADD-H_Bacteriorhodopsin_1AP9.arc & ADD-H_Bacteriorhodopsin_1AT9.arc or Bacteriorhodopsin_1AP9.ent & Bacteriorhodopsin_1AT9.ent
 add_mopac_test(locate_ts "Locate_TS.mop;Cyclobutadiene_1.arc;Cyclobutadiene_2.arc")
+add_mopac_test(mozyme-pm6-water "mozyme_pm6_water.mop") # MOZYME PM6 heat = conventional (#352)
 add_mopac_test(ionize "IONIZE.mop;Neutral.mop")
 add_mopac_test(salt "SALT.mop")
 set_tests_properties(salt PROPERTIES DEPENDS ionize) # uses Neutral.mop
 add_mopac_test(salt2 "SALT_2.mop")
+add_mopac_test(mozyme-precise-opt "mozyme_precise_opt.mop") # no MOZYME SCF fast exit with PRECISE (#366)
 add_mopac_test(residues "SITE_Individual_residues.mop")
 set_tests_properties(residues PROPERTIES DEPENDS ionize) # uses IONIZE.arc
+add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above 46,340 orbitals (#365)
+
+# Small MOZYME tests of solids and COSMO (a few seconds each): point charges beyond CUTOFF (outer1/outer2),
+# dispersion and hydrogen-bond corrections in solids, d orbitals, and MOZYME with COSMO
+add_mopac_test(periodic-mozyme-water "periodic_mozyme_water.mop")
+add_mopac_test(periodic-mozyme-h2s "periodic_mozyme_h2s.mop")
+add_mopac_test(mozyme-cosmo-water "mozyme_cosmo_water.mop")
 
 set(HOF_ERROR 1.0) # Raise threshold, these tests are only looking for crashes
 add_mopac_test(erratic-1 "erratic1.mop")
@@ -72,4 +82,10 @@ add_mopac_test(erratic-2 "erratic2.mop")
 add_mopac_test(erratic-3 "erratic3.mop")
 
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
+
+# Medium-size systems (1,000-5,000 atoms), too slow for every pull request: see tests/README.md
+option(MEDIUM_TESTS "Add the medium-size regression tests (label 'medium')" OFF)
+if(MEDIUM_TESTS)
+  add_subdirectory(medium)
+endif()
 

@@ -412,7 +412,7 @@ contains
       write(*,*) "ERROR: Failed to allocate memory in MOPAC API wrapper"
       stop 1
     end if
-    iwork = system_f%atom
+    iwork = system_f%atom(1:system_f%natom)
     system_c%atom = c_loc(iwork)
     allocate(rwork(3*system_f%natom+3*system_f%nlattice), stat=status)
     if (status /= 0) then

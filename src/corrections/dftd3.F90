@@ -29,7 +29,7 @@
   use elemts_C, only: elemnt
   use parameters_C, only: par7, par8, par9, par10
   implicit none
-  double precision, intent (inout) ::  dxyz(3, numat)
+  double precision, intent (inout) ::  dxyz(3, numat*l123)
   logical, intent (in):: l_grad
 !
 ! local and dummy variables
@@ -46,6 +46,7 @@
     r0ab(max_elem, max_elem)                   ! cut - off radii for all element pairs
     double precision, allocatable :: &
     dxyz_temp(:,:),                          &  ! Contribution to gradient
+    g_hb(:,:),                               &  ! hbsimple gradient, molecular layout
     store_coord(:,:)                                    ! Coordinates in au
 
   save
@@ -138,7 +139,17 @@
 ! HBOND
 !
       if (.not. D3H4) then
-        call hbsimple(numat, nat, coord, hbscale, ehb, l_grad, dxyz_temp)
+        allocate(g_hb(3,numat*l123))
+        g_hb = 0.d0
+!
+!  hbsimple puts each atom's gradient in the cell image the atom was taken from.
+!  Its gradient is in hartree/bohr, but dxyz_temp is converted below with 2*au_to_kcal,
+!  the factor that suits gdisp's terms, so hbsimple's gradient needs 1/(2*a0) to end up
+!  in kcal/mol/Angstrom (the factor 2 alone made it 2*a0 = 1.058 times too large).
+!
+        call hbsimple(numat, nat, coord, hbscale, ehb, l_grad, g_hb)
+        dxyz_temp = dxyz_temp + g_hb*(0.5d0/a0)
+        deallocate(g_hb)
       else
         ehb = 0.d0
       end if
@@ -150,7 +161,8 @@
         if (index(keywrd, " DERIV") > 0) then
           write (iw, '(/16X,a)')"GRIMME'S D3 CORRECTIONS"
           write (iw, '(" NUMBER  ATOM  ",5X,"X",12X,"Y",12X,"Z",/)')
-          write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), dxyz_temp(:,i)*2.d0*au_to_kcal, i = 1,numat)
+          write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), &
+            sum(dxyz_temp(:,(i - 1)*l123 + 1:i*l123), dim=2)*2.d0*au_to_kcal, i = 1,numat)
         end if
       end if
       coord(:,:numat) = store_coord
