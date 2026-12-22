@@ -15,6 +15,20 @@
 
 module molkst_C
 !
+!  n_omp_blocks: number of fixed blocks of atoms that the threaded MOZYME Fock, H-core and
+!  gradient loops share out among the threads.  Partial sums are kept per block and added
+!  in block order, so the results do not depend on the number of threads.  More blocks
+!  than threads are of no use; each block costs one copy of the diagonal blocks (or the
+!  gradient) while the loop runs.
+!
+  integer, parameter :: n_omp_blocks = 128
+!
+!  omp_paths: use the OpenMP code paths (whose results do not depend on the number of
+!  threads) for any number of threads, one included, so that one thread gives the same
+!  numbers as many.  .false. would use the original serial loops when there is one thread.
+!
+  logical, parameter :: omp_paths = .true.
+!
 !  This module contains all the scalars relating to the system being calculated.
 !  Every entry is unique, and has the same meaning in every subroutine.
 !

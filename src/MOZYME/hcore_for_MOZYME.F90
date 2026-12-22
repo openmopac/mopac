@@ -26,6 +26,7 @@ subroutine hcore_for_MOZYME ()
   use MOZYME_C, only : semidr, direct, cutofs, parth, &
     iorbs, jopt, mode, numred, refnuc
 !$ use omp_lib
+  use molkst_C, only: n_omp_blocks
   implicit none
 !
   character (len=248) :: tmpkey
@@ -49,7 +50,7 @@ subroutine hcore_for_MOZYME ()
   integer, allocatable :: dpos(:), seglen(:), cmap(:), soff(:)
   double precision, allocatable :: hd(:), hdc(:,:), en_a(:), wl(:), wkl(:)
   double precision :: en_l
-  integer :: nt, ith, ndiag, kd, ia
+  integer :: nt, ith, ndiag, kd, ia, ib, nb
   logical :: lpar
   fldcon = 0.d0
   fnuc = 0.d0
@@ -175,7 +176,6 @@ subroutine hcore_for_MOZYME ()
   lpar = (mode == 0 .and. (direct .or. id /= 0))
   nt = 1
 !$ nt = omp_get_max_threads()
-  if (nt < 2) lpar = .false.
   if (.not. lpar) then
   kr = 1
  !
@@ -519,7 +519,8 @@ subroutine hcore_for_MOZYME ()
   do ia = 1, numat
     ndiag = ndiag + (iorbs(ia)*(iorbs(ia)+1))/2
   end do
-  allocate (dpos(Max(ndiag,1)), seg(numat), seglen(numat), hdc(Max(ndiag,1), nt), en_a(numat), cmap(mpack))
+  nb = Min(n_omp_blocks, Max(numat, 1))
+  allocate (dpos(Max(ndiag,1)), seg(numat), seglen(numat), hdc(Max(ndiag,1), nb), en_a(numat), cmap(mpack))
   kd = 0
   do ia = 1, numat
     i2 = ijbo (ia, ia)
@@ -534,12 +535,13 @@ subroutine hcore_for_MOZYME ()
 !$omp   private(k, kro, ks, nj, kr, i, ni, enuc, half, xj, e1b, e2a) &
 !$omp   private(wjd, wkd, di, dibits, hd, wl, wkl, en_l, ith, kd, ia) &
 !$omp   firstprivate(calci)
-  ith = 1
-!$ ith = omp_get_thread_num() + 1
   allocate (hd(Max(ndiag,1)), wl(8192), wkl(8192))
-  hd = 0.d0
-!$omp do schedule(static, 1)
-  do i = 1, numat
+  !  Fixed blocks of atoms (atom i to block mod(i-1, nb)+1), each done by one thread in atom
+  !  order into its own hd, added in block order: H does not depend on the number of threads.
+!$omp do schedule(dynamic, 1)
+  do ib = 1, nb
+    hd = 0.d0
+  do i = ib, numat, nb
     ni = nat(i)
     kr = 1
     en_l = 0.d0
@@ -756,13 +758,13 @@ subroutine hcore_for_MOZYME ()
       seg(i)%wk(:) = wkl(1:kr - 1)
     end if
   end do
+    hdc(1:ndiag, ib) = hd(1:ndiag)
+  end do
 !$omp end do
-  hdc(1:ndiag, ith) = hd(1:ndiag)
   deallocate (hd, wl, wkl)
-!$omp barrier
 !$omp do schedule(static)
   do kd = 1, ndiag
-    do ia = 1, nt
+    do ia = 1, nb
       h(dpos(kd)) = h(dpos(kd)) + hdc(kd, ia)
     end do
   end do
