@@ -26,7 +26,7 @@
   integer, parameter :: max_elem = 94, maxc = 5 ! maximum coordination number references per element
   double precision :: &
   c6ab(max_elem, max_elem, maxc, maxc, 3), & ! C6 for all element pairs
-  dxyz_temp(3,numat),                      & ! Contribution to gradient
+  dxyz_temp(3,numat*l123),                 & ! Contribution to gradient, per atom and cell image
   rcov(max_elem),                          & ! covalent radii
   cn(numat),                               & ! coordination numbers of the atoms
   r0ab(max_elem, max_elem),                & ! cut  -  off radii for all element pairs
@@ -108,9 +108,14 @@
       x1 = drij(linij) + dcn*(dc6i(i) + dc6i(j))
       iii = l123*(i - 1)
       jjj = l123*(j - 1)
+!
+!  distance(j,i) moved atom j by cell_ijk to bring it near atom i; equivalently, atom i is in
+!  image -cell_ijk (column kkkk) of atom j, which stays in the central cell.  Putting the two
+!  atoms in different images is what gives the derivative with respect to the translation vectors.
+!
       kkkk = (l3u - cell_ijk(3)) + (2*l3u + 1)*(l2u - cell_ijk(2) + (2*l2u + 1)*(l1u - cell_ijk(1))) + 1
-      i_cell = iii + kkkk 
-      j_cell = jjj + kkkk       
+      i_cell = iii + kkkk
+      j_cell = jjj + (l123 + 1)/2
       dxyz_temp(:,i_cell) = dxyz_temp(:,i_cell) + x1*rij/r
       dxyz_temp(:,j_cell) = dxyz_temp(:,j_cell) - x1*rij/r
     end do
