@@ -1,0 +1,721 @@
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 12:49:56 2026  *
+ *  PM6        - The PM6 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM6 1SCF GRADIENTS GEO-OK EWALD
+ LiF, 54 atoms (test_crystal1 of mopac_api_test.F90, rattled; tests/consistency/systems/lif.geo), conventional SCF, EWALD
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.02040053  *   0.00515661  *   0.01943021  *
+     2       F          1.78283561  *   1.80609397  *   1.79283305  *
+     3      Li          0.02348145  *   1.79889240  *   1.82459152  *
+     4       F          1.77955129  *   3.56655778  *   3.58073300  *
+     5      Li          0.01675287  *   3.59237915  *   3.61545533  *
+     6       F          1.82466194  *   5.41033467  *   5.36473857  *
+     7      Li          1.80040427  *   0.01353858  *   1.82013798  *
+     8       F          3.56878463  *   1.80175691  *   3.56324631  *
+     9      Li          1.80958676  *   1.79937757  *   3.56759708  *
+    10       F          3.56682067  *   3.59146819  *   5.38464064  *
+    11      Li          1.79730092  *   3.61862507  *   5.41371827  *
+    12       F          3.57773909  *   5.35949004  *   7.16751407  *
+    13      Li          3.60881032  *  -0.01416954  *   3.56853618  *
+    14       F          5.39123423  *   1.80644888  *   5.36543187  *
+    15      Li          3.56348373  *   1.77482752  *   5.36918058  *
+    16       F          5.37667897  *   3.59374798  *   7.20479627  *
+    17      Li          3.58095487  *   3.59805059  *   7.18977364  *
+    18       F          5.37196247  *   5.38824706  *   9.00396498  *
+    19      Li          1.82480776  *   1.79047932  *   0.01945514  *
+    20       F          3.58004833  *   3.60819300  *   1.78766890  *
+    21      Li          1.81173333  *   3.56469217  *   1.77701097  *
+    22       F          3.59770937  *   5.36806813  *   3.57790807  *
+    23      Li          1.80553815  *   5.37270656  *   3.57912274  *
+    24       F          3.60920544  *   7.15706385  *   5.35734068  *
+    25      Li          3.60982755  *   1.81908528  *   1.80560760  *
+    26       F          5.39260710  *   3.61347039  *   3.59184412  *
+    27      Li          3.56688133  *   3.58253751  *   3.58644304  *
+    28       F          5.40603810  *   5.39165958  *   5.35890693  *
+    29      Li          3.59953833  *   5.40547992  *   5.35998867  *
+    30       F          5.41007419  *   7.15383870  *   7.19154820  *
+    31      Li          5.37700483  *   1.79520512  *   3.57052958  *
+    32       F          7.16038063  *   3.57703063  *   5.40287511  *
+    33      Li          5.40517535  *   3.60747740  *   5.37520046  *
+    34       F          7.17043441  *   5.38177284  *   7.15938117  *
+    35      Li          5.37821573  *   5.38785985  *   7.16761576  *
+    36       F          7.15997706  *   7.15528372  *   8.97222913  *
+    37      Li          3.59177612  *   3.57837685  *  -0.02949563  *
+    38       F          5.38330520  *   5.41223349  *   1.79975540  *
+    39      Li          3.58874098  *   5.38224047  *   1.78483964  *
+    40       F          5.39055597  *   7.16151176  *   3.61354808  *
+    41      Li          3.58722738  *   7.18996098  *   3.56381376  *
+    42       F          5.37697868  *   8.95406032  *   5.36615125  *
+    43      Li          5.39342905  *   3.59951667  *   1.80298001  *
+    44       F          7.16963696  *   5.40629124  *   3.60675340  *
+    45      Li          5.39080560  *   5.37751169  *   3.60428569  *
+    46       F          7.16597160  *   7.16405794  *   5.35675892  *
+    47      Li          5.39955127  *   7.15965261  *   5.37494678  *
+    48       F          7.17884084  *   8.97359901  *   7.19801323  *
+    49      Li          7.15795748  *   3.59740401  *   3.59132231  *
+    50       F          8.95846124  *   5.37364047  *   5.37854698  *
+    51      Li          7.15722041  *   5.35801133  *   5.36431405  *
+    52       F          8.96909543  *   7.20134278  *   7.16774767  *
+    53      Li          7.19921676  *   7.20278421  *   7.16351890  *
+    54       F          8.99434513  *   8.97304885  *   8.97617807  *
+    55      Tv          5.38500000  *   5.38500000  *   0.00000000  *
+    56      Tv          5.38500000  *   0.00000000  *   5.38500000  *
+    57      Tv          0.00000000  *   5.38500000  *   5.38500000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.3850000      5.3850000      0.0000000
+    T2 =     5.3850000      0.0000000      5.3850000
+    T3 =     0.0000000      5.3850000      5.3850000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0204      0.0052      0.0194
+     2         F          1.7828      1.8061      1.7928
+     3        Li          0.0235      1.7989      1.8246
+     4         F          1.7796      3.5666      3.5807
+     5        Li          0.0168      3.5924      3.6155
+     6         F          1.8247      5.4103      5.3647
+     7        Li          1.8004      0.0135      1.8201
+     8         F          3.5688      1.8018      3.5632
+     9        Li          1.8096      1.7994      3.5676
+    10         F          3.5668      3.5915      5.3846
+    11        Li          1.7973      3.6186      5.4137
+    12         F          3.5777      5.3595      7.1675
+    13        Li          3.6088     -0.0142      3.5685
+    14         F          5.3912      1.8064      5.3654
+    15        Li          3.5635      1.7748      5.3692
+    16         F          5.3767      3.5937      7.2048
+    17        Li          3.5810      3.5981      7.1898
+    18         F          5.3720      5.3882      9.0040
+    19        Li          1.8248      1.7905      0.0195
+    20         F          3.5800      3.6082      1.7877
+    21        Li          1.8117      3.5647      1.7770
+    22         F          3.5977      5.3681      3.5779
+    23        Li          1.8055      5.3727      3.5791
+    24         F          3.6092      7.1571      5.3573
+    25        Li          3.6098      1.8191      1.8056
+    26         F          5.3926      3.6135      3.5918
+    27        Li          3.5669      3.5825      3.5864
+    28         F          5.4060      5.3917      5.3589
+    29        Li          3.5995      5.4055      5.3600
+    30         F          5.4101      7.1538      7.1915
+    31        Li          5.3770      1.7952      3.5705
+    32         F          7.1604      3.5770      5.4029
+    33        Li          5.4052      3.6075      5.3752
+    34         F          7.1704      5.3818      7.1594
+    35        Li          5.3782      5.3879      7.1676
+    36         F          7.1600      7.1553      8.9722
+    37        Li          3.5918      3.5784     -0.0295
+    38         F          5.3833      5.4122      1.7998
+    39        Li          3.5887      5.3822      1.7848
+    40         F          5.3906      7.1615      3.6135
+    41        Li          3.5872      7.1900      3.5638
+    42         F          5.3770      8.9541      5.3662
+    43        Li          5.3934      3.5995      1.8030
+    44         F          7.1696      5.4063      3.6068
+    45        Li          5.3908      5.3775      3.6043
+    46         F          7.1660      7.1641      5.3568
+    47        Li          5.3996      7.1597      5.3749
+    48         F          7.1788      8.9736      7.1980
+    49        Li          7.1580      3.5974      3.5913
+    50         F          8.9585      5.3736      5.3785
+    51        Li          7.1572      5.3580      5.3643
+    52         F          8.9691      7.2013      7.1677
+    53        Li          7.1992      7.2028      7.1635
+    54         F          8.9943      8.9730      8.9762
+
+ General Reference for PM6:
+ "Optimization of Parameters for Semiempirical Methods V: Modification of NDDO Approximations
+ and Application to 70 Elements", J. J. P. Stewart, J. Mol. Mod., 13, 1173-1213 (2007)
+ URL: https://link.springer.com/article/10.1007/s00894-007-0233-4
+
+           Empirical Formula: Li27 F27  =    54 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 6.22 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 108
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.3850000      5.3850000      0.0000000
+    T2 =     5.3850000      0.0000000      5.3850000
+    T3 =     0.0000000      5.3850000      5.3850000
+
+ -------------------------------------------------------------------------------
+ PM6 1SCF GRADIENTS GEO-OK EWALD
+ LiF, 54 atoms (test_crystal1 of mopac_api_test.F90, rattled; tests/consistency/systems/lif.geo), conventional SCF, EWALD
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Wed Dec 23 12:49:56 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =      -3390.04443 KCAL/MOL =  -14183.94590 KJ/MOL
+          NOTE: Small unit cell (6.22 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -125.55720 KCAL, for 27 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        577.64237          =       78.60717 PER ATOM
+          IONIZATION POTENTIAL    =         12.989841 EV
+          HOMO LUMO ENERGIES (EV) =        -12.990  1.082
+          NO. OF FILLED LEVELS    =        108
+          MOLECULAR WEIGHT        =        700.3368         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =        312.311 CUBIC ANGSTROMS
+
+          DENSITY                 =          3.724 GRAMS/CC
+                              A   =          7.616 ANGSTROMS
+                              B   =          7.616 ANGSTROMS
+                              C   =          7.616 ANGSTROMS
+                            ALPHA =         60.000 DEGREES
+                            BETA  =         60.000 DEGREES
+                            GAMMA =         60.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(  55)  Pressure:  46.68 GPa
+           Tv(  56)  Pressure:  45.26 GPa
+           Tv(  57)  Pressure:  44.58 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+              -46.929   -46.944   -46.943     0.024    -0.003     0.014
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.340 SECONDS
+          COMPUTATION TIME        =      0.333 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+            55      Tv                -193.461   -196.234    204.328    5.38500    5.38500    0.00000    343.052
+            56      Tv                -183.725    191.697   -194.053    5.38500    0.00000    5.38500    328.876
+            57      Tv                 191.195   -183.565   -188.554    0.00000    5.38500    5.38500    325.276
+            33      Li                   8.847      3.187     -5.855    5.40518    3.60748    5.37520     11.078
+            21      Li                   5.887     -6.882     -4.528    1.81173    3.56469    1.77701     10.126
+            42       F                  -1.014     -2.558     -9.263    5.37698    8.95406    5.36615      9.663
+             3      Li                   6.527     -4.102      4.313    0.02348    1.79889    1.82459      8.833
+            25      Li                   1.061      4.493      7.100    3.60983    1.81909    1.80561      8.469
+             2       F                  -7.365      3.916      0.960    1.78284    1.80609    1.79283      8.396
+             6       F                   5.463      2.802     -5.681    1.82466    5.41033    5.36474      8.365
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.020401     -4.614734  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y     0.005157     -0.471492  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z     0.019430      1.318144  KCAL/ANGSTROM
+      4          2  F    CARTESIAN X     1.782836     -7.364803  KCAL/ANGSTROM
+      5          2  F    CARTESIAN Y     1.806094      3.915965  KCAL/ANGSTROM
+      6          2  F    CARTESIAN Z     1.792833      0.959949  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     0.023481      6.526591  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     1.798892     -4.102224  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     1.824592      4.312629  KCAL/ANGSTROM
+     10          4  F    CARTESIAN X     1.779551     -2.752277  KCAL/ANGSTROM
+     11          4  F    CARTESIAN Y     3.566558     -2.640758  KCAL/ANGSTROM
+     12          4  F    CARTESIAN Z     3.580733     -2.091554  KCAL/ANGSTROM
+     13          5 Li    CARTESIAN X     0.016753      0.875551  KCAL/ANGSTROM
+     14          5 Li    CARTESIAN Y     3.592379      1.792725  KCAL/ANGSTROM
+     15          5 Li    CARTESIAN Z     3.615455      4.943931  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     1.824662      5.463355  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     5.410335      2.801644  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     5.364739     -5.680572  KCAL/ANGSTROM
+     19          7 Li    CARTESIAN X     1.800404      1.718225  KCAL/ANGSTROM
+     20          7 Li    CARTESIAN Y     0.013539      0.518222  KCAL/ANGSTROM
+     21          7 Li    CARTESIAN Z     1.820138      4.553747  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     3.568785     -4.496216  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     1.801757      2.849987  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     3.563246     -0.740105  KCAL/ANGSTROM
+     25          9 Li    CARTESIAN X     1.809587      5.401851  KCAL/ANGSTROM
+     26          9 Li    CARTESIAN Y     1.799378      0.191018  KCAL/ANGSTROM
+     27          9 Li    CARTESIAN Z     3.567597     -3.400587  KCAL/ANGSTROM
+     28         10  F    CARTESIAN X     3.566821     -4.427254  KCAL/ANGSTROM
+     29         10  F    CARTESIAN Y     3.591468      0.324232  KCAL/ANGSTROM
+     30         10  F    CARTESIAN Z     5.384641     -0.387087  KCAL/ANGSTROM
+     31         11 Li    CARTESIAN X     1.797301      2.273527  KCAL/ANGSTROM
+     32         11 Li    CARTESIAN Y     3.618625      3.648420  KCAL/ANGSTROM
+     33         11 Li    CARTESIAN Z     5.413718      5.126488  KCAL/ANGSTROM
+     34         12  F    CARTESIAN X     3.577739      0.280487  KCAL/ANGSTROM
+     35         12  F    CARTESIAN Y     5.359490     -7.734735  KCAL/ANGSTROM
+     36         12  F    CARTESIAN Z     7.167514      2.138329  KCAL/ANGSTROM
+     37         13 Li    CARTESIAN X     3.608810      3.457445  KCAL/ANGSTROM
+     38         13 Li    CARTESIAN Y    -0.014170     -2.531593  KCAL/ANGSTROM
+     39         13 Li    CARTESIAN Z     3.568536     -2.279056  KCAL/ANGSTROM
+     40         14  F    CARTESIAN X     5.391234      0.797961  KCAL/ANGSTROM
+     41         14  F    CARTESIAN Y     1.806449     -0.205999  KCAL/ANGSTROM
+     42         14  F    CARTESIAN Z     5.365432     -3.065658  KCAL/ANGSTROM
+     43         15 Li    CARTESIAN X     3.563484     -4.323299  KCAL/ANGSTROM
+     44         15 Li    CARTESIAN Y     1.774828     -2.554413  KCAL/ANGSTROM
+     45         15 Li    CARTESIAN Z     5.369181     -0.059154  KCAL/ANGSTROM
+     46         16  F    CARTESIAN X     5.376679     -1.333237  KCAL/ANGSTROM
+     47         16  F    CARTESIAN Y     3.593748     -0.734313  KCAL/ANGSTROM
+     48         16  F    CARTESIAN Z     7.204796      2.049708  KCAL/ANGSTROM
+     49         17 Li    CARTESIAN X     3.580955     -3.725857  KCAL/ANGSTROM
+     50         17 Li    CARTESIAN Y     3.598051      2.582673  KCAL/ANGSTROM
+     51         17 Li    CARTESIAN Z     7.189774      3.033861  KCAL/ANGSTROM
+     52         18  F    CARTESIAN X     5.371962     -2.621873  KCAL/ANGSTROM
+     53         18  F    CARTESIAN Y     5.388247     -0.463897  KCAL/ANGSTROM
+     54         18  F    CARTESIAN Z     9.003965      2.151522  KCAL/ANGSTROM
+     55         19 Li    CARTESIAN X     1.824808      4.243803  KCAL/ANGSTROM
+     56         19 Li    CARTESIAN Y     1.790479     -0.671356  KCAL/ANGSTROM
+     57         19 Li    CARTESIAN Z     0.019455      5.024904  KCAL/ANGSTROM
+     58         20  F    CARTESIAN X     3.580048     -5.628863  KCAL/ANGSTROM
+     59         20  F    CARTESIAN Y     3.608193      2.249050  KCAL/ANGSTROM
+     60         20  F    CARTESIAN Z     1.787669      2.218350  KCAL/ANGSTROM
+     61         21 Li    CARTESIAN X     1.811733      5.887216  KCAL/ANGSTROM
+     62         21 Li    CARTESIAN Y     3.564692     -6.882352  KCAL/ANGSTROM
+     63         21 Li    CARTESIAN Z     1.777011     -4.527838  KCAL/ANGSTROM
+     64         22  F    CARTESIAN X     3.597709     -0.809642  KCAL/ANGSTROM
+     65         22  F    CARTESIAN Y     5.368068     -1.409678  KCAL/ANGSTROM
+     66         22  F    CARTESIAN Z     3.577908      2.138940  KCAL/ANGSTROM
+     67         23 Li    CARTESIAN X     1.805538      2.970887  KCAL/ANGSTROM
+     68         23 Li    CARTESIAN Y     5.372707      1.653373  KCAL/ANGSTROM
+     69         23 Li    CARTESIAN Z     3.579123      2.569112  KCAL/ANGSTROM
+     70         24  F    CARTESIAN X     3.609205     -0.517948  KCAL/ANGSTROM
+     71         24  F    CARTESIAN Y     7.157064     -5.497016  KCAL/ANGSTROM
+     72         24  F    CARTESIAN Z     5.357341     -4.916292  KCAL/ANGSTROM
+     73         25 Li    CARTESIAN X     3.609828      1.060771  KCAL/ANGSTROM
+     74         25 Li    CARTESIAN Y     1.819085      4.493158  KCAL/ANGSTROM
+     75         25 Li    CARTESIAN Z     1.805608      7.100334  KCAL/ANGSTROM
+     76         26  F    CARTESIAN X     5.392607      4.649962  KCAL/ANGSTROM
+     77         26  F    CARTESIAN Y     3.613470      4.090833  KCAL/ANGSTROM
+     78         26  F    CARTESIAN Z     3.591844      2.857282  KCAL/ANGSTROM
+     79         27 Li    CARTESIAN X     3.566881     -2.244187  KCAL/ANGSTROM
+     80         27 Li    CARTESIAN Y     3.582538     -1.361846  KCAL/ANGSTROM
+     81         27 Li    CARTESIAN Z     3.586443     -2.595130  KCAL/ANGSTROM
+     82         28  F    CARTESIAN X     5.406038      5.118506  KCAL/ANGSTROM
+     83         28  F    CARTESIAN Y     5.391660      2.045237  KCAL/ANGSTROM
+     84         28  F    CARTESIAN Z     5.358907     -4.857911  KCAL/ANGSTROM
+     85         29 Li    CARTESIAN X     3.599538     -3.088653  KCAL/ANGSTROM
+     86         29 Li    CARTESIAN Y     5.405480      5.960156  KCAL/ANGSTROM
+     87         29 Li    CARTESIAN Z     5.359989     -1.141573  KCAL/ANGSTROM
+     88         30  F    CARTESIAN X     5.410074      2.086861  KCAL/ANGSTROM
+     89         30  F    CARTESIAN Y     7.153839     -6.402624  KCAL/ANGSTROM
+     90         30  F    CARTESIAN Z     7.191548      3.289584  KCAL/ANGSTROM
+     91         31 Li    CARTESIAN X     5.377005      0.444621  KCAL/ANGSTROM
+     92         31 Li    CARTESIAN Y     1.795205     -0.958462  KCAL/ANGSTROM
+     93         31 Li    CARTESIAN Z     3.570530     -5.042152  KCAL/ANGSTROM
+     94         32  F    CARTESIAN X     7.160381     -6.077525  KCAL/ANGSTROM
+     95         32  F    CARTESIAN Y     3.577031      1.836438  KCAL/ANGSTROM
+     96         32  F    CARTESIAN Z     5.402875      4.630299  KCAL/ANGSTROM
+     97         33 Li    CARTESIAN X     5.405175      8.847292  KCAL/ANGSTROM
+     98         33 Li    CARTESIAN Y     3.607477      3.186606  KCAL/ANGSTROM
+     99         33 Li    CARTESIAN Z     5.375200     -5.855497  KCAL/ANGSTROM
+    100         34  F    CARTESIAN X     7.170434     -0.960823  KCAL/ANGSTROM
+    101         34  F    CARTESIAN Y     5.381773     -0.471803  KCAL/ANGSTROM
+    102         34  F    CARTESIAN Z     7.159381     -0.442062  KCAL/ANGSTROM
+    103         35 Li    CARTESIAN X     5.378216     -0.966821  KCAL/ANGSTROM
+    104         35 Li    CARTESIAN Y     5.387860      3.954601  KCAL/ANGSTROM
+    105         35 Li    CARTESIAN Z     7.167616     -2.460459  KCAL/ANGSTROM
+    106         36  F    CARTESIAN X     7.159977     -2.188342  KCAL/ANGSTROM
+    107         36  F    CARTESIAN Y     7.155284     -4.838867  KCAL/ANGSTROM
+    108         36  F    CARTESIAN Z     8.972229     -0.462004  KCAL/ANGSTROM
+    109         37 Li    CARTESIAN X     3.591776      2.312360  KCAL/ANGSTROM
+    110         37 Li    CARTESIAN Y     3.578377      0.579034  KCAL/ANGSTROM
+    111         37 Li    CARTESIAN Z    -0.029496     -3.356446  KCAL/ANGSTROM
+    112         38  F    CARTESIAN X     5.383305     -1.795481  KCAL/ANGSTROM
+    113         38  F    CARTESIAN Y     5.412233      4.867250  KCAL/ANGSTROM
+    114         38  F    CARTESIAN Z     1.799755     -0.865718  KCAL/ANGSTROM
+    115         39 Li    CARTESIAN X     3.588741      2.182071  KCAL/ANGSTROM
+    116         39 Li    CARTESIAN Y     5.382240     -5.231157  KCAL/ANGSTROM
+    117         39 Li    CARTESIAN Z     1.784840     -0.418254  KCAL/ANGSTROM
+    118         40  F    CARTESIAN X     5.390556      1.243432  KCAL/ANGSTROM
+    119         40  F    CARTESIAN Y     7.161512     -1.275048  KCAL/ANGSTROM
+    120         40  F    CARTESIAN Z     3.613548      2.154386  KCAL/ANGSTROM
+    121         41 Li    CARTESIAN X     3.587227      0.360717  KCAL/ANGSTROM
+    122         41 Li    CARTESIAN Y     7.189961      3.731035  KCAL/ANGSTROM
+    123         41 Li    CARTESIAN Z     3.563814     -0.055183  KCAL/ANGSTROM
+    124         42  F    CARTESIAN X     5.376979     -1.013882  KCAL/ANGSTROM
+    125         42  F    CARTESIAN Y     8.954060     -2.558022  KCAL/ANGSTROM
+    126         42  F    CARTESIAN Z     5.366151     -9.262925  KCAL/ANGSTROM
+    127         43 Li    CARTESIAN X     5.393429      2.986419  KCAL/ANGSTROM
+    128         43 Li    CARTESIAN Y     3.599517      1.455284  KCAL/ANGSTROM
+    129         43 Li    CARTESIAN Z     1.802980      3.137438  KCAL/ANGSTROM
+    130         44  F    CARTESIAN X     7.169637     -5.085305  KCAL/ANGSTROM
+    131         44  F    CARTESIAN Y     5.406291      3.665921  KCAL/ANGSTROM
+    132         44  F    CARTESIAN Z     3.606753      3.797577  KCAL/ANGSTROM
+    133         45 Li    CARTESIAN X     5.390806      2.563388  KCAL/ANGSTROM
+    134         45 Li    CARTESIAN Y     5.377512     -3.557035  KCAL/ANGSTROM
+    135         45 Li    CARTESIAN Z     3.604286      3.716641  KCAL/ANGSTROM
+    136         46  F    CARTESIAN X     7.165972     -1.613003  KCAL/ANGSTROM
+    137         46  F    CARTESIAN Y     7.164058     -3.699817  KCAL/ANGSTROM
+    138         46  F    CARTESIAN Z     5.356759     -1.703197  KCAL/ANGSTROM
+    139         47 Li    CARTESIAN X     5.399551      0.300612  KCAL/ANGSTROM
+    140         47 Li    CARTESIAN Y     7.159653     -2.257413  KCAL/ANGSTROM
+    141         47 Li    CARTESIAN Z     5.374947     -3.486394  KCAL/ANGSTROM
+    142         48  F    CARTESIAN X     7.178841      2.026047  KCAL/ANGSTROM
+    143         48  F    CARTESIAN Y     8.973599     -4.298979  KCAL/ANGSTROM
+    144         48  F    CARTESIAN Z     7.198013     -1.093955  KCAL/ANGSTROM
+    145         49 Li    CARTESIAN X     7.157957     -6.114175  KCAL/ANGSTROM
+    146         49 Li    CARTESIAN Y     3.597404      2.876597  KCAL/ANGSTROM
+    147         49 Li    CARTESIAN Z     3.591322     -3.921157  KCAL/ANGSTROM
+    148         50  F    CARTESIAN X     8.958461      0.566950  KCAL/ANGSTROM
+    149         50  F    CARTESIAN Y     5.373640      2.401076  KCAL/ANGSTROM
+    150         50  F    CARTESIAN Z     5.378547      1.691360  KCAL/ANGSTROM
+    151         51 Li    CARTESIAN X     7.157220     -4.643133  KCAL/ANGSTROM
+    152         51 Li    CARTESIAN Y     5.358011     -3.238417  KCAL/ANGSTROM
+    153         51 Li    CARTESIAN Z     5.364314     -4.602470  KCAL/ANGSTROM
+    154         52  F    CARTESIAN X     8.969095     -4.302573  KCAL/ANGSTROM
+    155         52  F    CARTESIAN Y     7.201343      2.592044  KCAL/ANGSTROM
+    156         52  F    CARTESIAN Z     7.167748      1.914248  KCAL/ANGSTROM
+    157         53 Li    CARTESIAN X     7.199217      0.624676  KCAL/ANGSTROM
+    158         53 Li    CARTESIAN Y     7.202784      6.298359  KCAL/ANGSTROM
+    159         53 Li    CARTESIAN Z     7.163519      0.816624  KCAL/ANGSTROM
+    160         54  F    CARTESIAN X     8.994345      5.438317  KCAL/ANGSTROM
+    161         54  F    CARTESIAN Y     8.973049     -0.511624  KCAL/ANGSTROM
+    162         54  F    CARTESIAN Z     8.976178      1.125000  KCAL/ANGSTROM
+    163         55 Tv    CARTESIAN X     5.385000   -193.460901  KCAL/ANGSTROM
+    164         55 Tv    CARTESIAN Y     5.385000   -196.233698  KCAL/ANGSTROM
+    165         55 Tv    CARTESIAN Z     0.000000    204.327854  KCAL/ANGSTROM
+    166         56 Tv    CARTESIAN X     5.385000   -183.725444  KCAL/ANGSTROM
+    167         56 Tv    CARTESIAN Y     0.000000    191.696521  KCAL/ANGSTROM
+    168         56 Tv    CARTESIAN Z     5.385000   -194.053111  KCAL/ANGSTROM
+    169         57 Tv    CARTESIAN X     0.000000    191.195314  KCAL/ANGSTROM
+    170         57 Tv    CARTESIAN Y     5.385000   -183.564856  KCAL/ANGSTROM
+    171         57 Tv    CARTESIAN Z     5.385000   -188.554317  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.02040053  *   0.00515661  *   0.01943021  *
+     2       F          1.78283561  *   1.80609397  *   1.79283305  *
+     3      Li          0.02348145  *   1.79889240  *   1.82459152  *
+     4       F          1.77955129  *   3.56655778  *   3.58073300  *
+     5      Li          0.01675287  *   3.59237915  *   3.61545533  *
+     6       F          1.82466194  *   5.41033467  *   5.36473857  *
+     7      Li          1.80040427  *   0.01353858  *   1.82013798  *
+     8       F          3.56878463  *   1.80175691  *   3.56324631  *
+     9      Li          1.80958676  *   1.79937757  *   3.56759708  *
+    10       F          3.56682067  *   3.59146819  *   5.38464064  *
+    11      Li          1.79730092  *   3.61862507  *   5.41371827  *
+    12       F          3.57773909  *   5.35949004  *   7.16751407  *
+    13      Li          3.60881032  *  -0.01416954  *   3.56853618  *
+    14       F          5.39123423  *   1.80644888  *   5.36543187  *
+    15      Li          3.56348373  *   1.77482752  *   5.36918058  *
+    16       F          5.37667897  *   3.59374798  *   7.20479627  *
+    17      Li          3.58095487  *   3.59805059  *   7.18977364  *
+    18       F          5.37196247  *   5.38824706  *   9.00396498  *
+    19      Li          1.82480776  *   1.79047932  *   0.01945514  *
+    20       F          3.58004833  *   3.60819300  *   1.78766890  *
+    21      Li          1.81173333  *   3.56469217  *   1.77701097  *
+    22       F          3.59770937  *   5.36806813  *   3.57790807  *
+    23      Li          1.80553815  *   5.37270656  *   3.57912274  *
+    24       F          3.60920544  *   7.15706385  *   5.35734068  *
+    25      Li          3.60982755  *   1.81908528  *   1.80560760  *
+    26       F          5.39260710  *   3.61347039  *   3.59184412  *
+    27      Li          3.56688133  *   3.58253751  *   3.58644304  *
+    28       F          5.40603810  *   5.39165958  *   5.35890693  *
+    29      Li          3.59953833  *   5.40547992  *   5.35998867  *
+    30       F          5.41007419  *   7.15383870  *   7.19154820  *
+    31      Li          5.37700483  *   1.79520512  *   3.57052958  *
+    32       F          7.16038063  *   3.57703063  *   5.40287511  *
+    33      Li          5.40517535  *   3.60747740  *   5.37520046  *
+    34       F          7.17043441  *   5.38177284  *   7.15938117  *
+    35      Li          5.37821573  *   5.38785985  *   7.16761576  *
+    36       F          7.15997706  *   7.15528372  *   8.97222913  *
+    37      Li          3.59177612  *   3.57837685  *  -0.02949563  *
+    38       F          5.38330520  *   5.41223349  *   1.79975540  *
+    39      Li          3.58874098  *   5.38224047  *   1.78483964  *
+    40       F          5.39055597  *   7.16151176  *   3.61354808  *
+    41      Li          3.58722738  *   7.18996098  *   3.56381376  *
+    42       F          5.37697868  *   8.95406032  *   5.36615125  *
+    43      Li          5.39342905  *   3.59951667  *   1.80298001  *
+    44       F          7.16963696  *   5.40629124  *   3.60675340  *
+    45      Li          5.39080560  *   5.37751169  *   3.60428569  *
+    46       F          7.16597160  *   7.16405794  *   5.35675892  *
+    47      Li          5.39955127  *   7.15965261  *   5.37494678  *
+    48       F          7.17884084  *   8.97359901  *   7.19801323  *
+    49      Li          7.15795748  *   3.59740401  *   3.59132231  *
+    50       F          8.95846124  *   5.37364047  *   5.37854698  *
+    51      Li          7.15722041  *   5.35801133  *   5.36431405  *
+    52       F          8.96909543  *   7.20134278  *   7.16774767  *
+    53      Li          7.19921676  *   7.20278421  *   7.16351890  *
+    54       F          8.99434513  *   8.97304885  *   8.97617807  *
+    55      Tv          5.38500000  *   5.38500000  *   0.00000000  *
+    56      Tv          5.38500000  *   0.00000000  *   5.38500000  *
+    57      Tv          0.00000000  *   5.38500000  *   5.38500000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.020400530     0.005156610     0.019430210
+   2    F        1.782835610     1.806093970     1.792833050
+   3   Li        0.023481450     1.798892400     1.824591520
+   4    F        1.779551290     3.566557780     3.580733000
+   5   Li        0.016752870     3.592379150     3.615455330
+   6    F        1.824661940     5.410334670     5.364738570
+   7   Li        1.800404270     0.013538580     1.820137980
+   8    F        3.568784630     1.801756910     3.563246310
+   9   Li        1.809586760     1.799377570     3.567597080
+  10    F        3.566820670     3.591468190     5.384640640
+  11   Li        1.797300920     3.618625070     5.413718270
+  12    F        3.577739090     5.359490040     7.167514070
+  13   Li        3.608810320    -0.014169540     3.568536180
+  14    F        5.391234230     1.806448880     5.365431870
+  15   Li        3.563483730     1.774827520     5.369180580
+  16    F        5.376678970     3.593747980     7.204796270
+  17   Li        3.580954870     3.598050590     7.189773640
+  18    F        5.371962470     5.388247060     9.003964980
+  19   Li        1.824807760     1.790479320     0.019455140
+  20    F        3.580048330     3.608193000     1.787668900
+  21   Li        1.811733330     3.564692170     1.777010970
+  22    F        3.597709370     5.368068130     3.577908070
+  23   Li        1.805538150     5.372706560     3.579122740
+  24    F        3.609205440     7.157063850     5.357340680
+  25   Li        3.609827550     1.819085280     1.805607600
+  26    F        5.392607100     3.613470390     3.591844120
+  27   Li        3.566881330     3.582537510     3.586443040
+  28    F        5.406038100     5.391659580     5.358906930
+  29   Li        3.599538330     5.405479920     5.359988670
+  30    F        5.410074190     7.153838700     7.191548200
+  31   Li        5.377004830     1.795205120     3.570529580
+  32    F        7.160380630     3.577030630     5.402875110
+  33   Li        5.405175350     3.607477400     5.375200460
+  34    F        7.170434410     5.381772840     7.159381170
+  35   Li        5.378215730     5.387859850     7.167615760
+  36    F        7.159977060     7.155283720     8.972229130
+  37   Li        3.591776120     3.578376850    -0.029495630
+  38    F        5.383305200     5.412233490     1.799755400
+  39   Li        3.588740980     5.382240470     1.784839640
+  40    F        5.390555970     7.161511760     3.613548080
+  41   Li        3.587227380     7.189960980     3.563813760
+  42    F        5.376978680     8.954060320     5.366151250
+  43   Li        5.393429050     3.599516670     1.802980010
+  44    F        7.169636960     5.406291240     3.606753400
+  45   Li        5.390805600     5.377511690     3.604285690
+  46    F        7.165971600     7.164057940     5.356758920
+  47   Li        5.399551270     7.159652610     5.374946780
+  48    F        7.178840840     8.973599010     7.198013230
+  49   Li        7.157957480     3.597404010     3.591322310
+  50    F        8.958461240     5.373640470     5.378546980
+  51   Li        7.157220410     5.358011330     5.364314050
+  52    F        8.969095430     7.201342780     7.167747670
+  53   Li        7.199216760     7.202784210     7.163518900
+  54    F        8.994345130     8.973048850     8.976178070
+
+
+           Empirical Formula: Li27 F27  =    54 atoms
+
+
+
+                  EIGENVALUES  
+ -47.26935 -36.48977 -36.41165 -36.37562 -36.36161 -36.35917 -36.32970 -36.27209
+ -36.23699 -35.90954 -35.88176 -35.86787 -35.82422 -35.81609 -35.76217 -35.11560
+ -35.10134 -35.07170 -35.06221 -35.04195 -35.02548 -34.99752 -34.97241 -34.94970
+ -34.93905 -34.88987 -34.86131 -15.40029 -15.37850 -15.36453 -15.35859 -15.33559
+ -15.32524 -15.31768 -15.29644 -14.48724 -14.47207 -14.45336 -14.42577 -14.41333
+ -14.40839 -14.11100 -14.10241 -14.09094 -14.08090 -14.06689 -14.05915 -14.04288
+ -14.02681 -14.02581 -14.01756 -14.00254 -13.98128 -13.66421 -13.65845 -13.64642
+ -13.62501 -13.61820 -13.60852 -13.60327 -13.60195 -13.58617 -13.58443 -13.57944
+ -13.55863 -13.42015 -13.40511 -13.39602 -13.38170 -13.37194 -13.36777 -13.36295
+ -13.35881 -13.35112 -13.34620 -13.33033 -13.32480 -13.32112 -13.31610 -13.30144
+ -13.28230 -13.26778 -13.26016 -13.24899 -13.23993 -13.22693 -13.22309 -13.20774
+ -13.17845 -13.16769 -13.15480 -13.14618 -13.14281 -13.12820 -13.12338 -13.11525
+ -13.11137 -13.10892 -13.10281 -13.09960 -13.08186 -13.07533 -13.06824 -13.04256
+ -13.03372 -13.00911 -13.00751 -12.98984   1.08175   6.87200   6.88373   6.92392
+   6.94381   6.96955   7.00343   7.00752   7.10129   7.18782   7.20307   7.23818
+   7.25037   7.27488   7.30353   7.51030   7.56179   7.63021   7.64434   7.65077
+   7.67291   7.69428   7.70604   7.71255   7.73908   7.74657   7.77116   8.54694
+   8.55871   8.56820   8.57067   8.58485   8.59142   8.62486   8.63403   8.64046
+   8.65228   8.65640   8.67129   8.69938   8.70840   8.71555   8.71902   8.72747
+   8.73453   8.74055   8.74185   8.75139   8.75711   8.75825   8.76898   8.77463
+   8.77635   8.78369   8.79008   8.79757   8.79998   8.80430   8.80927   8.81321
+   8.81667   8.81710   8.82156   8.82692   8.83116   8.83807   8.84204   8.84655
+   8.84929   8.85346   8.85835   8.86198   8.86444   8.86987   8.87077   8.87533
+   8.87685   8.88284   8.88747   8.89105   8.89805   8.90393   8.90954   8.91508
+   8.92017   8.92978   8.93498   8.93746   8.93937   8.94254   8.94885   8.95167
+   8.95451   8.96277   8.96438   8.97583   8.98002   8.99216   8.99360   8.99487
+   9.25067   9.26490   9.26761   9.27137   9.27261   9.27641   9.27982   9.28814
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.805390        0.1946     0.16562     0.02900
+    2          F          -0.797972        7.7980     1.94976     5.84821
+    3         Li           0.803854        0.1961     0.16599     0.03015
+    4          F          -0.802145        7.8021     1.95087     5.85127
+    5         Li           0.800296        0.1997     0.16760     0.03210
+    6          F          -0.804365        7.8044     1.95144     5.85293
+    7         Li           0.804502        0.1955     0.16611     0.02939
+    8          F          -0.800557        7.8006     1.95041     5.85015
+    9         Li           0.798099        0.2019     0.16867     0.03323
+   10          F          -0.806894        7.8069     1.95207     5.85482
+   11         Li           0.805454        0.1945     0.16555     0.02900
+   12          F          -0.803612        7.8036     1.95117     5.85244
+   13         Li           0.803164        0.1968     0.16664     0.03019
+   14          F          -0.809346        7.8093     1.95273     5.85662
+   15         Li           0.806020        0.1940     0.16513     0.02885
+   16          F          -0.806400        7.8064     1.95195     5.85446
+   17         Li           0.800481        0.1995     0.16765     0.03187
+   18          F          -0.803557        7.8036     1.95127     5.85229
+   19         Li           0.801906        0.1981     0.16704     0.03106
+   20          F          -0.802825        7.8028     1.95093     5.85190
+   21         Li           0.800387        0.1996     0.16771     0.03190
+   22          F          -0.802806        7.8028     1.95101     5.85179
+   23         Li           0.804682        0.1953     0.16575     0.02956
+   24          F          -0.802564        7.8026     1.95091     5.85166
+   25         Li           0.805939        0.1941     0.16547     0.02859
+   26          F          -0.801433        7.8014     1.95065     5.85079
+   27         Li           0.803119        0.1969     0.16667     0.03021
+   28          F          -0.796735        7.7967     1.94953     5.84721
+   29         Li           0.801240        0.1988     0.16728     0.03148
+   30          F          -0.803027        7.8030     1.95101     5.85201
+   31         Li           0.802539        0.1975     0.16681     0.03065
+   32          F          -0.799567        7.7996     1.95016     5.84941
+   33         Li           0.804240        0.1958     0.16583     0.02993
+   34          F          -0.806548        7.8065     1.95198     5.85457
+   35         Li           0.804652        0.1953     0.16578     0.02957
+   36          F          -0.806275        7.8063     1.95192     5.85435
+   37         Li           0.803555        0.1964     0.16642     0.03002
+   38          F          -0.803298        7.8033     1.95104     5.85226
+   39         Li           0.803547        0.1965     0.16634     0.03011
+   40          F          -0.801641        7.8016     1.95082     5.85082
+   41         Li           0.804408        0.1956     0.16604     0.02956
+   42          F          -0.803708        7.8037     1.95119     5.85252
+   43         Li           0.806642        0.1934     0.16520     0.02815
+   44          F          -0.801043        7.8010     1.95057     5.85048
+   45         Li           0.797938        0.2021     0.16884     0.03323
+   46          F          -0.803570        7.8036     1.95129     5.85228
+   47         Li           0.799572        0.2004     0.16789     0.03254
+   48          F          -0.800301        7.8003     1.95026     5.85005
+   49         Li           0.804968        0.1950     0.16594     0.02909
+   50          F          -0.803383        7.8034     1.95112     5.85226
+   51         Li           0.798994        0.2010     0.16824     0.03277
+   52          F          -0.803175        7.8032     1.95109     5.85209
+   53         Li           0.802680        0.1973     0.16681     0.03051
+   54          F          -0.801524        7.8015     1.95066     5.85087
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.16562   0.00888   0.00923   0.01088
+    2  F   1.94976   1.95041   1.94849   1.94931
+    3 Li   0.16599   0.01030   0.01079   0.00907
+    4  F   1.95087   1.94797   1.94984   1.95346
+    5 Li   0.16760   0.01110   0.00945   0.01155
+    6  F   1.95144   1.95232   1.94812   1.95249
+    7 Li   0.16611   0.01048   0.00966   0.00925
+    8  F   1.95041   1.95025   1.95140   1.94850
+    9 Li   0.16867   0.01096   0.01144   0.01082
+   10  F   1.95207   1.95076   1.95299   1.95106
+   11 Li   0.16555   0.01067   0.00904   0.00928
+   12  F   1.95117   1.94973   1.95133   1.95138
+   13 Li   0.16664   0.01043   0.00982   0.00995
+   14  F   1.95273   1.95346   1.95029   1.95287
+   15 Li   0.16513   0.00967   0.00972   0.00946
+   16  F   1.95195   1.95200   1.94981   1.95265
+   17 Li   0.16765   0.01025   0.01160   0.01002
+   18  F   1.95127   1.94949   1.95084   1.95196
+   19 Li   0.16704   0.00977   0.01124   0.01005
+   20  F   1.95093   1.95025   1.94883   1.95282
+   21 Li   0.16771   0.01021   0.01068   0.01101
+   22  F   1.95101   1.95076   1.95140   1.94963
+   23 Li   0.16575   0.00942   0.01009   0.01005
+   24  F   1.95091   1.95061   1.94847   1.95258
+   25 Li   0.16547   0.00911   0.00902   0.01045
+   26  F   1.95065   1.95042   1.95107   1.94930
+   27 Li   0.16667   0.00946   0.01085   0.00990
+   28  F   1.94953   1.94913   1.94874   1.94934
+   29 Li   0.16728   0.01039   0.01106   0.01003
+   30  F   1.95101   1.95052   1.95060   1.95090
+   31 Li   0.16681   0.01003   0.00944   0.01118
+   32  F   1.95016   1.94962   1.95039   1.94940
+   33 Li   0.16583   0.01020   0.01028   0.00944
+   34  F   1.95198   1.95016   1.95328   1.95112
+   35 Li   0.16578   0.00999   0.01105   0.00853
+   36  F   1.95192   1.95050   1.95098   1.95287
+   37 Li   0.16642   0.00977   0.00978   0.01047
+   38  F   1.95104   1.95113   1.95012   1.95100
+   39 Li   0.16634   0.00986   0.00998   0.01028
+   40  F   1.95082   1.95171   1.95140   1.94771
+   41 Li   0.16604   0.00939   0.00963   0.01054
+   42  F   1.95119   1.95048   1.95288   1.94916
+   43 Li   0.16520   0.00986   0.00866   0.00962
+   44  F   1.95057   1.95202   1.95073   1.94773
+   45 Li   0.16884   0.01062   0.01150   0.01111
+   46  F   1.95129   1.94744   1.95387   1.95097
+   47 Li   0.16789   0.01113   0.01086   0.01055
+   48  F   1.95026   1.95009   1.95075   1.94921
+   49 Li   0.16594   0.01005   0.00894   0.01010
+   50  F   1.95112   1.95117   1.94982   1.95127
+   51 Li   0.16824   0.01133   0.01015   0.01129
+   52  F   1.95109   1.95084   1.95140   1.94984
+   53 Li   0.16681   0.01104   0.01006   0.00941
+   54  F   1.95066   1.95345   1.94921   1.94821
+
+ **********************
+ *                    *
+ * JOB ENDED NORMALLY *
+ *                    *
+ **********************
+
+
+
+ TOTAL JOB TIME:             0.35 SECONDS
+
+ == MOPAC DONE ==
