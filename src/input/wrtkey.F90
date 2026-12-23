@@ -2227,6 +2227,7 @@ subroutine wrtwor (allkey)
   end if
   if (myword(allkey, " LSEARCH")) write (iw,'(" *  LSEARCH    - L-BFGS: USE A LINE SEARCH ALONG EACH STEP (DEFAULT)")')
   if (myword(allkey, " NOLSEARCH")) write (iw,'(" *  NOLSEARCH  - L-BFGS: NO LINE SEARCH, TAKE EACH STEP AS PREDICTED")')
+  if (myword(allkey, " PRECON")) write (iw,'(" *  PRECON     - L-BFGS: PRECONDITION WITH A BOND-STRETCH MODEL HESSIAN")')
   if (myword(allkey, " SLOG=")) then
     i = Index (keywrd, " SLOG=")
 10900 format (" *  SLOG=n     - L-BFGS: NO COORDINATE MAY CHANGE BY MORE THAN", f6.3)
