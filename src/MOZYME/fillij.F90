@@ -200,6 +200,11 @@
         deallocate (wold)
 !$omp end parallel
         do row = blk_beg, blk_end
+          if (int(mpack, 8) + dmp(row) > huge(mpack) .or. int(ix, 8) + dix(row) > huge(ix) .or. &
+            2_8*(int(n2elec, 8) + dn2(row)) + 6100 > huge(n2elec)) then
+            call too_big ()
+            return
+          end if
           mp0(row) = mpack
           ix0(row) = ix
           mpack = mpack + dmp(row)
@@ -254,6 +259,14 @@
         call mozyme_pair_lists ()
       end if
     contains
+    subroutine too_big ()
+      use molkst_C, only : moperr
+      write (iw, '(/10x,a,i0,a)') "The system, ", numat, " atoms, is too large for MOZYME:"
+      write (iw, '(10x,a)') "the NDDO interactions need an array of more than 2,147,483,647 elements."
+      write (iw, '(10x,a)') "(A smaller CUTOFF reduces the number of interactions.)"
+      call mopend ("System too large for MOZYME")
+      moperr = .true.
+    end subroutine too_big
     subroutine sparse_rows ()
 !
 !  The new nijbo as full rows: row i is its part j < i (lo_j, lo_v), then i

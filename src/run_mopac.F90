@@ -357,11 +357,16 @@
         if (opend) close(ir, status = 'delete', err = 999)
         stop
       end if
-      if (numat > 46000) then
-        write(line,'(a,i5,a)')"Data set '"//trim(jobnam)//"' exists, but at ",numat," atoms is too large to run."
+!
+!  Without MOZYME the matrices are norbs by norbs, so 46,000 atoms is far beyond what can be run.
+!  MOZYME has no fixed limit: fillij and set_up_MOZYME_arrays stop the job if an array it needs
+!  would have more than 2,147,483,647 elements.
+!
+      if (numat > 46000 .and. .not. mozyme) then
+        write(line,'(a,i0,a)')"Data set '"//trim(jobnam)//"' exists, but at ",numat," atoms is too large to run."
         write(0,'(//10x,a,//)')trim(line)
         call mopend(trim(line))
-        write(iw,'(10x,a)')"(Absolute maximum size: 46,000 atoms.)"
+        write(iw,'(10x,a)')"(Absolute maximum size without MOZYME: 46,000 atoms.)"
         numat = 0
         natoms = 0
         goto 100

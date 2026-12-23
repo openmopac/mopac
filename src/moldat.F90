@@ -23,6 +23,7 @@ subroutine moldat(mode)
 !   M o d u l e s
 !-----------------------------------------------
 !
+      use atom_grid_C, only : grid_init, grid_near, grid_free
       use common_arrays_C, only : nfirst, nlast, nat, uspd, txtatm, &
       & pdiag, labels, coord, geo, atmass, na, nbonds, ibonds
 !
@@ -68,12 +69,15 @@ subroutine moldat(mode)
         k, k1, j, ielec, ndoubl, ne, nupp, &
         ndown, l, iminr, jminr, icount, &
         ireal, jreal, ni, n1, n4, n9
-      integer(8) :: n2elec8
+      integer(8) :: n2elec8, m1, m4, m9
       double precision :: elecs,  c(1), yy, w, sum, rmin   ! c(1) is for a dummy call
       logical :: debug, exci, sing, doub, trip, quar, quin, sext, sept, &
         octe, none, birad, halfe, odd, opend
       character :: num1*1
       double precision, dimension (:), allocatable :: rxyz
+      integer, allocatable :: near(:)
+      integer :: nnear, kn
+      logical :: prtint
       double precision, external :: reada
 !-----------------------------------------------
       debug = index(keywrd,'MOLDAT') /= 0
@@ -159,13 +163,20 @@ subroutine moldat(mode)
         write(iw,"(/,a,/)") trim(formula)
         if (moperr) return
       end if
-      allocate(rxyz((numat*(numat + 1))/2), stat = i)
-      if (i /= 0) then
-        if (mode /= 1) call mopend("The interatomic distance array could not be assigned")
+!
+!  The table of all interatomic distances, numat*(numat + 1)/2 of them, is built only to be
+!  printed (PRTINT), and only for systems small enough for that to make sense.
+!
+      prtint = (mode /= 1 .and. index(keywrd,'PRTINT') /= 0 .and. numat <= 2000)
+      if (prtint) then
+        allocate(rxyz((numat*(numat + 1))/2), stat = i)
+        if (i /= 0) then
+          if (mode /= 1) call mopend("The interatomic distance array could not be assigned")
 !
 !  Do not attempt to check interatomic distances, or anything related to the geometry
 !
-        return
+          return
+        end if
       end if
       if (pdb_label .and. index(keywrd, " GEO-OK") + index(keywrd, " 0SCF") == 0) then
 !
@@ -206,24 +217,42 @@ subroutine moldat(mode)
         end if
       end if
 !
-!   WRITE OUT THE INTERATOMIC DISTANCES
+!   The closest pair of atoms (in the central cell), used below only when it is closer than
+!   0.9 A.  Only pairs closer than 1 A are searched, with the atom grid, in the same order
+!   (i, then j <= i, increasing) as the loop over all pairs this replaces, so the pair found
+!   is the same.  rmin stays 100 A if there is none.
 !
-      l = 0
       iminr = 0
       jminr = 0
       rmin = 100.D0
+      if (prtint) then
+        l = 0
+        do i = 1, numat
+          do j = 1, i
+            l = l + 1
+            rxyz(l) = sqrt((coord(1,i) - coord(1,j))**2 + &
+                           (coord(2,i) - coord(2,j))**2 + &
+                           (coord(3,i) - coord(3,j))**2)
+          end do
+        end do
+      end if
+      allocate (near(numat))
+      call grid_init (1.d0, 0, 0, 0)
       do i = 1, numat
-        do j = 1, i
-          l = l + 1
-          rxyz(l) = sqrt((coord(1,i) - coord(1,j))**2 + &
-                         (coord(2,i) - coord(2,j))**2 + &
-                         (coord(3,i) - coord(3,j))**2)
-          if (.not.(rmin > rxyz(l) .and. i /= j .and. (nat(i) < 103 .or. nat(j) < 103))) cycle
+        call grid_near (i, 1, i, near, nnear)
+        do kn = 1, nnear
+          j = near(kn)
+          w = sqrt((coord(1,i) - coord(1,j))**2 + &
+                   (coord(2,i) - coord(2,j))**2 + &
+                   (coord(3,i) - coord(3,j))**2)
+          if (.not.(rmin > w .and. i /= j .and. (nat(i) < 103 .or. nat(j) < 103))) cycle
           iminr = i
           jminr = j
-          rmin = rxyz(l)
+          rmin = w
         end do
       end do
+      call grid_free ()
+      deallocate (near)
       call setcup
       if (moperr) return
 !
@@ -288,14 +317,20 @@ subroutine moldat(mode)
         end if
       end do
       ispd = n9
+!
+!  Count in 64 bits: products such as 10*n4*n1 overflow 32-bit integers above about 30,000 atoms.
+!
+      m1 = n1
+      m4 = n4
+      m9 = n9
       if (id == 0) then
-        n2elec8 = (n4*(n4 - 1))/2
-        n2elec8 = 100*n2elec8 + 2025*n9 + 100*n4 + n1 + 2025*(n9*(n9 - 1))/2 + 450*n9*n4 + 45*n9*n1 + &
-     &  10*n4*n1 + (n1*(n1 - 1))/2 + 10
+        n2elec8 = (m4*(m4 - 1))/2
+        n2elec8 = 100*n2elec8 + 2025*m9 + 100*m4 + m1 + 2025*(m9*(m9 - 1))/2 + 450*m9*m4 + 45*m9*m1 + &
+     &  10*m4*m1 + (m1*(m1 - 1))/2 + 10
       else
-        n2elec8 = (n4*(n4 + 1))/2
-        n2elec8 = 100*n2elec8 + 2025*n9 + 100*n4 + n1 + 2025*(n9*(n9 + 1))/2 + 450*n9*n4 + 45*n9*n1 + &
-     &  10*n4*n1 + (n1*(n1 + 1))/2 + 10
+        n2elec8 = (m4*(m4 + 1))/2
+        n2elec8 = 100*n2elec8 + 2025*m9 + 100*m4 + m1 + 2025*(m9*(m9 + 1))/2 + 450*m9*m4 + 45*m9*m1 + &
+     &  10*m4*m1 + (m1*(m1 + 1))/2 + 10
       end if
       if (.not. mozyme .and. n2elec8 > 2147483647) then
         if (Index (keywrd, " RESEQ") + Index (keywrd, " SITE=") + index(keywrd, " ADD-H") == 0) then
@@ -307,7 +342,10 @@ subroutine moldat(mode)
           return
         end if
       end if
-      n2elec = int(n2elec8, kind(n2elec))
+!
+!  MOZYME counts its own integrals in fillij; here only keep the value in range.
+!
+      n2elec = int(min(n2elec8, int(huge(n2elec), 8)), kind(n2elec))
       if (ispd > 0 .and. index(keywrd, " ESP") /= 0) then
         line = " The ESP method does not work with 'd' orbitals"
         write(iw,'(//,10x,a)')trim(line)
@@ -338,15 +376,19 @@ subroutine moldat(mode)
 !
 !  Conventional SCF indexes packed (lower-triangle) matrices with default integers, so
 !  norbs*(norbs+1) must not exceed huge(1): norbs <= 46,340.  Above that mpack overflows.
-!  MOZYME does not use these packed matrices.
+!  MOZYME does not use these packed matrices (fillij sets mpack for its own arrays).
 !
-      if (i > 46340 .and. index(keywrd," MOZ") + index(keywrd," LOCATE-TS") + index(keywrd," RAPID") == 0) then
-        write(line,'(a,i0,a)')"The system has ", i, &
-          " orbitals, too many for a conventional SCF (the limit is 46,340). Use MOZYME."
-        call mopend(trim(line))
-        return
+      if (i > 46340) then
+        if (index(keywrd," MOZ") + index(keywrd," LOCATE-TS") + index(keywrd," RAPID") == 0) then
+          write(line,'(a,i0,a)')"The system has ", i, &
+            " orbitals, too many for a conventional SCF (the limit is 46,340). Use MOZYME."
+          call mopend(trim(line))
+          return
+        end if
+        mpack = huge(mpack)
+      else
+        mpack = (i*(i+1))/2
       end if
-      mpack = (i*(i+1))/2
 !
 !   NOW TO CALCULATE THE NUMBER OF LEVELS OCCUPIED
 !
@@ -891,9 +933,11 @@ subroutine moldat(mode)
       !      return
           end if
       end if
-      if (mode /= 1 .and. index(keywrd,'PRTINT') /= 0) then
+      if (prtint) then
         write (iw, '(2/10X,''  INTERATOMIC DISTANCES'')')
         call vecprt (rxyz, numat)
+      else if (mode /= 1 .and. index(keywrd,'PRTINT') /= 0) then
+        write (iw, '(2/10X,a)') "Interatomic distances are not printed for more than 2000 atoms"
       end if
       if (rmin < 0.9D0 .and. index(keywrd,'CHECK') /= 0 .or. &
           rmin < 0.2D0 .and. index(keywrd,'GEO-OK') == 0 .or. &

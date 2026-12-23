@@ -79,7 +79,7 @@ add_mopac_test(salt2 "SALT_2.mop")
 add_mopac_test(mozyme-precise-opt "mozyme_precise_opt.mop") # no MOZYME SCF fast exit with PRECISE (#366)
 add_mopac_test(residues "SITE_Individual_residues.mop")
 set_tests_properties(residues PROPERTIES DEPENDS ionize) # uses IONIZE.arc
-add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above 46,340 orbitals (#365)
+add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops: too many two-electron integrals (64-bit count; before it, the 46,340-orbital check of #365)
 
 # Small MOZYME tests of solids and COSMO (a few seconds each): point charges beyond CUTOFF (outer1/outer2),
 # dispersion and hydrogen-bond corrections in solids, d orbitals, and MOZYME with COSMO
