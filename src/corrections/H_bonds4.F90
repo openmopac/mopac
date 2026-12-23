@@ -622,6 +622,7 @@
 
   function energy_corr_hh_rep(l_grad, dxyz)
     use common_arrays_C, only: nat, cell_ijk, Vab
+    use atom_grid_C, only : grid_init, grid_near, grid_free
     use molkst_C, only : numat, keywrd, e_hh, l123, l1u, l2u, l3u
     use chanel_C, only : iw
     use elemts_C, only: elemnt
@@ -632,20 +633,39 @@
     double precision :: e_corr, r, d_rad, g(3), energy_corr_hh_rep
     integer :: i, j, iii, jjj, i_cell, j_cell, kkkk
     double precision, external :: distance, poly
+    integer :: n, nc, ilast, jlast
+    integer, allocatable :: cand(:)
+!
+!  hh_cut: H-H pairs farther apart than 6 A are left out (before 2026-12 every
+!  pair was used).  poly at 6 A is 2e-13 kcal/mol, and falls off as
+!  exp(-1.54*r**1.73).  grid_near gives the atoms within hh_cut (+ a margin)
+!  in increasing order, so the sums have the original order.  The pairs are
+!  few (about 30 per H atom), so one thread does them.
+!
+    double precision, parameter :: hh_cut = 6.d0
     e_hh = 0.d0
     allocate (grad_hh(3, numat*l123))
     grad_hh = 0.d0
+    allocate (cand(numat))
+    call grid_init (hh_cut*(1.d0 + 1.d-9) + 1.d-6, l1u, l2u, l3u)
+    ilast = 0
+    jlast = 0
 !
 ! Iterate over H atoms twice
 !
     do i = 1, numat
       if (nat(i) /= 1) cycle
-      do j = 1, i - 1
+      if (ilast /= 0) jlast = ilast
+      ilast = i
+      call grid_near (i, 1, i - 1, cand, nc)
+      do n = 1, nc
+        j = cand(n)
         if (nat(j) /= 1) cycle
 !
 ! Calculate distance
 !
         r = distance(j, i)
+        if (r > hh_cut) cycle
         if (cell_ijk(1) /= 0) then
           continue
         end if
@@ -672,6 +692,12 @@
         end if
       end do
     end do
+    call grid_free ()
+    deallocate (cand)
+!
+!  Leave Vab, cell_ijk and temp_1..3 as the loop over all H-H pairs left them (its last pair)
+!
+    if (jlast /= 0) r = distance(jlast, ilast)
     energy_corr_hh_rep = e_hh
     if (l_grad) then
       dxyz = dxyz + grad_hh
@@ -682,7 +708,9 @@
       end if
     end if
     return
+
   end function energy_corr_hh_rep
+
   double precision function poly(r, l_grad, dpoly)
     implicit none
     double precision :: r, dpoly

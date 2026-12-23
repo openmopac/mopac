@@ -1109,6 +1109,7 @@ subroutine Locate_TS
         if (allocated(pb)) pb = pa
       end if
       coord(:,:numat) = geo(:,:numat)
+      if (allocated(nijbo)) call mozyme_pair_lists ()  !  nijbo was replaced: rebuild its pair lists
     end if
   contains
 !

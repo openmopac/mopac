@@ -65,9 +65,8 @@
       subroutine edisp(max_elem, maxc, n, nat, c6ab, mxc, r2r4, r0ab, rcov, &
         rs6, rs8, alp6, alp8, e6, e8)
       use funcon_C, only : a0
-      use common_arrays_C, only : coord
-!$    use omp_lib
-      use molkst_C, only: omp_paths
+      use d3_cache_C, only : d3_cn, d3_e_lookup, d3_e_store, d3_pairs, d3_pairs_free, &
+        d3_r, d3_tptr, d3_tl, d3_ti, disp_cut_ang
       implicit none
       integer :: n, nat(*), max_elem, maxc, mxc(max_elem)
       double precision :: r0ab(max_elem, max_elem), r2r4(*)
@@ -75,52 +74,57 @@
       double precision :: c6ab(max_elem, max_elem, maxc, maxc, 3)
       double precision :: e6,  e8
 
-      integer :: iat, jat, nt, cell(3)
-      double precision :: r, r2, r6, r8, tmp, c6, c8, rthr, rthr2
-      double precision :: damp6, damp8, rr, s6, s8, v(3)
+      integer :: iat, jat, p, q
+      double precision :: par(4)
+      double precision :: r, r2, r6, r8, tmp, c6, c8, rthr2
+      double precision :: damp6, damp8, rr, s6, s8
       double precision :: cn(n)
       double precision, allocatable :: row6(:), row8(:)
       double precision, external :: distance
 !
 ! In this subroutine, array "coord" is in atomic units, not Angstroms.
 !
+!  Cutoff for Edisp interactions: disp_cut_ang (15 A), see d3_cache_C
 !
-!  Set cutoff for Edisp interactions, in Angstroms
-!
-      rthr = 15.d0
-!
-      rthr2 = (rthr/a0)**2
+      rthr2 = (disp_cut_ang/a0)**2
       e6  =  0.d0
       e8  =  0.d0
-      call ncoord(n, rcov, nat, cn)
-      nt = 1
-!$    nt = omp_get_max_threads()
-      if (omp_paths .and. n > 64) then
+      call d3_cn(n, rcov, nat, cn)
+      par = (/rs6, rs8, alp6, alp8/)
+      if (.not. d3_e_lookup(n, nat, rcov, par, e6, e8)) then
 !
-!  Several threads: each row iat is summed by one thread, and the row sums are
-!  added in row order, so the result does not depend on the number of threads
-!  (it differs from the one-thread sum only in the order of the additions).
+!  The pairs (iat, jat > iat) closer than the cutoff come from the pair list
+!  (d3_cache_C), in increasing jat.  Each row iat is summed by one thread, and
+!  the row sums are added in row order, so the result does not depend on the
+!  number of threads.
 !
+        call d3_pairs(n)
         allocate (row6(n), row8(n))
         row6 = 0.d0
         row8 = 0.d0
-!$omp parallel do schedule(dynamic, 16) &
-!$omp   private(iat, jat, r, v, cell, r2, rr, tmp, damp6, damp8, c6, r6, r8, c8, s6, s8)
+!$omp parallel do schedule(dynamic, 16) private(iat, jat, p, q, r, r2, rr, tmp, damp6, damp8, &
+!$omp   c6, r6, r8, c8, s6, s8)
         do iat  =  1, n-1
           s6 = 0.d0
           s8 = 0.d0
-          do jat  =  iat + 1, n
-            call distance_v(coord, iat, jat, r, v, cell)
+          do q = d3_tptr(iat) + 1, d3_tptr(iat + 1)
+            p = d3_tl(q)
+            jat = d3_ti(q)
+            r = d3_r(p)
             r2 = r**2
+!THR
             if (r2 > rthr2) cycle
             rr  =  r0ab(nat(jat), nat(iat))/r
+! damping
             tmp  =  rs6*rr
             damp6  =  1.d0/( 1.d0 + 6.d0*tmp**alp6 )
             tmp  =  rs8*rr
             damp8  =  1.d0/( 1.d0 + 6.d0*tmp**alp8 )
+! get C6
             call getc6(maxc, max_elem, c6ab, mxc, nat(iat), nat(jat), cn(iat), cn(jat), c6)
             r6  =  r2**3
             r8  =  r6*r2
+! r2r4 stored in main as sqrt
             c8  =  3.0d0*c6*r2r4(nat(iat))*r2r4(nat(jat))
             s6  =  s6 + c6*damp6/r6
             s8  =  s8 + c8*damp8/r8
@@ -134,30 +138,13 @@
           e8 = e8 + row8(iat)
         end do
         deallocate (row6, row8)
-        return
+        call d3_e_store (par, e6, e8)
       end if
-      do iat  =  1, n-1
-        do jat  =  iat + 1, n
-          r = distance(iat, jat)
-          r2 = r**2
-!THR
-          if (r2 > rthr2) cycle
-          rr  =  r0ab(nat(jat), nat(iat))/r
-! damping
-          tmp  =  rs6*rr
-          damp6  =  1.d0/( 1.d0 + 6.d0*tmp**alp6 )
-          tmp  =  rs8*rr
-          damp8  =  1.d0/( 1.d0 + 6.d0*tmp**alp8 )
-! get C6
-          call getc6(maxc, max_elem, c6ab, mxc, nat(iat), nat(jat), cn(iat), cn(jat), c6)
-          r6  =  r2**3
-          r8  =  r6*r2
-! r2r4 stored in main as sqrt
-          c8  =  3.0d0*c6*r2r4(nat(iat))*r2r4(nat(jat))
-          e6  =  e6 + c6*damp6/r6
-          e8  =  e8 + c8*damp8/r8
-        end do
-      end do
+      call d3_pairs_free ()
+!
+!  Leave Vab, cell_ijk and temp_1..3 as the loop over all pairs left them (its last pair)
+!
+      if (n >= 2) r = distance(n-1, n)
       return
       end
       FUNCTION ESYM(I)

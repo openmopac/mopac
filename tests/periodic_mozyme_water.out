@@ -14,7 +14,7 @@
                               PM6-ORG CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 06:43:03 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 16:25:31 2026  *
  *  PM6-ORG    - The PM6-ORG Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
@@ -285,18 +285,18 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
                               PM6-ORG CALCULATION
                                                        MOPAC v23.2.6 MacOS
-                                                       Wed Dec 23 06:43:04 2026
+                                                       Wed Dec 23 16:25:31 2026
 
 
 
 
-          FINAL HEAT OF FORMATION =      -1652.91443 KCAL/MOL =   -6915.79397 KJ/MOL
+          FINAL HEAT OF FORMATION =      -1652.91507 KCAL/MOL =   -6915.79667 KJ/MOL
           NOTE: Small unit cell (11.00 Angstroms): the heat may change in a larger cell
-          H.o.F. per unit cell    =        -51.65358 KCAL, for 32 unit cells, unit cell = H2 O1
+          H.o.F. per unit cell    =        -51.65360 KCAL, for 32 unit cells, unit cell = H2 O1
 
 
 
-          GRADIENT NORM           =        338.56122          =       34.55426 PER ATOM
+          GRADIENT NORM           =        338.56130          =       34.55427 PER ATOM
           NO. OF FILLED LEVELS    =        128
           MOLECULAR WEIGHT        =        576.4864
 
@@ -321,8 +321,8 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.635 SECONDS
-          COMPUTATION TIME        =      0.619 SECONDS
+          WALL-CLOCK TIME         =      0.445 SECONDS
+          COMPUTATION TIME        =      0.433 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -332,7 +332,7 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
             98      Tv                   5.140   -159.975     -2.602    0.00000   11.00000    0.00000    160.078
             97      Tv                -116.132    -17.172     15.320   11.00000    0.00000    0.00000    118.390
             59       H                  43.654    -61.946    -24.058    6.36650    3.22425    8.86132     79.509
-            54       H                 -40.194     64.928      1.416    7.10102    2.22054    8.49567     76.375
+            54       H                 -40.194     64.928      1.416    7.10102    2.22054    8.49567     76.376
             18       H                  38.383      7.557    -45.981    2.19663    7.22392    8.71470     60.370
             65       H                 -48.759     30.589    -14.875    5.77708    6.72265    7.90616     59.451
             48       H                  40.652    -35.079      0.742    4.67957   10.31798    7.78859     53.700
@@ -375,7 +375,7 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
    26  H   16.643  -27.667   -9.841    3.71471    0.51439    2.75856      33.753
    27  H  -10.685    1.062   -1.408    3.70971    1.74416    3.64148      10.829
    28  O   -0.042  -26.031  -10.070    3.91619    1.36838    7.97352      27.911
-   29  H    7.762    0.560    8.394    4.61714    1.81853    8.44497      11.447
+   29  H    7.762    0.560    8.394    4.61714    1.81853    8.44497      11.446
    30  H   -6.996    3.406   11.270    3.19272    1.32948    8.59907      13.695
    31  O   32.413  -18.595   11.510    4.35029    4.01325    2.86718      39.101
    32  H    4.757   10.703   -5.546    4.62674    4.04326    1.95126      12.960
@@ -400,7 +400,7 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
    51  H    7.758   -4.486   -9.088    7.30120    0.82596    3.24251      12.763
    52  O    4.982   39.118   -4.870    6.71500    1.36598    8.30347      39.734
    53  H   -4.291   18.672    3.859    6.14217    1.18815    9.04945      19.543
-   54  H  -40.194   64.928    1.416    7.10102    2.22054    8.49567      76.375
+   54  H  -40.194   64.928    1.416    7.10102    2.22054    8.49567      76.376
    55  O  -24.615  -22.852   -4.953    6.79655    4.16481    3.02186      33.951
    56  H  -20.315   -0.919    5.596    6.56732    4.88019    2.42864      21.092
    57  H  -17.562    6.038   -7.679    6.27244    4.32630    3.80637      20.096
@@ -445,7 +445,7 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
    96  H   -0.746   -9.286    4.518    9.94557    8.96508    8.59448      10.354
    97 Tv -116.132  -17.172   15.320   11.00000    0.00000    0.00000     118.390
    98 Tv    5.140 -159.975   -2.602    0.00000   11.00000    0.00000     160.078
-   99 Tv   -0.476    0.993    5.195    0.00000    0.00000   11.00000       5.310
+   99 Tv   -0.476    0.993    5.194    0.00000    0.00000   11.00000       5.310
 
 
 
@@ -867,6 +867,6 @@ PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
 
 
 
- TOTAL JOB TIME:             0.65 SECONDS
+ TOTAL JOB TIME:             0.46 SECONDS
 
  == MOPAC DONE ==
