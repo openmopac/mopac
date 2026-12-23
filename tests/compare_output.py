@@ -30,6 +30,18 @@ HEAT_THRESHOLD = 1e-4
 DEGENERACY_THRESHOLD = 1e-3
 EIGVEC_THRESHOLD = 1e-3
 
+# A number (or eigenvalue) that differs from the reference by more than
+# max(NUMERIC_FAIL_ABS, NUMERIC_FAIL_REL * |reference|) fails the test. Smaller differences above
+# NUMERIC_THRESHOLD are only reported as warnings. Without this, wrong results that do not change the
+# heat of formation (e.g. POLAR beta/gamma, gradients, charges) passed with a warning.
+NUMERIC_FAIL_ABS = 1e-2
+NUMERIC_FAIL_REL = 1e-2
+MAX_REPORTED_FAILURES = 20
+
+def numeric_failure(ref, out):
+    '''True if out differs from ref by more than the failure threshold'''
+    return abs(ref - out) > max(NUMERIC_FAIL_ABS, NUMERIC_FAIL_REL*abs(ref))
+
 # regular expression pattern for a time stamp or other signifier of timing output, "CLOCK" or "TIME" or "SECONDS", & system-dependent versioning
 skip_criteria = re.compile(r'([A-Z][a-z][a-z] [A-Z][a-z][a-z] [ 0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9] [0-9][0-9][0-9][0-9])'
                            r'|(CLOCK)|(TIME)|(SECONDS)|(Version)|(THE VIBRATIONAL FREQUENCY)|(ITERATION)|(SCF CALCULATIONS)|(Stewart)'
@@ -209,8 +221,10 @@ def parse_mopac_out_file(path):
 
     return parse_line, parse_list
 
-def compare_mopac_out_file(out_line, out_list, ref_line, ref_list, heat_error_threshold):
-    '''Compares the output to the given reference'''
+def compare_mopac_out_file(out_line, out_list, ref_line, ref_list, heat_error_threshold, numeric_fail=True):
+    '''Compares the output to the given reference; numeric_fail=False only warns about large numerical differences'''
+
+    failures = []
 
     if len(ref_list) != len(out_list):
         dump = open("ref.dump", "w")
@@ -238,6 +252,8 @@ def compare_mopac_out_file(out_line, out_list, ref_line, ref_list, heat_error_th
     #        assert abs(ref - out) < NUMERIC_THRESHOLD, f'ERROR: numerical mismatch between {ref} and {out} on output line {line}'
             if abs(ref - out) > NUMERIC_THRESHOLD:
                 print(f'WARNING: numerical mismatch between {ref} on reference line {ref_line0} and {out} on output line {out_line0}')
+                if numeric_fail and numeric_failure(ref, out):
+                    failures.append(f'{ref} on reference line {ref_line0} vs. {out} on output line {out_line0}')
 
         # compare heats of formation
         elif len(ref) == 2:
@@ -254,6 +270,8 @@ def compare_mopac_out_file(out_line, out_list, ref_line, ref_list, heat_error_th
     #            assert abs(refv - outv) < NUMERIC_THRESHOLD, f'ERROR: numerical mismatch between {refv} and {outv} on output line {line}'
                 if abs(refv - outv) > NUMERIC_THRESHOLD:
                     print(f'WARNING: eigenvalue mismatch between {refv} on reference line {ref_line0} and {outv} on output line {out_line0}')
+                    if numeric_fail and numeric_failure(refv, outv):
+                        failures.append(f'eigenvalue {refv} on reference line {ref_line0} vs. {outv} on output line {out_line0}')
 
                 # build list of edges denoting degenerate subspaces
                 if ref_begin:
@@ -271,6 +289,14 @@ def compare_mopac_out_file(out_line, out_list, ref_line, ref_list, heat_error_th
                     sval = np.linalg.svd(overlap, compute_uv=False)
                     assert (sval[0] < 1.0 + EIGVEC_THRESHOLD) and (sval[-1] > 1.0 - EIGVEC_THRESHOLD), \
                         f'ERROR: degenerate subspace mismatch between reference line {ref_line0} and output line {out_line0}, overlap range in [{min(sval)},{max(sval)}]'
+
+    if failures:
+        for failure in failures[:MAX_REPORTED_FAILURES]:
+            print(f'FAIL: {failure}')
+        if len(failures) > MAX_REPORTED_FAILURES:
+            print(f'FAIL: ... and {len(failures) - MAX_REPORTED_FAILURES} more')
+        raise AssertionError(f'ERROR: {len(failures)} number(s) differ from the reference by more than '
+                             f'max({NUMERIC_FAIL_ABS}, {NUMERIC_FAIL_REL}*|reference|); first: {failures[0]}')
 
 # stub main for command-line comparisons
 if __name__ == "__main__":
