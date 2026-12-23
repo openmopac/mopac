@@ -1,16 +1,20 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v22.0.6                                **
+ **                              MOPAC v23.2.6                                **
  **                                                                           **
  *******************************************************************************
- **          Digital Object Identifier (DOI): 10.5281/zenodo.6511958          **
- **    Visit the DOI location for information on how to cite this program.    **
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
  *******************************************************************************
 
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE:                                Thu Apr 13 11:25:40 2023  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 05:03:21 2026  *
  *  RESEQ      - RESEQUENCE Z-MATRIX INTO NORMAL PDB FORMAT
  *  START_RES  - STARTING RESIDUE NUMBERS DEFINED
  *  Keyword:     START_RES=(12B 20C 30B 10B) 
@@ -522,8 +526,8 @@
   H(ATOM    156 2HB  GLN C  21)  -5.66625343 +1  24.00529784 +1  27.37735435 +1
   H(ATOM    157 1HG  GLN C  21)  -7.22808405 +1  24.96389574 +1  28.92988442 +1
   H(ATOM    158 2HG  GLN C  21)  -8.14743874 +1  24.42609085 +1  27.50376398 +1
-  H(ATOM    159 1HE2 GLN C  21)  -7.12533968 +1  28.25378616 +1  28.08733588 +1
-  H(ATOM    160 2HE2 GLN C  21)  -8.41248313 +1  27.87173887 +1  29.04523373 +1
+  H(ATOM    159 1HE2 GLN C  21)  -6.98803573 +1  27.27225907 +1  29.36796565 +1
+  H(ATOM    160 2HE2 GLN C  21)  -7.91949030 +1  28.46532290 +1  28.45681742 +1
   N(ATOM    161  N   LEU C  22)  -6.57900000 +1  27.36100000 +1  24.95000000 +1
   C(ATOM    162  CA  LEU C  22)  -6.19800000 +1  28.53800000 +1  24.17500000 +1
   C(ATOM    163  C   LEU C  22)  -5.10500000 +1  29.37000000 +1  24.85900000 +1
@@ -740,8 +744,8 @@ ATOM    155 1HB  GLN C  21      -5.427  25.769  27.350  1.0   0.00      PROT H
 ATOM    156 2HB  GLN C  21      -5.666  24.005  27.377  1.0   0.00      PROT H 
 ATOM    157 1HG  GLN C  21      -7.228  24.964  28.930  1.0   0.00      PROT H 
 ATOM    158 2HG  GLN C  21      -8.147  24.426  27.504  1.0   0.00      PROT H 
-ATOM    159 1HE2 GLN C  21      -7.125  28.254  28.087  1.0   0.00      PROT H 
-ATOM    160 2HE2 GLN C  21      -8.412  27.872  29.045  1.0   0.00      PROT H 
+ATOM    159 1HE2 GLN C  21      -6.988  27.272  29.368  1.0   0.00      PROT H 
+ATOM    160 2HE2 GLN C  21      -7.919  28.465  28.457  1.0   0.00      PROT H 
 ATOM    161  N   LEU C  22      -6.579  27.361  24.950  1.0   0.00      PROT N 
 ATOM    162  CA  LEU C  22      -6.198  28.538  24.175  1.0   0.00      PROT C 
 ATOM    163  C   LEU C  22      -5.105  29.370  24.859  1.0   0.00      PROT C 

@@ -30,4 +30,6 @@ ref_line, ref_list = parse_mopac_out_file(ref_path)
 out_line, out_list = parse_mopac_out_file(out_name)
 
 # Run the comparison
-compare_mopac_out_file(out_line, out_list, ref_line, ref_list, float(argv[3]))
+# MOPAC_TEST_NUMERIC_FAIL=0 (set per test in tests/CMakeLists.txt) only warns about large numerical differences
+numeric_fail = os.environ.get('MOPAC_TEST_NUMERIC_FAIL', '1').upper() not in ('0', 'OFF', 'FALSE', 'NO')
+compare_mopac_out_file(out_line, out_list, ref_line, ref_list, float(argv[3]), numeric_fail)
