@@ -45,13 +45,16 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 METHODS = ['PM7', 'PM6-ORG', 'PM6-D3H4', 'PM6-D3', 'PM6-DH+', 'PM6-DH2', 'PM6', 'AM1', 'RM1']
-MOLECULES = ['water_cluster', 'yne']
+MOLECULES = ['water_cluster', 'yne', 'oh_stretch']
 PERIODIC = ['water_box', 'lif', 'hbface_box']
 SYSTEMS = MOLECULES + PERIODIC
 
 DEFAULT_STEP = 0.005        # Angstrom, central differences
 SMALL_STEP_FACTOR = 0.4     # second step for coordinates that fail at the first
 N_ATOM_COORDS = 12          # random atom coordinates per case
+# Atoms whose x, y, z are always checked, besides the random subset: in oh_stretch the stretched
+# H-bond O25-H27...O37, whose H is inside the H4 bond switch (#357).
+FOCUS_ATOMS = {'oh_stretch': (25, 27, 37)}
 SEED = 20261215
 TOL_ABS = 0.05              # kcal/mol/Angstrom
 TOL_REL = 0.001             # times |analytic|
@@ -132,7 +135,8 @@ def pick_coordinates(system, natoms, periodic, n_atom_coords):
     Returns a list of (index into the gradient vector, label)."""
     rng = random.Random(f'{SEED}:{system}')
     allc = [(a, c) for a in range(natoms) for c in range(3)]
-    sub = sorted(rng.sample(allc, min(n_atom_coords, len(allc))))
+    sub = rng.sample(allc, min(n_atom_coords, len(allc)))
+    sub = sorted(set(sub) | {(a - 1, c) for a in FOCUS_ATOMS.get(system, ()) for c in range(3)})
     coords = [(3*a + c, f'atom {a + 1} {"xyz"[c]}', 'atom') for a, c in sub]
     if periodic:
         coords += [(3*natoms + 3*k + c, f'Tv{k + 1} {"xyz"[c]}', 'Tv') for k in range(3) for c in range(3)]
