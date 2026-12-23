@@ -28,7 +28,7 @@
       USE molkst_C, only : gnorm, natoms, numat, nvar, numcal, job_no, nscf, id, &
         escf, iflepo, iscf, keywrd, last, moperr, maxatoms, ncomments, &
         time0, atheat, errtxt, isok, mpack, line, na1, refkey, keywrd_txt, &
-        press, voigt, mozyme, step_num, jobnam, nelecs, stress, E_disp, E_hb, E_hh, no_pKa, &
+        press, voigt, mozyme, l_ewald, step_num, jobnam, nelecs, stress, E_disp, E_hb, E_hh, no_pKa, &
         MM_corrections, lxfac, trunc_1, trunc_2, l_normal_html, &
         sparkle, itemp_1, maxtxt, koment, sz, ss2, keywrd_quoted, &
         nl_atoms, use_ref_geo, prt_coords, pdb_label, step, &
@@ -802,7 +802,11 @@
         if (moperr) goto 101
         if (index(keywrd, " RAPID") /= 0) call set_up_rapid("ON")
       end if
-      if (mozyme) call print_mozyme_cutoffs()
+      if (mozyme) then
+        call print_mozyme_cutoffs()
+      else if (l_ewald) then
+        call print_ewald_conventional()
+      end if
 !
 ! Initialize & run MDI, if activated
 !
