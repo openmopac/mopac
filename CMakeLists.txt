@@ -287,9 +287,16 @@ if(TESTS)
   enable_testing()
   add_executable(mopac-api-test)
   target_link_libraries(mopac-api-test mopac-core)
-  # Unit test of the Ewald summation core (EWALD), linked to the library's own module
+  # Unit test of the Ewald summation core (EWALD).  It compiles its own copy of ewald.F90, which
+  # needs only OpenMP: the Windows DLL does not export Fortran module procedures, so the test
+  # cannot link to the library's.  Its own module directory keeps ewald_c.mod apart from the library's.
   add_executable(ewald-core-test)
-  target_link_libraries(ewald-core-test mopac-core)
+  target_sources(ewald-core-test PRIVATE ${CMAKE_SOURCE_DIR}/src/integrals/ewald.F90)
+  set_target_properties(ewald-core-test PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/ewald-core-test-modules)
+  if(OpenMP_FOUND)
+    target_compile_options(ewald-core-test PRIVATE ${OpenMP_Fortran_FLAGS})
+    target_link_options(ewald-core-test PRIVATE ${OpenMP_Fortran_FLAGS})
+  endif()
   add_subdirectory(include)
   add_subdirectory(tests)
 endif()
