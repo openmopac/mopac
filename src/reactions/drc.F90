@@ -84,6 +84,7 @@
       if (allocated(errfn)) deallocate(errfn)
       if (allocated(georef)) deallocate(georef)
       allocate(grad(3*numat), errfn(3*numat), georef(3,numat))
+      grad = 0.d0
       errfn = 0.d0
       inquire(unit=iscr, opened=opend)
       if (opend) close(unit=iscr)

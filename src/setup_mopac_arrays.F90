@@ -116,6 +116,7 @@
         if (allocated(grad))     deallocate(grad)
         allocate(grad(nvar), stat=i)
           j = j + i
+        if (i == 0) grad = 0.d0   ! deriv reads the previous gradient (gold, gnorm) on entry
         if ( .not. mozyme) then
 !
 !  A conventional MOPAC job

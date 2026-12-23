@@ -66,6 +66,7 @@ subroutine Locate_TS
       lopt_store = 1
       deallocate(grad)
       allocate(grad(3*numat))
+      grad = 0.d0
       goto 99
     end if
 !
