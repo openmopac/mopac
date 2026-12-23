@@ -1,0 +1,143 @@
+{
+ "about": "Section 4 of the release suite: systems too large for CI. Paths are on the host named in each case; run_release.py large run must run on that host. est: candidate (local-all d596b29d class) on 64 AMD cores; first_s = first geometry step, step_s = each later step, mem_gb = peak RSS. Sources: MOZYME_performance_summary_2026-12.md (chymotrypsin boxes), ChemAI ~/eigbench/bench.log (dense eigensolver times for the conventional cases), scaled linearly (MOZYME) or as N^3 (conventional diagonalization). Calibrate after the first run. The CI medium set (tests/medium, up to 4,684 atoms) is not repeated here.",
+ "defaults": {
+  "cycles": 5,
+  "threads": [64],
+  "extra": "PL TIMES LET GEO-OK T=2D",
+  "ref": true,
+  "enabled": true
+ },
+ "cases": [
+  {
+   "name": "ws2001-moz",
+   "atoms": 2001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_2/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 667 H2O, OPLS-AA minimized (SEAMM 6237)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6",
+   "threads": [16, 64],
+   "est": {"first_s": 15, "step_s": 3, "mem_gb": 0.4}
+  },
+  {
+   "name": "ws5001-moz",
+   "atoms": 5001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_3/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 1,667 H2O, OPLS-AA minimized (SEAMM 6237)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6",
+   "threads": [16, 64],
+   "est": {"first_s": 35, "step_s": 7, "mem_gb": 0.9}
+  },
+  {
+   "name": "ws9999-moz",
+   "atoms": 9999,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_4/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 3,333 H2O, OPLS-AA minimized (SEAMM 6237)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6",
+   "est": {"first_s": 80, "step_s": 14, "mem_gb": 1.7},
+   "ref_note": "upstream main runs MOZYME serially: expect ~15x the candidate's time"
+  },
+  {
+   "name": "ws20001-moz",
+   "atoms": 20001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_5/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 6,667 H2O, OPLS-AA minimized (SEAMM 6237)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6",
+   "ref": false,
+   "ref_note": "serial MOZYME in upstream main would take hours: compare with a baseline run (report --large-baseline)",
+   "est": {"first_s": 170, "step_s": 28, "mem_gb": 3.3}
+  },
+  {
+   "name": "ws50001-moz",
+   "atoms": 50001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_6/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 16,667 H2O, OPLS-AA minimized (SEAMM 6237)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6",
+   "ref": false,
+   "ref_note": "baseline only",
+   "enabled": false,
+   "note": "enable once SEAMM job 6237 has written iter_6/ws_relaxed.xyz (running 2026-12-19)",
+   "est": {"first_s": 450, "step_s": 70, "mem_gb": 8.0}
+  },
+  {
+   "name": "ws2001-conv",
+   "atoms": 2001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_2/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 667 H2O, conventional SCF (4,002 orbitals)",
+   "keywords": "PM7",
+   "cycles": 3,
+   "est": {"first_s": 90, "step_s": 30, "mem_gb": 1.2}
+  },
+  {
+   "name": "ws5001-conv",
+   "atoms": 5001,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_3/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 1,667 H2O, conventional SCF (10,002 orbitals)",
+   "keywords": "PM7",
+   "cycles": 3,
+   "est": {"first_s": 900, "step_s": 300, "mem_gb": 6.5}
+  },
+  {
+   "name": "ws9999-conv",
+   "atoms": 9999,
+   "host": "chemai",
+   "path": "/D3/psaxe/SEAMM/Jobs/projects/psaxe/Job_006237/3/iter_4/ws_relaxed.xyz",
+   "title": "Neutral water sphere, 3,333 H2O, conventional SCF (19,998 orbitals)",
+   "keywords": "PM7",
+   "cycles": 3,
+   "est": {"first_s": 5400, "step_s": 1800, "mem_gb": 26},
+   "note": "dense matrices of 20k x 20k (3.2 GB each): ChemAI or a full ARC node only"
+  },
+  {
+   "name": "chymo25k-moz",
+   "atoms": 25358,
+   "host": "tinkercliffs",
+   "path": "/projects/seamm/psaxe/mozyme_chymo/scaling/chymo_1xrfr.mop",
+   "title": "Chymotrypsin 5J4Q + 22 Cl- in periodic water, 25,358 atoms, repaired and relaxed (chymo_1xrfr)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6 EWALD ITRY=600",
+   "ref": false,
+   "ref_note": "upstream main has no EWALD and crashes on these boxes without #344: compare with a baseline run",
+   "est": {"first_s": 206, "step_s": 34, "mem_gb": 4.0}
+  },
+  {
+   "name": "chymo45k-moz",
+   "atoms": 45065,
+   "host": "tinkercliffs",
+   "path": "/projects/seamm/psaxe/mozyme_chymo/scaling/chymo_1p8xrfr.mop",
+   "title": "Chymotrypsin 5J4Q + 22 Cl- in periodic water, 45,065 atoms, repaired and relaxed (chymo_1p8xrfr)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6 EWALD ITRY=600",
+   "ref": false,
+   "ref_note": "baseline only",
+   "est": {"first_s": 477, "step_s": 67, "mem_gb": 8.0}
+  },
+  {
+   "name": "chymo50k-moz",
+   "atoms": 50756,
+   "host": "tinkercliffs",
+   "path": "/projects/seamm/psaxe/mozyme_chymo/relax_big2/runs/2x/2x_good.mop",
+   "title": "Chymotrypsin 5J4Q + 22 Cl- in periodic water, 50,756 atoms, relaxed (relax_big2)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6 EWALD ITRY=600",
+   "ref": false,
+   "enabled": false,
+   "note": "enable when relax_big2 (TC 9632827/9634336) has finished and its bonding check passed",
+   "est": {"first_s": 550, "step_s": 80, "mem_gb": 9.0}
+  },
+  {
+   "name": "chymo100k-moz",
+   "atoms": 100000,
+   "host": "tinkercliffs",
+   "path": "/projects/seamm/psaxe/mozyme_chymo/relax_big2/runs/4x/4x_good.mop",
+   "title": "Chymotrypsin 5J4Q + 22 Cl- in periodic water, ~100k atoms, relaxed (relax_big2)",
+   "keywords": "PM6-ORG MOZYME CUTOFF=6 EWALD ITRY=600",
+   "ref": false,
+   "enabled": false,
+   "note": "enable when relax_big2 (TC 9632828) has finished and its bonding check passed; atom count to be filled in",
+   "est": {"first_s": 1200, "step_s": 170, "mem_gb": 18.0}
+  }
+ ]
+}

@@ -28,7 +28,7 @@
 !
       use parameters_C, only : tore
 !
-      USE molmec_C, only : nnhco, nhco, htype
+      USE molmec_C, only : nnhco
 !
       USE funcon_C, only : fpc_9, a0, ev
 !
@@ -43,6 +43,7 @@
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
 !$    use omp_lib
+      use molkst_C, only: n_omp_blocks
       implicit none
 !-----------------------------------------------
 !   G l o b a l   P a r a m e t e r s
@@ -59,20 +60,20 @@
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
       integer :: icalcn, icuc, numtot, i, j, ii, iii, im1, if, il, jj, &
-        jjj, jf, jl, kkkk, ik, jk, kl, l, ij, k, loop, i2, j2, Si, O, H
+        jjj, jf, jl, kkkk, kmin, ik, jk, kl, l, ij, k, loop, i2, j2, Si, O, H
       double precision, dimension(3,numat) :: work2
       double precision, dimension(171) :: pdi, padi, pbdi
       double precision, dimension(3,2) :: cdi
       double precision, dimension(numat) :: q
       integer :: ndi(2), ione
-      double precision :: chnge, chnge2, const, aa, ee, deriv, del, angle, refh, &
-        heat, sum, sumx, sumy, sumz, half, rij, der, dstat(3) = 0.d0
-      double precision, external :: derp, nsp2_atom_correction, Si_O_H_bond_correction
+      double precision :: chnge, chnge2, const, aa, ee, deriv, del, &
+        sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0
+      double precision, external :: derp, Si_O_H_bond_correction
       logical :: debug, force, large, refeps, point
       ! OpenMP work arrays
       logical, allocatable :: act(:)
       double precision, allocatable :: dxyz_t(:,:), dxyz_c(:,:,:)
-      integer :: nt, ith, it
+      integer :: nt, ith, it, ib, nb
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
 !***********************************************************************
@@ -128,10 +129,11 @@
       end if
       q(:numat) = tore(nat(:numat)) - q(:numat)
 !
-!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii.  Each thread
-!  adds its terms into its own copy of the gradient, dxyz_t; the copies are
-!  added to dxyz in thread order at the end, so that the result does not
-!  depend on timing.  Atoms skipped by MOZYME (jopt) are found first.
+!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii, in n_omp_blocks
+!  fixed blocks (atom ii to block mod(ii-1, nb)+1).  Each block is done by one
+!  thread, in atom order, into its own copy of the gradient, dxyz_t; the copies
+!  are added to dxyz in block order at the end, so that the result is the same,
+!  bit for bit, for any number of threads.  Atoms skipped by MOZYME (jopt) are found first.
 !
       allocate (act(numat))
       i2 = 1
@@ -146,27 +148,23 @@
         end if
       end do
       if (id /= 0) der = derp (cutofp)   ! sets derp's saved constants before the threads start
-      nt = 1
-!$    nt = omp_get_max_threads()
-      allocate (dxyz_c(3, numtot, nt))
+      nb = Min(n_omp_blocks, Max(numat, 1))
+      allocate (dxyz_c(3, numtot, nb))
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
 !$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
-!$omp   private(dxyz_t)
-      ith = 1
-!$    ith = omp_get_thread_num() + 1
+!$omp   private(dxyz_t, rmin, kmin)
       allocate (dxyz_t(3, numtot))
-      !  The first thread's copy starts from dxyz itself, so that with one
-      !  thread every component is summed in exactly the serial order.
-      if (ith == 1) then
+      aa = 0.d0
+!$omp do schedule(dynamic, 1)
+      do ib = 1, nb
+      if (ib == 1) then      ! the first block starts from dxyz itself
         dxyz_t = dxyz
       else
         dxyz_t = 0.d0
       end if
-      aa = 0.d0
-!$omp do schedule(static, 1)
-      do ii = 1, numat
+      do ii = ib, numat, nb
         if (.not. act(ii)) cycle
         iii = l123*(ii - 1)
         im1 = ii - ione
@@ -282,6 +280,32 @@
               end if
             end do
           end if
+!
+!   In solids, find the image of atom jj nearest atom ii: as in SOLROT, only
+!   that image contributes exchange integrals, and none for ii == jj.  Ties
+!   are broken exactly as in SOLROT (first image in loop order).
+!   (MOZYME does not use this yet; see DHC.)
+!
+          kmin = 0
+          if (id /= 0 .and. ii /= jj .and. .not. mozyme) then
+            rmin = huge(1.d0)
+            kkkk = 0
+            do ik = -l1u, l1u
+              do jk = -l2u, l2u
+                do kl = -l3u, l3u
+                  kkkk = kkkk + 1
+                  cdi(:,1) = coord(:,jj) + tvec(:,1)*ik + tvec(:,2)*jk + tvec(:,3)*kl
+                  rij = (cdi(1, 1)-cdi(1, 2)) ** 2 &
+                       & + (cdi(2, 1)-cdi(2, 2)) ** 2 &
+                       & + (cdi(3, 1)-cdi(3, 2)) ** 2
+                  if (rij < rmin - 1.d-8) then
+                    rmin = rij
+                    kmin = kkkk
+                  end if
+                end do
+              end do
+            end do
+          end if
           kkkk = 0
           do ik = -l1u, l1u
             do jk = -l2u, l2u
@@ -320,15 +344,15 @@
                    cdi(1,1) = cdi(1,1) + chnge2
                    cdi(2,1) = cdi(2,1) + chnge2
                    cdi(3,1) = cdi(3,1) + chnge2
-                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1)
+                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
                   end if
                   do k = 1, 3
                     if (force) then
                       cdi(k,2) = cdi(k,2) - chnge2
-                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1)
+                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
                     end if
                     cdi(k,2) = cdi(k,2) + chnge
-                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2)
+                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2, kkkk == kmin)
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
@@ -341,14 +365,14 @@
           end do
         end do
       end do
+      dxyz_c(:, :, ib) = dxyz_t
+      end do
 !$omp end do
-      dxyz_c(:, :, ith) = dxyz_t
       deallocate (dxyz_t)
-!$omp barrier
 !$omp do schedule(static)
       do j = 1, numtot
         dxyz(:, j) = dxyz_c(:, j, 1)
-        do it = 2, nt
+        do it = 2, nb
           dxyz(:, j) = dxyz(:, j) + dxyz_c(:, j, it)
         end do
       end do
@@ -358,51 +382,15 @@
       if (nnhco /= 0) then
 !
 !   NOW ADD IN MOLECULAR-MECHANICS CORRECTION TO THE H-N-C=O TORSION
+!   (in a solid, to the image slots of the atoms that the torsion uses)
 !
-        del = 1.D-8
-        do i = 1, nnhco
-          do j = 1, 4
-            do k = 1, 3
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) - del
-              call dihed (coord, nhco(1,i), nhco(2,i), nhco(3,i), nhco(4,i), &
-                angle)
-              refh = htype*sin(angle)**2
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) + del*2.D0
-              call dihed (coord, nhco(1,i), nhco(2,i), nhco(3,i), nhco(4,i), &
-                angle)
-              coord(k,nhco(j,i)) = coord(k,nhco(j,i)) - del
-              heat = htype*sin(angle)**2
-              sum = (refh - heat)/(2.D0*del)
-              dxyz(k,nhco(j,i)) = dxyz(k,nhco(j,i)) - sum
-            end do
-          end do
-        end do
+        call nhco_correction_deriv(dxyz)
       end if
       if (method_pm6 .and. N_3_present) then
 !
-!   Add in the nitrogen sp2 correction
+!   Add in the nitrogen sp2 correction (same atoms and images as nsp2_correction)
 !
-        del = 1.d-8
-        do i = 1, numat
-          if (nat(i) == 7 .and. nbonds(i) == 4) then
-            jj = 0
-            if (nat(ibonds(2,i)) == 1) jj = 1
-            if (nat(ibonds(3,i)) == 1) jj = jj + 1
-            if (nat(ibonds(4,i)) == 1) jj = jj + 1
-            if ( jj < 2) then
-              do j = 1,4
-                do k = 1, 3
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) - del
-                  sum = nsp2_atom_correction(coord, i, ibonds(2,i), ibonds(3,i), ibonds(4,i))
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) + 2.d0*del
-                  sum = (sum - nsp2_atom_correction(coord, i ,ibonds(2,i), ibonds(3,i), ibonds(4,i)))/(2.d0*del)
-                  coord(k,ibonds(j,i)) = coord(k,ibonds(j,i)) - del
-                  dxyz(k,ibonds(j,i)) = dxyz(k,ibonds(j,i)) - sum
-                end do
-              end do
-            end if
-          end if
-        end do
+        call nsp2_correction_deriv(dxyz)
       end if
       if (method_pm7 .and. Si_O_H_present) then
 !

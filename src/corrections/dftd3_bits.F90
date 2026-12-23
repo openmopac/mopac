@@ -67,6 +67,7 @@
       use funcon_C, only : a0
       use common_arrays_C, only : coord
 !$    use omp_lib
+      use molkst_C, only: omp_paths
       implicit none
       integer :: n, nat(*), max_elem, maxc, mxc(max_elem)
       double precision :: r0ab(max_elem, max_elem), r2r4(*)
@@ -94,7 +95,7 @@
       call ncoord(n, rcov, nat, cn)
       nt = 1
 !$    nt = omp_get_max_threads()
-      if (nt > 1 .and. n > 64) then
+      if (omp_paths .and. n > 64) then
 !
 !  Several threads: each row iat is summed by one thread, and the row sums are
 !  added in row order, so the result does not depend on the number of threads

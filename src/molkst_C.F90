@@ -15,6 +15,20 @@
 
 module molkst_C
 !
+!  n_omp_blocks: number of fixed blocks of atoms that the threaded MOZYME Fock, H-core and
+!  gradient loops share out among the threads.  Partial sums are kept per block and added
+!  in block order, so the results do not depend on the number of threads.  More blocks
+!  than threads are of no use; each block costs one copy of the diagonal blocks (or the
+!  gradient) while the loop runs.
+!
+  integer, parameter :: n_omp_blocks = 128
+!
+!  omp_paths: use the OpenMP code paths (whose results do not depend on the number of
+!  threads) for any number of threads, one included, so that one thread gives the same
+!  numbers as many.  .false. would use the original serial loops when there is one thread.
+!
+  logical, parameter :: omp_paths = .true.
+!
 !  This module contains all the scalars relating to the system being calculated.
 !  Every entry is unique, and has the same meaning in every subroutine.
 !
@@ -107,6 +121,10 @@ module molkst_C
                  !  will only have one stage, e.g. geometry optimization or force constants.
                  !
   &  job_no0, numcal0, step_num0, & ! Needed for repeated API calls to run_mopac
+  &  numcal_silent = 0, & ! Number of times numcal was incremented only to restart a MOZYME SCF
+                 !  (PLS_faulty in iter_for_MOZYME).  numcal - numcal_silent changes only for a new
+                 !  calculation the user would recognize, so output printed once per calculation
+                 !  is keyed on it and is not repeated after each such restart.
   &  mpack,    & !  Number of elements in a lower-half-triangle = (norbs*(norbs+1))/2
   &  n2elec,   & !  Number of two-electron integrals
   &  nscf,     & !  Number of SCF calculations done
@@ -153,6 +171,8 @@ module molkst_C
     CPU_1,         & !  Curresnt CPU time (in seconds)
     wall_clock_0,  & !  Start of wall-clock time (in seconds)
     wall_clock_1     !  Current wall-clock time (in seconds)
+  double precision, parameter :: small_cell = 15.d0 ! Cells narrower than this (Angstroms) get a warning:
+                     !  with only the Gamma point their heat per cell is not converged with cell size
   double precision ::  &
   & arc_hof_1,     & !  Heat of formation from an old ARC file
   & arc_hof_2,     & !  Heat of formation from another old ARC file
@@ -218,6 +238,8 @@ module molkst_C
                      !  Default     13 Angstroms
   &  cupper,       & !  Upper bound for transition to point charges in solid-state
                      !  Default     cutofp
+  &  cell_spacing = 0.d0, & ! Smallest distance between opposite faces of the unit cell (Angstroms)
+                     !  (repeat length for polymers); 0 for molecules.  Set in SETCUP
                      !
   &  pressure,     & !  Term        Pressure or stress for solid-state and polymer work
                      !  Definition  Applied isotropic pressure (for solids) or pull (for polymers)
@@ -352,7 +374,6 @@ module molkst_C
        & method_indo,          &
        & method_x,             &  ! 20 To be used some day
        & l_feather,            &  ! Smooth transition from NDDO to point-charge
-       & l_feather_1,          &  ! Type of smoothing used in l_feather
        & method             !  Default method = PM7
   character :: methods_keys(n_methods)*11
   data methods_keys/ " MNDO ", " AM1 ", " PM3 ", " RM1 ", " MNDOD ", " PM6 ", " PM6-DH+ ", &

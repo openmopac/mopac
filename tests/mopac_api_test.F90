@@ -314,33 +314,33 @@ subroutine test_mopac_relax1(nfail)
     test_in%coord(7) = 0.0d0
     test_in%coord(8) = 0.0d0
     test_in%coord(9) = 0.0d0
-    test_target%heat = -57.79952d0
+    test_target%heat = -57.79960d0
     allocate(test_target%coord_update(3*3))
-    test_target%coord_update(1) = 0.758862835d0
-    test_target%coord_update(2) = 0.486805290d0
-    test_target%coord_update(3) = 0.0d0
-    test_target%coord_update(4) = -0.759709263d0
-    test_target%coord_update(5) = 0.485142519d0
-    test_target%coord_update(6) = 0.0d0
-    test_target%coord_update(7) = 0.000846434d0
-    test_target%coord_update(8) = -0.093004709d0
-    test_target%coord_update(9) = 0.0d0
+    test_target%coord_update(1) = 0.760250641d0
+    test_target%coord_update(2) = 0.458573962d0
+    test_target%coord_update(3) = -0.000000002d0
+    test_target%coord_update(4) = -0.759937070d0
+    test_target%coord_update(5) = 0.459980157d0
+    test_target%coord_update(6) = -0.000000002d0
+    test_target%coord_update(7) = -0.000313547d0
+    test_target%coord_update(8) = -0.118554110d0
+    test_target%coord_update(9) = -0.000000005d0
     allocate(test_target%coord_deriv(3*3))
-    test_target%coord_deriv(1) = -0.565914d0
-    test_target%coord_deriv(2) = -0.294814d0
+    test_target%coord_deriv(1) = -0.089933d0
+    test_target%coord_deriv(2) = -0.240142d0
     test_target%coord_deriv(3) = 0.0d0
-    test_target%coord_deriv(4) = 0.063505d0
-    test_target%coord_deriv(5) = 0.058243d0
+    test_target%coord_deriv(4) = 0.037946d0
+    test_target%coord_deriv(5) = -0.234211d0
     test_target%coord_deriv(6) = 0.0d0
-    test_target%coord_deriv(7) = 0.502409d0
-    test_target%coord_deriv(8) = 0.236571d0
+    test_target%coord_deriv(7) = 0.051987d0
+    test_target%coord_deriv(8) = 0.474352d0
     test_target%coord_deriv(9) = 0.0d0
     allocate(test_target%charge(3))
-    test_target%charge(1) = 0.324544d0
-    test_target%charge(2) = 0.324720d0
-    test_target%charge(3) = -0.649264d0
-    test_target%dipole(1) = -0.005d0
-    test_target%dipole(2) = 2.129d0
+    test_target%charge(1) = 0.324990d0
+    test_target%charge(2) = 0.325007d0
+    test_target%charge(3) = -0.649997d0
+    test_target%dipole(1) = 0.002d0
+    test_target%dipole(2) = 2.127d0
     test_target%dipole(3) = 0.0d0
     test_target%stress(:) = 0.0d0
     allocate(test_target%bond_index(4))
@@ -1837,34 +1837,34 @@ subroutine test_mozyme_relax1(nfail)
     test_in%coord(7) = 0.0d0
     test_in%coord(8) = 0.0d0
     test_in%coord(9) = 0.0d0
-    test_target%heat = -57.79952d0
+    test_target%heat = -57.79982d0
     allocate(test_target%coord_update(3*3))
-    test_target%coord_update(1) = 0.760052823d0
-    test_target%coord_update(2) = 0.459205345d0
-    test_target%coord_update(3) = 0.000297581d0
-    test_target%coord_update(4) = -0.760101400d0
-    test_target%coord_update(5) = 0.459419431d0
-    test_target%coord_update(6) = 0.000222660d0
-    test_target%coord_update(7) = 0.000048582d0
-    test_target%coord_update(8) = -0.118624776d0
-    test_target%coord_update(9) = -0.000520243d0
+    test_target%coord_update(1) = 0.759993650d0
+    test_target%coord_update(2) = 0.458879682d0
+    test_target%coord_update(3) = 0.000080808d0
+    test_target%coord_update(4) = -0.759655648d0
+    test_target%coord_update(5) = 0.460395832d0
+    test_target%coord_update(6) = 0.000041401d0
+    test_target%coord_update(7) = -0.000337978d0
+    test_target%coord_update(8) = -0.119275505d0
+    test_target%coord_update(9) = -0.000122217d0
     allocate(test_target%coord_deriv(3*3))
-    test_target%coord_deriv(1) = -0.103d0
-    test_target%coord_deriv(2) = -0.132d0
-    test_target%coord_deriv(3) = 0.0d0
-    test_target%coord_deriv(4) = -0.027d0
-    test_target%coord_deriv(5) = -0.08d0
-    test_target%coord_deriv(6) = 0.0d0
-    test_target%coord_deriv(7) = 0.13d0
-    test_target%coord_deriv(8) = 0.212d0
-    test_target%coord_deriv(9) = 0.001d0
+    test_target%coord_deriv(1) = -0.045993d0
+    test_target%coord_deriv(2) = -0.106690d0
+    test_target%coord_deriv(3) = 0.048673d0
+    test_target%coord_deriv(4) = -0.009995d0
+    test_target%coord_deriv(5) = -0.094641d0
+    test_target%coord_deriv(6) = 0.048622d0
+    test_target%coord_deriv(7) = 0.055987d0
+    test_target%coord_deriv(8) = 0.201331d0
+    test_target%coord_deriv(9) = -0.097295d0
     allocate(test_target%charge(3))
-    test_target%charge(1) = 0.325153d0
-    test_target%charge(2) = 0.325224d0
-    test_target%charge(3) = -0.650376d0
-    test_target%dipole(1) = 0.0d0
+    test_target%charge(1) = 0.324641d0
+    test_target%charge(2) = 0.324656d0
+    test_target%charge(3) = -0.649298d0
+    test_target%dipole(1) = 0.002d0
     test_target%dipole(2) = 2.129d0
-    test_target%dipole(3) = 0.003d0
+    test_target%dipole(3) = 0.001d0
     test_target%stress(:) = 0.0d0
     allocate(test_target%bond_index(4))
     test_target%bond_index(1) = 1
@@ -1880,13 +1880,13 @@ subroutine test_mozyme_relax1(nfail)
     test_target%bond_atom(6) = 2
     test_target%bond_atom(7) = 3
     allocate(test_target%bond_order(7))
-    test_target%bond_order(1) = 0.895d0
-    test_target%bond_order(2) = 0.894d0
-    test_target%bond_order(3) = 0.895d0
-    test_target%bond_order(4) = 0.894d0
-    test_target%bond_order(5) = 0.894d0
-    test_target%bond_order(6) = 0.894d0
-    test_target%bond_order(7) = 1.788d0
+    test_target%bond_order(1) = 0.894d0
+    test_target%bond_order(2) = 0.893d0
+    test_target%bond_order(3) = 0.894d0
+    test_target%bond_order(4) = 0.893d0
+    test_target%bond_order(5) = 0.893d0
+    test_target%bond_order(6) = 0.893d0
+    test_target%bond_order(7) = 1.787d0
     test_target%nerror = 0
 
     call mozyme_relax_f(test_in, test_restore, test_out)
@@ -2256,8 +2256,8 @@ subroutine test_mozyme_restart1(nfail)
     ! SCF calculation of H2O
     test_in%natom = 3
     test_in%natom_move = 3
-    ! API-based save/load is captured at slightly different point in SCF cycle,
-    ! needs tigher tolerance for consistent results
+    ! The saved state is the LMOs at the end of the first SCF, so the second SCF
+    ! starts from them and, with this loose tolerance, goes a little further
     test_in%tolerance = 0.1d0
     allocate(test_in%atom(3))
     test_in%atom(1) = 1
@@ -2273,25 +2273,25 @@ subroutine test_mozyme_restart1(nfail)
     test_in%coord(7) = 0.0d0
     test_in%coord(8) = 0.0d0
     test_in%coord(9) = 0.0d0
-    test_target%heat = -57.76970d0
+    test_target%heat = -57.76974d0
     allocate(test_target%coord_update(3*3))
     test_target%coord_update = test_in%coord
     allocate(test_target%coord_deriv(3*3))
-    test_target%coord_deriv(1) = 2.296d0
-    test_target%coord_deriv(2) = 2.662d0
-    test_target%coord_deriv(3) = 0.001d0
-    test_target%coord_deriv(4) = -2.295d0
-    test_target%coord_deriv(5) = 2.631d0
-    test_target%coord_deriv(6) = 0.001d0
-    test_target%coord_deriv(7) = -0.001d0
-    test_target%coord_deriv(8) = -5.293d0
-    test_target%coord_deriv(9) = -0.001d0
+    test_target%coord_deriv(1) = 2.306d0
+    test_target%coord_deriv(2) = 2.728d0
+    test_target%coord_deriv(3) = 0.000d0
+    test_target%coord_deriv(4) = -2.306d0
+    test_target%coord_deriv(5) = 2.697d0
+    test_target%coord_deriv(6) = 0.000d0
+    test_target%coord_deriv(7) = 0.000d0
+    test_target%coord_deriv(8) = -5.425d0
+    test_target%coord_deriv(9) = 0.000d0
     allocate(test_target%charge(3))
     test_target%charge(1) = 0.321963d0
     test_target%charge(2) = 0.321963d0
     test_target%charge(3) = -0.643926d0
     test_target%dipole(1) = 0.0d0
-    test_target%dipole(2) = 2.146d0
+    test_target%dipole(2) = 2.147d0
     test_target%dipole(3) = 0.0d0
     test_target%stress(:) = 0.0d0
     allocate(test_target%bond_index(4))
@@ -2814,15 +2814,15 @@ subroutine test_crystal1(nfail)
     allocate(test_target%lattice_update(3*3))
     test_target%lattice_update = test_in%lattice
     allocate(test_target%lattice_deriv(3*3))
-    test_target%lattice_deriv(1) = 0.789858d0
-    test_target%lattice_deriv(2) = 0.794858d0
-    test_target%lattice_deriv(3) = -0.823270d0
-    test_target%lattice_deriv(4) = 0.804858d0
-    test_target%lattice_deriv(5) = -0.818529d0
-    test_target%lattice_deriv(6) = 0.820482d0
-    test_target%lattice_deriv(7) = -0.817673d0
-    test_target%lattice_deriv(8) = 0.823382d0
-    test_target%lattice_deriv(9) = 0.837838d0
+    test_target%lattice_deriv(1) = 0.936388d0
+    test_target%lattice_deriv(2) = 0.953483d0
+    test_target%lattice_deriv(3) = -0.994023d0
+    test_target%lattice_deriv(4) = 1.044000d0
+    test_target%lattice_deriv(5) = -1.043599d0
+    test_target%lattice_deriv(6) = 1.033445d0
+    test_target%lattice_deriv(7) = -1.111259d0
+    test_target%lattice_deriv(8) = 1.104572d0
+    test_target%lattice_deriv(9) = 1.156978d0
     allocate(test_target%charge(54))
     test_target%charge(1) = 0.855660d0
     test_target%charge(2) = -0.855642d0
@@ -2879,12 +2879,12 @@ subroutine test_crystal1(nfail)
     test_target%charge(53) = 0.855636d0
     test_target%charge(54) = -0.855641d0
     test_target%dipole(:) = 0.0d0
-    test_target%stress(1) = 0.198d0
-    test_target%stress(2) = 0.194d0
-    test_target%stress(3) = 0.194d0
-    test_target%stress(4) = 0.001d0
-    test_target%stress(5) = 0.000d0
-    test_target%stress(6) = 0.002d0
+    test_target%stress(1) = 0.282d0
+    test_target%stress(2) = 0.266d0
+    test_target%stress(3) = 0.265d0
+    test_target%stress(4) = 0.008d0
+    test_target%stress(5) = 0.004d0
+    test_target%stress(6) = 0.013d0
     allocate(test_target%bond_index(55))
     do i = 1, 55
         test_target%bond_index(i) = 1 + 7*(i-1)

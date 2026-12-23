@@ -28,7 +28,7 @@ subroutine scfcri (selcon)
     logical :: precis
     integer :: i
     integer :: icalcn = 0
-    double precision, save  :: scfcrt, scfref
+    double precision, save  :: scfcrt = 0.d0, scfref = 0.d0   ! scfref is tested (POLAR) before it is first set
     double precision, external :: reada
     if (icalcn /= numcal) then
       icalcn = numcal
