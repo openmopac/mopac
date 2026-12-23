@@ -9,6 +9,10 @@ reference: rerunning this script is only needed to change a system.
 Systems (all 20-60 atoms):
   water_cluster  16 H2O cut from a relaxed 32-water box (molecule)
   yne            CC#Cc1ccc(cc1)C(=O)NCCO, 28 atoms, RDKit ETKDG + MMFF (molecule)
+  oh_stretch     water_cluster with the H of one H-bond (O25-H27...O37) moved along O...O to
+                 1.25 A from its donor, inside the 1.15 A-to-acceptor bond switch of the
+                 PM6-D3H4/PM6-ORG H-bond correction (H4) (molecule; from the committed
+                 water_cluster.geo, so --oh-stretch-only regenerates it)
   water_box      20 H2O in a sheared triclinic cell, molecules kept whole (periodic)
   lif            the 54-atom LiF cell of test_crystal1 in tests/mopac_api_test.F90 (periodic)
   hbface_box     8 formamide + 4 H2O, every atom wrapped into the cell, so covalent
@@ -174,6 +178,18 @@ def rattle_committed(out):
         print(f'{system}: rattled')
 
 
+def oh_stretch(out, donor=25, h=27, acceptor=37, r_dh=1.25):
+    """water_cluster with hydrogen h moved along donor->acceptor to r_dh from the donor."""
+    lines = open(os.path.join(out, 'water_cluster.geo')).read().splitlines()
+    atoms = [(f[0], np.array([float(v) for v in f[1:4]])) for f in (ln.split() for ln in lines[1:])]
+    xd, xa = atoms[donor - 1][1], atoms[acceptor - 1][1]
+    u = (xa - xd)/np.linalg.norm(xa - xd)
+    atoms[h - 1] = ('H', xd + r_dh*u)
+    write_geo(os.path.join(out, 'oh_stretch.geo'),
+              f'water_cluster with H{h} on the O{donor}...O{acceptor} line, {r_dh} A from O{donor} '
+              f'({np.linalg.norm(xa - xd) - r_dh:.3f} A from O{acceptor})', atoms)
+
+
 def lif():
     src = open(os.path.join(HERE, '..', 'mopac_api_test.F90')).read()
     body = src[src.index('subroutine test_crystal1'):src.index('end subroutine test_crystal1')]
@@ -199,6 +215,9 @@ def yne():
 
 
 def main():
+    if sys.argv[1] == '--oh-stretch-only':
+        oh_stretch(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'systems'))
+        return
     if sys.argv[1] == '--rattle-only':
         rattle_committed(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'systems'))
         return
@@ -214,6 +233,7 @@ def main():
     write_geo(os.path.join(out, 'hbface_box.geo'), '8 formamide + 4 H2O, sheared, every atom wrapped into the cell, seed 42', atoms, tv)
     write_geo(os.path.join(out, 'lif.geo'), 'LiF 54 atoms, test_crystal1 in tests/mopac_api_test.F90', *lif())
     write_geo(os.path.join(out, 'yne.geo'), 'CC#Cc1ccc(cc1)C(=O)NCCO, RDKit ETKDG seed 7 + MMFF', yne())
+    oh_stretch(out)
     rattle_committed(out)
 
 
