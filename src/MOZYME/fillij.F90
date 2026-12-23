@@ -35,6 +35,12 @@
       integer :: i, ii, iloop, io, ip, j, jloop, jo, jp, &
            & kp, lp, ix
       double precision :: r, rmin, rr, x1, x2, x3
+      ! OpenMP (periodic systems): the minimum-image distances of a block of
+      ! rows are worked out in parallel before the serial loop uses them.
+      integer, parameter :: pair_cap = 4000000
+      integer :: blk_end, nb, row
+      integer, allocatable :: boff(:)
+      double precision, allocatable :: rbuf(:)
       save :: ix
       logical :: first
       double precision, dimension (3) :: xj
@@ -116,7 +122,43 @@
       !     on interatomic distance.
       !
       i = 0
+      if (id /= 0) allocate (boff(numat), rbuf(Max(pair_cap, numat)))
+      blk_end = 0
       do iloop = 1, numat
+          if (id /= 0 .and. iloop > blk_end) then
+            nb = 0
+            row = iloop
+            do while (row <= numat)
+              if (nb + row - 1 > pair_cap .and. row > iloop) exit
+              boff(row) = nb
+              nb = nb + row - 1
+              row = row + 1
+            end do
+            blk_end = row - 1
+!$omp parallel do schedule(dynamic, 8) private(row, jloop, x1, x2, x3, r, ip, jp, kp, lp, xj, rr)
+            do row = iloop, blk_end
+              x1 = coord(1, row)
+              x2 = coord(2, row)
+              x3 = coord(3, row)
+              do jloop = 1, row - 1
+                r = 1.d10
+                do ip = -l1u, l1u
+                  do jp = -l2u, l2u
+                    do kp = -l3u, l3u
+                      do lp = 1, 3
+                        xj(lp) = coord(lp, jloop) + tvec(lp, 1) * ip &
+                             & + tvec(lp, 2) * jp + tvec(lp, 3) * kp
+                      end do
+                      rr = (x1-xj(1)) ** 2 + (x2-xj(2)) ** 2 + (x3-xj(3)) ** 2
+                      r = Min (r, rr)
+                    end do
+                  end do
+                end do
+                rbuf(boff(row)+jloop) = r
+              end do
+            end do
+!$omp end parallel do
+          end if
           io = iorbs(iloop)
           i = i + 1
           x1 = coord(1, i)
@@ -135,19 +177,7 @@
                 r = (x1-coord(1, j)) ** 2 + (x2-coord(2, j)) ** 2 &
                      & + (x3-coord(3, j)) ** 2
               else
-                r = 1.d10
-                do ip = -l1u, l1u
-                  do jp = -l2u, l2u
-                    do kp = -l3u, l3u
-                      do lp = 1, 3
-                        xj(lp) = coord(lp, j) + tvec(lp, 1) * ip &
-                             & + tvec(lp, 2) * jp + tvec(lp, 3) * kp
-                      end do
-                      rr = (x1-xj(1)) ** 2 + (x2-xj(2)) ** 2 + (x3-xj(3)) ** 2
-                      r = Min (r, rr)
-                    end do
-                  end do
-                end do
+                r = rbuf(boff(iloop)+jloop)
               end if
 
               if (r < cutof2) then
@@ -239,6 +269,7 @@
           mpack = mpack + (io*(io+1)) / 2
       end do
       !
+      if (id /= 0) deallocate (boff, rbuf)
       if (count) then
         ij_dim = ix
       end if

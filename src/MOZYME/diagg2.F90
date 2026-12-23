@@ -31,6 +31,8 @@
     use common_arrays_C, only : eigs, nat
     use parameters_C, only: main_group
     use chanel_C, only: iw
+!$  use omp_lib
+    use molkst_C, only: omp_paths
     implicit none
     integer, intent (in) :: idiagg, nij, nocc, nvir
     logical, dimension (numat), intent (out) :: latoms
@@ -48,6 +50,14 @@
     double precision, save :: const, eps, eta, bigeps
     double precision, external :: reada
     integer, dimension (2) :: nrejct
+    ! OpenMP: rotations in serial order, each waiting for its LMOs
+    integer :: nact, kk, nthr, flag, m, depth
+    integer, allocatable :: act(:), lasto(:), lastv(:), po(:), pv(:), done(:), lev(:), ord(:), lstart(:)
+    logical, allocatable :: sel(:)
+    integer, allocatable :: iused_t(:)
+    logical, allocatable :: latoms_t(:)
+    double precision, allocatable :: storei_t(:), storej_t(:)
+    double precision :: sumb_r
     data nrejct / 2 * 0 /
     if (numcal /= icalcn) then
       icalcn = numcal
@@ -150,13 +160,134 @@
     sumb = 0.d0
     nrej = 0
     lij = 0
-    outer_loop: do ij = 1, nij
+    !
+    !  OpenMP: a rotation changes only its occupied LMO j and virtual LMO i,
+    !  and its angle depends only on fmo(ij) and the LMO energies, which do
+    !  not change here.  Each selected rotation waits until the previous
+    !  rotation (in the serial ij order) of its own occupied LMO and of its
+    !  own virtual LMO is done, so every LMO receives its rotations in the
+    !  serial order.  The rotations are handed out by level (level = 1 + the
+    !  level of those two predecessors), so the rotations of one level are
+    !  independent and the waits are short; a wait is always for a rotation
+    !  of a lower level, handed out earlier, so it ends.
+    !
+    allocate (act(Max(nij,1)), sel(Max(nij,1)))
+!$omp parallel do schedule(static) private(ij, i, j, c, d)
+    do ij = 1, nij
+      sel(ij) = .false.
       i = ifmo(1, ij)
       j = ifmo(2, ij)
       if (Abs (fmo(ij)) >= tiny) then
         c = fmo(ij) * const
         d = eigs(j) - eigv(i) - shift
-        if (Abs (c/d) >= biglim) then
+        sel(ij) = (Abs (c/d) >= biglim)
+      end if
+    end do
+!$omp end parallel do
+    nact = 0
+    do ij = 1, nij
+      if (sel(ij)) then
+        nact = nact + 1
+        act(nact) = ij
+      end if
+    end do
+    lij = nact
+    nthr = 1
+!$  nthr = omp_get_max_threads()
+    sumb_r = 0.d0
+    if (.not. omp_paths .or. nact < 2) then
+      do kk = 1, nact
+        call rot_pair (act(kk), iused, latoms, storei, storej, sumb_r, nrej)
+      end do
+    else
+      allocate (lasto(nocc), lastv(nvir), po(nact), pv(nact), done(0:nact), lev(0:nact), ord(nact))
+      lasto = 0
+      lastv = 0
+      lev(0) = 0
+      depth = 0
+      do kk = 1, nact
+        i = ifmo(1, act(kk))
+        j = ifmo(2, act(kk))
+        po(kk) = lasto(j)
+        pv(kk) = lastv(i)
+        lasto(j) = kk
+        lastv(i) = kk
+        lev(kk) = 1 + Max (lev(po(kk)), lev(pv(kk)))
+        depth = Max (depth, lev(kk))
+      end do
+      !  ord: the rotations sorted by level (stable)
+      allocate (lstart(depth+1))
+      lstart = 0
+      do kk = 1, nact
+        lstart(lev(kk)+1) = lstart(lev(kk)+1) + 1
+      end do
+      lstart(1) = 0
+      do m = 2, depth + 1
+        lstart(m) = lstart(m) + lstart(m-1)
+      end do
+      do kk = 1, nact
+        lstart(lev(kk)) = lstart(lev(kk)) + 1
+        ord(lstart(lev(kk))) = kk
+      end do
+      done(1:nact) = 0
+      done(0) = 1
+!$omp parallel default(shared) private(m, kk, flag, iused_t, latoms_t, storei_t, storej_t) &
+!$omp   reduction(+:sumb_r, nrej)
+      allocate (iused_t(numat), latoms_t(numat), storei_t(norbs), storej_t(norbs))
+      iused_t = -1
+      latoms_t = .false.
+!$omp do schedule(dynamic, 4)
+      do m = 1, nact
+        kk = ord(m)
+        do
+!$omp atomic read
+          flag = done(po(kk))
+          if (flag /= 0) exit
+        end do
+        do
+!$omp atomic read
+          flag = done(pv(kk))
+          if (flag /= 0) exit
+        end do
+!$omp flush
+        call rot_pair (act(kk), iused_t, latoms_t, storei_t, storej_t, sumb_r, nrej)
+!$omp flush
+!$omp atomic write
+        done(kk) = 1
+      end do
+!$omp end do
+      deallocate (iused_t, latoms_t, storei_t, storej_t)
+!$omp end parallel
+      deallocate (lasto, lastv, po, pv, done, lev, ord, lstart)
+    end if
+    sumb = sumb_r
+    deallocate (act, sel)
+    nrejct(2) = nrejct(1)
+    nrejct(1) = nrej
+    if (times) then
+      call timer (" AFTER DIAGG2 IN ITER")
+    end if
+
+contains
+
+  subroutine rot_pair (ij, iused, latoms, storei, storej, sumb_l, nrej_l)
+    !
+    !  One 2 by 2 rotation of the serial loop (unchanged arithmetic) for the
+    !  pair ij, with work arrays supplied by the caller.
+    !
+    integer, intent (in) :: ij
+    integer, dimension (numat), intent (inout) :: iused
+    logical, dimension (numat), intent (inout) :: latoms
+    double precision, dimension (norbs), intent (inout) :: storei, storej
+    double precision, intent (inout) :: sumb_l
+    integer, intent (inout) :: nrej_l
+    integer :: i, ii, jur, l, j, ilr, incv, iur, jlr, jncf, k, le, lf, loopi, loopj, &
+      mie, mle, mlee, mlf, mlff, ncei, ncfj
+    double precision :: a, alpha, b, beta, c, d, e, sum
+    i = ifmo(1, ij)
+    j = ifmo(2, ij)
+    c = fmo(ij) * const
+    d = eigs(j) - eigv(i) - shift
           ncfj = ncf(j)
           ncei = nce(i)
       !
@@ -193,12 +324,11 @@
           !
           !   STORAGE DONE.
           !
-          lij = lij + 1
           e = Sign (Sqrt(4.d0*c*c+d*d), d)
           alpha = Sqrt (0.5d0*(1.d0+d/e))
           do
             beta = -Sign (Sqrt(1.d0-alpha*alpha), c)
-            sumb = sumb + Abs (beta)
+            sumb_l = sumb_l + Abs (beta)
             !
             ! IDENTIFY THE ATOMS IN THE OCCUPIED LMO.  ATOMS NOT USED ARE
             ! FLAGGED BY '-1' IN IUSED.
@@ -306,7 +436,7 @@
             end do
           exit
       1000  continue
-            nrej = nrej + 1
+            nrej_l = nrej_l + 1
               !
               !   THE ARRAY BOUNDS WERE GOING TO BE EXCEEDED.
               !   TO PREVENT THIS, RESET THE LMOS.
@@ -334,7 +464,7 @@
                 !
               alpha = 0.5d0 * (alpha+1.d0)
             else
-              cycle outer_loop
+              return
             end if
           end do
         !
@@ -348,12 +478,5 @@
           do lf = nncf(j) + 1, nncf(j) + ncf(j)
             iused(icocc(lf)) = -1
           end do
-        end if
-      end if
-    end do outer_loop
-    nrejct(2) = nrejct(1)
-    nrejct(1) = nrej
-    if (times) then
-      call timer (" AFTER DIAGG2 IN ITER")
-    end if
+  end subroutine rot_pair
   end subroutine diagg2

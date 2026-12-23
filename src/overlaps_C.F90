@@ -22,6 +22,8 @@
       integer :: isp, ips
       double precision, dimension(7) :: a, b
       double precision :: sa, sb
+!     scratch written by set/aintgs/bintgs for every overlap: one copy per OpenMP thread
+!$omp threadprivate (isp, ips, a, b, sa, sb)
       double precision, dimension(0:17) :: fact    ! Factorials:  fact(n) = n!
       data fact/ 1.d0, 1.D0, 2.D0, 6.D0, 24.D0, 120.D0, 720.D0, 5040.D0, 40320.D0, &
         362880.D0, 3628800.D0, 39916800.D0, 479001600.D0, 6227020800.D0, &

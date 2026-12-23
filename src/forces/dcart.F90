@@ -42,6 +42,8 @@
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
+!$    use omp_lib
+      use molkst_C, only: n_omp_blocks
       implicit none
 !-----------------------------------------------
 !   G l o b a l   P a r a m e t e r s
@@ -68,6 +70,10 @@
         sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0
       double precision, external :: derp, Si_O_H_bond_correction
       logical :: debug, force, large, refeps, point
+      ! OpenMP work arrays
+      logical, allocatable :: act(:)
+      double precision, allocatable :: dxyz_t(:,:), dxyz_c(:,:,:)
+      integer :: nt, ith, it, ib, nb
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
 !***********************************************************************
@@ -122,15 +128,44 @@
         mode = 0
       end if
       q(:numat) = tore(nat(:numat)) - q(:numat)
+!
+!  OpenMP: the atom pairs (ii, jj <= ii) are shared out by ii, in n_omp_blocks
+!  fixed blocks (atom ii to block mod(ii-1, nb)+1).  Each block is done by one
+!  thread, in atom order, into its own copy of the gradient, dxyz_t; the copies
+!  are added to dxyz in block order at the end, so that the result is the same,
+!  bit for bit, for any number of threads.  Atoms skipped by MOZYME (jopt) are found first.
+!
+      allocate (act(numat))
       i2 = 1
       do ii = 1, numat
+        act(ii) = .true.
         if (mozyme) then
           if (mode == 0 .or. jopt(i2) == ii) then
             i2 = i2 + 1
           else
-            cycle
+            act(ii) = .false.
           end if
         end if
+      end do
+      if (id /= 0) der = derp (cutofp)   ! sets derp's saved constants before the threads start
+      nb = Min(n_omp_blocks, Max(numat, 1))
+      allocate (dxyz_c(3, numtot, nb))
+!$omp parallel default(shared) &
+!$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
+!$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
+!$omp   private(dxyz_t, rmin, kmin)
+      allocate (dxyz_t(3, numtot))
+      aa = 0.d0
+!$omp do schedule(dynamic, 1)
+      do ib = 1, nb
+      if (ib == 1) then      ! the first block starts from dxyz itself
+        dxyz_t = dxyz
+      else
+        dxyz_t = 0.d0
+      end if
+      do ii = ib, numat, nb
+        if (.not. act(ii)) cycle
         iii = l123*(ii - 1)
         im1 = ii - ione
         if = nfirst(ii)
@@ -290,8 +325,8 @@
                     ee = q(ii) * q(jj) * fpc_9 * ev * a0 * der
                     do k = 1, 3
                       deriv = half * ee * (cdi(k, 1)-cdi(k, 2)) / rij
-                      dxyz(k, iii+icuc) = dxyz(k, iii+icuc) - deriv
-                      dxyz(k, jjj+kkkk) = dxyz(k, jjj+kkkk) + deriv
+                      dxyz_t(k, iii+icuc) = dxyz_t(k, iii+icuc) - deriv
+                      dxyz_t(k, jjj+kkkk) = dxyz_t(k, jjj+kkkk) + deriv
                     end do
                     cycle
                   end if
@@ -302,8 +337,8 @@
                          & + tvec(l, 2) * jk + tvec(l, 3) * kl
                   end do
                   call delsta (nat, iorbs, p, cdi, dstat, ii, jj)
-                  dxyz(1:3, iii+icuc) = dxyz(1:3, iii+icuc) - dstat(1:3)
-                  dxyz(1:3, jjj+kkkk) = dxyz(1:3, jjj+kkkk) + dstat(1:3)
+                  dxyz_t(1:3, iii+icuc) = dxyz_t(1:3, iii+icuc) - dstat(1:3)
+                  dxyz_t(1:3, jjj+kkkk) = dxyz_t(1:3, jjj+kkkk) + dstat(1:3)
                 else
                   if (.not. force) then
                    cdi(1,1) = cdi(1,1) + chnge2
@@ -321,8 +356,8 @@
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
-                    dxyz(k,iii+icuc) = dxyz(k,iii+icuc) - deriv
-                    dxyz(k,jjj+kkkk) = dxyz(k,jjj+kkkk) + deriv
+                    dxyz_t(k,iii+icuc) = dxyz_t(k,iii+icuc) - deriv
+                    dxyz_t(k,jjj+kkkk) = dxyz_t(k,jjj+kkkk) + deriv
                   end do
                 end if
               end do
@@ -330,6 +365,20 @@
           end do
         end do
       end do
+      dxyz_c(:, :, ib) = dxyz_t
+      end do
+!$omp end do
+      deallocate (dxyz_t)
+!$omp do schedule(static)
+      do j = 1, numtot
+        dxyz(:, j) = dxyz_c(:, j, 1)
+        do it = 2, nb
+          dxyz(:, j) = dxyz(:, j) + dxyz_c(:, j, it)
+        end do
+      end do
+!$omp end do
+!$omp end parallel
+      deallocate (act, dxyz_c)
       if (nnhco /= 0) then
 !
 !   NOW ADD IN MOLECULAR-MECHANICS CORRECTION TO THE H-N-C=O TORSION

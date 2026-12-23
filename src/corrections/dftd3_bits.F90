@@ -65,6 +65,9 @@
       subroutine edisp(max_elem, maxc, n, nat, c6ab, mxc, r2r4, r0ab, rcov, &
         rs6, rs8, alp6, alp8, e6, e8)
       use funcon_C, only : a0
+      use common_arrays_C, only : coord
+!$    use omp_lib
+      use molkst_C, only: omp_paths
       implicit none
       integer :: n, nat(*), max_elem, maxc, mxc(max_elem)
       double precision :: r0ab(max_elem, max_elem), r2r4(*)
@@ -72,10 +75,11 @@
       double precision :: c6ab(max_elem, max_elem, maxc, maxc, 3)
       double precision :: e6,  e8
 
-      integer :: iat, jat
+      integer :: iat, jat, nt, cell(3)
       double precision :: r, r2, r6, r8, tmp, c6, c8, rthr, rthr2
-      double precision :: damp6, damp8, rr
+      double precision :: damp6, damp8, rr, s6, s8, v(3)
       double precision :: cn(n)
+      double precision, allocatable :: row6(:), row8(:)
       double precision, external :: distance
 !
 ! In this subroutine, array "coord" is in atomic units, not Angstroms.
@@ -89,6 +93,49 @@
       e6  =  0.d0
       e8  =  0.d0
       call ncoord(n, rcov, nat, cn)
+      nt = 1
+!$    nt = omp_get_max_threads()
+      if (omp_paths .and. n > 64) then
+!
+!  Several threads: each row iat is summed by one thread, and the row sums are
+!  added in row order, so the result does not depend on the number of threads
+!  (it differs from the one-thread sum only in the order of the additions).
+!
+        allocate (row6(n), row8(n))
+        row6 = 0.d0
+        row8 = 0.d0
+!$omp parallel do schedule(dynamic, 16) &
+!$omp   private(iat, jat, r, v, cell, r2, rr, tmp, damp6, damp8, c6, r6, r8, c8, s6, s8)
+        do iat  =  1, n-1
+          s6 = 0.d0
+          s8 = 0.d0
+          do jat  =  iat + 1, n
+            call distance_v(coord, iat, jat, r, v, cell)
+            r2 = r**2
+            if (r2 > rthr2) cycle
+            rr  =  r0ab(nat(jat), nat(iat))/r
+            tmp  =  rs6*rr
+            damp6  =  1.d0/( 1.d0 + 6.d0*tmp**alp6 )
+            tmp  =  rs8*rr
+            damp8  =  1.d0/( 1.d0 + 6.d0*tmp**alp8 )
+            call getc6(maxc, max_elem, c6ab, mxc, nat(iat), nat(jat), cn(iat), cn(jat), c6)
+            r6  =  r2**3
+            r8  =  r6*r2
+            c8  =  3.0d0*c6*r2r4(nat(iat))*r2r4(nat(jat))
+            s6  =  s6 + c6*damp6/r6
+            s8  =  s8 + c8*damp8/r8
+          end do
+          row6(iat) = s6
+          row8(iat) = s8
+        end do
+!$omp end parallel do
+        do iat = 1, n-1
+          e6 = e6 + row6(iat)
+          e8 = e8 + row8(iat)
+        end do
+        deallocate (row6, row8)
+        return
+      end if
       do iat  =  1, n-1
         do jat  =  iat + 1, n
           r = distance(iat, jat)

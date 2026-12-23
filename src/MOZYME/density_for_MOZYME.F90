@@ -28,36 +28,54 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
     use MOZYME_C, only : lijbo, nijbo, ncf, ncocc, &
       nncf, iorbs, cocc, icocc
     use chanel_C, only: iw
+!$  use omp_lib
+    use molkst_C, only: omp_paths
     implicit none
     integer, intent (in) :: mode, nclose_loc
     double precision, dimension (mpack), intent (in) :: partp
     double precision, dimension (mpack), intent (inout) :: p
     logical :: first = .true.
     logical, save :: prnt
-    integer :: i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj
+    integer :: i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, nt, ie
+    integer, allocatable :: cnt(:), elmo(:), eoff(:), fill(:)
     double precision :: spinfa, sum
     integer, external :: ijbo
     if (first) then
       first = .false.
       prnt = Index (keywrd, " DIAG ") /= 0
     end if
-    if (mode == 0) then
+    !
+    !  OpenMP: P is initialised in parallel.  In the LMO loop the atoms j are
+    !  shared out (through a list, for each atom, of the LMOs that contain it);
+    !  atom j writes only the blocks (j, k<=j), so no two threads write the
+    !  same element and every element receives its contributions in the same
+    !  LMO order as the serial code.
+    !
+!$omp parallel do schedule(static) private(i)
+    do i = 1, mpack
+      if (mode == 0) then
       !
       !  INITIALIZE P:  FULL DENSITY CALCULATION
       !
-      p(:) = 0.d0
-    else if (mode ==-1) then
+        p(i) = 0.d0
+      else if (mode ==-1) then
       !
       !   FULL DENSITY MATRIX IS IN PARTP, REMOVE DENSITY DUE TO
       !   OLD LMO's USED IN SCF
       !
-      p(:) = -0.5d0 * partp(:)
-    else
+        p(i) = -0.5d0 * partp(i)
+      else
       !
       !   PARTIAL DENSITY MATRIX IS IN PARTP, BUILD THE REST OF P
       !
-      p(:) = 0.5d0 * partp(:)
-    end if
+        p(i) = 0.5d0 * partp(i)
+      end if
+    end do
+!$omp end parallel do
+
+    nt = 1
+!$  nt = omp_get_max_threads()
+    if (.not. omp_paths) then
 
     do i = 1, nclose_loc
       loop = ncocc(i)
@@ -127,6 +145,78 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
         end do
       end if
     end do
+    else
+      !
+      !  Several threads: for every atom j, the list of the LMOs that contain
+      !  it (in increasing LMO order) and the offset of j's coefficients in
+      !  each.  The atoms are shared out; atom j writes only the blocks
+      !  (j, k<=j), adding the LMO contributions in the serial order.
+      !
+      allocate (cnt(numat+1))
+      cnt = 0
+      do i = 1, nclose_loc
+        do jj = nncf(i) + 1, nncf(i) + ncf(i)
+          j = icocc(jj)
+          cnt(j+1) = cnt(j+1) + 1
+        end do
+      end do
+      cnt(1) = 0
+      do j = 1, numat
+        cnt(j+1) = cnt(j+1) + cnt(j)
+      end do
+      allocate (elmo(Max(cnt(numat+1),1)), eoff(Max(cnt(numat+1),1)), fill(numat))
+      fill(1:numat) = cnt(1:numat)
+      do i = 1, nclose_loc
+        ja = 0
+        do jj = nncf(i) + 1, nncf(i) + ncf(i)
+          j = icocc(jj)
+          fill(j) = fill(j) + 1
+          elmo(fill(j)) = i
+          eoff(fill(j)) = ja
+          ja = ja + iorbs(j)
+        end do
+      end do
+!$omp parallel do schedule(dynamic, 4) private(i, j, j1, ja, jj, k, k1, k2, ka, kk, l, loop, nj, sum, ie)
+      do j = 1, numat
+        nj = iorbs(j)
+        do ie = cnt(j) + 1, cnt(j+1)
+          i = elmo(ie)
+          ja = eoff(ie)
+          loop = ncocc(i)
+          ka = loop
+          do kk = nncf(i) + 1, nncf(i) + ncf(i)
+            k = icocc(kk)
+            if (lijbo) then
+              l = nijbo (j, k)
+            else
+              l = ijbo (j, k)
+            end if
+            if (j == k) then
+              do j1 = 1, nj
+                sum = cocc(ja+j1+loop)
+                do k1 = 1, j1
+                  k2 = ka + k1
+                  l = l + 1
+                  p(l) = p(l) + cocc(k2) * sum
+                end do
+              end do
+            else if (j > k .and. l >= 0) then
+              do j1 = 1, nj
+                sum = cocc(ja+j1+loop)
+                do k1 = 1, iorbs(k)
+                  k2 = ka + k1
+                  l = l + 1
+                  p(l) = p(l) + cocc(k2) * sum
+                end do
+              end do
+            end if
+            ka = ka + iorbs(k)
+          end do
+        end do
+      end do
+!$omp end parallel do
+      deallocate (cnt, elmo, eoff, fill)
+    end if
     if (mode == 0 .or. mode == 1) then
       !
       !    FULL DENSITY CALCULATION.  MULTIPLY BY 2 FOR SPIN
@@ -142,7 +232,11 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
     end if
    !
     if (Abs(spinfa - 1.d0) > 1.d-10) then
-      p(:) = spinfa * p(:)
+!$omp parallel do schedule(static) private(i)
+      do i = 1, mpack
+        p(i) = spinfa * p(i)
+      end do
+!$omp end parallel do
     end if
     if (prnt) then
       sum = 0.d0

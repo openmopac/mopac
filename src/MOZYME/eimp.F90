@@ -26,6 +26,10 @@ subroutine eimp ()
   integer :: i, j, k, l, m
   double precision :: sum
   integer, external :: ijbo
+  !
+  !  OpenMP: each (i, j) block writes only its own element p(k+1).
+  !
+!$omp parallel do schedule(dynamic, 16) private(i, j, k, l, m, sum)
   do i = 1, numat
     do j = 1, i - 1
       k = ijbo (i, j)
@@ -42,4 +46,5 @@ subroutine eimp ()
       end if
     end do
   end do
+!$omp end parallel do
 end subroutine eimp

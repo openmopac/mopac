@@ -143,21 +143,34 @@ contains
     integer :: i, j, k, l, m, jj, nao, ni
     double precision :: dx, dy, dz, r, t, dip, quad
     double precision :: w(45)
-    v(1:nps) = 0.d0
+    double precision, allocatable :: dipj(:), quadj(:)
+    !
+    !  The serial code ran over atoms j, then surface points i, adding atom j's
+    !  term to v(i).  Here each surface point i is done by one thread, adding
+    !  the atoms' terms in the same order j = 1, numat, so v(i) is the same.
+    !
+    allocate (dipj(numat), quadj(numat))
     dip = 0.d0
     quad = 0.d0
-
-    do j=1, numat
-      nao = nlast(j)-nfirst(j)
-      jj = ijbo_diag(j )
-
-      if (nao > 0) then
+    do j = 1, numat
+      if (nlast(j) - nfirst(j) > 0) then
         ni = nat(j)
         dip = dd(ni) * a0
         quad = (a0 *qq(ni))** 2
       end if
+      dipj(j) = dip
+      quadj(j) = quad
+    end do
 
-      do i=1, nps
+!$omp parallel do schedule(static) if (nps > 64) &
+!$omp   private(i, j, k, l, m, jj, nao, dx, dy, dz, r, t, dip, quad, w)
+    do i=1, nps
+      v(i) = 0.d0
+      do j=1, numat
+        nao = nlast(j)-nfirst(j)
+        jj = ijbo_diag(j )
+        dip = dipj(j)
+        quad = quadj(j)
 
         dx= cosurf(1, i) - coord(1, j)
         dy= cosurf(2, i) - coord(2, j)
@@ -219,6 +232,8 @@ contains
         v(i) = v(i) + t
       end do
     end do
+!$omp end parallel do
+    deallocate (dipj, quadj)
 
   end subroutine bpnew_vec
 
@@ -237,7 +252,7 @@ contains
     double precision :: t
     intrinsic Sqrt
 
-
+!$omp parallel do schedule(static) private(i, j, t) if (nps > 64)
     do i = 1, nps
       t = 0
       do j = 1, numat
@@ -251,6 +266,7 @@ contains
       v(i) = t
 
     end do
+!$omp end parallel do
   end subroutine bz_vec
 
   subroutine get_bvec (x1, x2, nao, ni, w)
@@ -2611,11 +2627,13 @@ contains
     implicit none
     !
     !.. Local Scalars ..
-    integer :: i, iat, im, j, ii, nao, nnn, ierr
+    integer :: i, iat, im, j, ii, nao, nnn, ierr, nterms
     double precision :: fcon, qsc3, s1, t
     !.. Local Arrays ..
     integer :: idiag(9) = (/ 1, 3, 6, 10, 15, 21, 28, 36, 45 /)
     double precision :: w(45), v(45)
+    integer, allocatable :: im_start(:)
+    double precision, allocatable :: s1_terms(:)
     !
     !.. Intrinsic Functions ..
     intrinsic Sum
@@ -2711,11 +2729,28 @@ contains
     else
 
       s1 = 0.d0
-
+      !
+      !  Each atom's block of F is independent, so the atoms are shared out
+      !  between threads.  im_start(i) is the value of the serial counter im
+      !  before atom i; the energy terms are kept in s1_terms(im) and added
+      !  afterwards in the serial order, so s1 is the same as before.
+      !
+      allocate (im_start(numat))
       im = 0
+      do i = 1, numat
+        im_start(i) = im
+        nao = nlast(i)-nfirst(i)
+        im = im + ((nao+2)*(nao+1)) / 2
+      end do
+      nterms = im
+      allocate (s1_terms(max(1, nterms)))
+
+!$omp parallel do schedule(dynamic, 8) if (numat > 32) &
+!$omp   private(i, nao, ii, v, j, t, nnn, w, im)
       do i = 1, numat
         nao = nlast(i)-nfirst(i)
         ii = ijbo_diag(i)
+        im = im_start(i)
 
         if (nao == 0) then ! S - element
 
@@ -2732,7 +2767,7 @@ contains
           f(ii+1) = f(ii+1) + v(1)
 
           im = im + 1
-          s1 = s1 + v(1) * p(ii+1) * gden(im)
+          s1_terms(im) = v(1) * p(ii+1) * gden(im)
 
         else
 
@@ -2750,11 +2785,16 @@ contains
             f(ii+j) = f(ii+j) + v(j)
 
             im = im + 1
-            s1 = s1 + v(j) * p(ii+j) * gden(im)
+            s1_terms(im) = v(j) * p(ii+j) * gden(im)
           end do
 
         end if
       end do
+!$omp end parallel do
+      do im = 1, nterms
+        s1 = s1 + s1_terms(im)
+      end do
+      deallocate (im_start, s1_terms)
     end if
 
     solv_energy = s1 * 0.5d0 + ediel

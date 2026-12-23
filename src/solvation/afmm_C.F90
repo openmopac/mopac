@@ -619,6 +619,7 @@ contains
 
     end interface
     double precision :: t, tt
+    double precision :: pmn_l(-p:p, 0:p)
     integer :: i, j, j1
     intrinsic Present
     if (Present (tricky_multipoles)) then
@@ -663,13 +664,18 @@ contains
     !       Step 6. Calculate the potential at each charge in a box from
     !       ======  it's local expansion
     !
+    !       Each childless box writes only the results of its own points, so
+    !       the boxes are shared out between threads (pmn_l is private scratch).
+    !
+!$omp parallel do schedule(dynamic, 4) private(i, pmn_l) if (nbox > 16)
     do i = 1, nbox
       if (b(i)%n_childs == 0) then
         call mult_int (points_index(b(i)%p_start), b(i)%n_p, &
              & b(i)%psi, p, b(i)%x0, b(i)%y0, b(i)%z0, &
-             & y_norm, pmn, coord, nc, q, res)
+             & y_norm, pmn_l, coord, nc, q, res)
       end if
     end do
+!$omp end parallel do
   end subroutine afmm
 
   subroutine afmm_step1 (coord, nc, n, q, tricky_multipoles)
@@ -706,6 +712,8 @@ contains
 
     end interface
     integer :: i
+    double precision :: pmn_l(-p:p, 0:p)
+    logical :: tricky
     intrinsic Present
     !
     ! ... Executable Statements ...
@@ -718,19 +726,25 @@ contains
     !  Step 1. For each childless box form a multipole expansion about it's
     !  ======  centre from all it's charges
     !
+    !  Each box's expansion depends only on its own charges, so the boxes are
+    !  shared out between threads (the scratch array pmn is private).
+    !
+    tricky = Present (tricky_multipoles)
+!$omp parallel do schedule(dynamic, 4) private(i, pmn_l) if (nbox > 16)
     do i = 1, nbox
       if (b(i)%n_childs == 0) then
-        if (Present (tricky_multipoles)) then
+        if (tricky) then
           call tricky_multipoles (&
                & b(i)%x0, b(i)%y0, b(i)%z0, points_index(b(i)%p_start), &
-               & b(i)%n_p, pmn, y_norm, coord, nc, q, b(i)%phi, p)
+               & b(i)%n_p, pmn_l, y_norm, coord, nc, q, b(i)%phi, p)
         else
           call normal_multipoles (&
                & b(i)%x0, b(i)%y0, b(i)%z0, points_index(b(i)%p_start), &
-               & b(i)%n_p, pmn, y_norm, coord, nc, q, b(i)%phi, p)
+               & b(i)%n_p, pmn_l, y_norm, coord, nc, q, b(i)%phi, p)
         end if
       end if
     end do
+!$omp end parallel do
   end subroutine afmm_step1
 
   subroutine normal_multipoles (x0, y0, z0, ind, n, pmn, y_norm, &
@@ -795,6 +809,7 @@ contains
   subroutine afmm_step2
     implicit none
     double precision :: dx, dy, dz, tt, r, cos_t, phi
+    double precision :: pmn(-p:p, 0:p)
     complex (kind=dcmplx_kind) :: tc, tc1
     integer :: i, j, j1, k, m, n1, m1, n2, m2
     intrinsic Sqrt, Exp, Cmplx, Atan2, Abs, Conjg
@@ -804,7 +819,13 @@ contains
     !       ======  around it's centre by merging multipole expansion
     !               from it's children
     !
+    !       The boxes of one level are independent (each parent adds its own
+    !       children, in order), so they are shared out between threads.
+    !       pmn is a local scratch array here.
+    !
     do i = nlev-1, 2, -1
+!$omp parallel do schedule(dynamic, 4) if (level(i+1) - level(i) > 16) &
+!$omp   private(j, k, j1, dx, dy, dz, r, cos_t, phi, pmn, n1, m1, n2, m2, m, tt, tc, tc1)
       do j = level(i), level(i+1) - 1
         do k = 1, b(j)%n_childs
           j1 = b(j)%childs(k)
@@ -856,14 +877,17 @@ contains
           end do
         end do
       end do
+!$omp end parallel do
     end do
   end subroutine afmm_step2
 
   subroutine afmm_step35
     implicit none
     double precision :: dx, dy, dz, tt, r, cos_t, phi
+    double precision :: pmn(-p:p, 0:p)
     complex (kind=dcmplx_kind) :: tc, tc1
-    integer :: i, j, j1, m, n1, m1, n2, m2
+    integer :: i, j, j1, m, n1, m1, n2, m2, lev, lo, hi, kk
+    integer, allocatable :: src_start(:), src(:), fill(:)
     intrinsic Sqrt, Cmplx, Conjg, Exp, Atan2, Abs
     !
     ! ... Executable Statements ...
@@ -880,10 +904,39 @@ contains
     !       Step 4. Move multipole expansion to boxes in l2 list.
     !       ======
     !
-
+    !       Box i adds its multipole expansion to the local expansion of every
+    !       box j in its list l2.  To share this out between threads, each
+    !       target box j gathers its contributions itself: src(src_start(j):
+    !       src_start(j+1)-1) lists the boxes i that have j in their list l2,
+    !       in increasing i, so b(j)%psi receives them in the serial order.
+    !
+    allocate (src_start(nbox+1), fill(nbox))
+    fill = 0
     do i = level(2), nbox
       do j1 = 1, b(i)%n_l2
         j = b(i)%l2(j1)
+        fill(j) = fill(j) + 1
+      end do
+    end do
+    src_start(1) = 1
+    do j = 1, nbox
+      src_start(j+1) = src_start(j) + fill(j)
+    end do
+    allocate (src(max(1, src_start(nbox+1) - 1)))
+    fill(1:nbox) = src_start(1:nbox)
+    do i = level(2), nbox
+      do j1 = 1, b(i)%n_l2
+        j = b(i)%l2(j1)
+        src(fill(j)) = i
+        fill(j) = fill(j) + 1
+      end do
+    end do
+
+!$omp parallel do schedule(dynamic, 4) if (nbox > 16) &
+!$omp   private(j, kk, i, dx, dy, dz, r, cos_t, phi, pmn, n1, m1, n2, m2, m, tt, tc, tc1)
+    do j = 1, nbox
+      do kk = src_start(j), src_start(j+1) - 1
+        i = src(kk)
 
         dx = b(i)%x0 - b(j)%x0
         dy = b(i)%y0 - b(j)%y0
@@ -943,12 +996,26 @@ contains
 
       end do
     end do
+!$omp end parallel do
+    deallocate (src_start, src, fill)
     !
     !       Step 5. For each parent shift the centre of it's local expansion
     !       ======  to it's children.
     !
-
-    do i = level(2), nbox
+    !       A parent's local expansion is complete once its own parent has
+    !       pushed to it, so this is done one level at a time; within a level
+    !       each child has a single parent, so the parents are shared out.
+    !
+    do lev = 2, nlev
+      lo = level(lev)
+      if (lev < nlev) then
+        hi = level(lev+1) - 1
+      else
+        hi = nbox
+      end if
+!$omp parallel do schedule(dynamic, 4) if (hi - lo > 16) &
+!$omp   private(i, j1, j, dx, dy, dz, r, cos_t, phi, pmn, n1, m1, n2, m2, m, tt, tc, tc1)
+    do i = lo, hi
       do j1 = 1, b(i)%n_childs
         j = b(i)%childs(j1)
 
@@ -990,6 +1057,8 @@ contains
           end do
         end do
       end do
+    end do
+!$omp end parallel do
     end do
   end subroutine afmm_step35
 

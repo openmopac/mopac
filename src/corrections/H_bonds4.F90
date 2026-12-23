@@ -26,6 +26,33 @@
      0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, &
      0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0d0, 0.0/
   end module radii_C
+  module hb4_coords_C
+!
+!  When the H4 hydrogen-bond corrections are run on several threads, each thread
+!  works on its own copy of the coordinates (it moves atoms for the finite-
+!  difference gradient).  hb_xyz points to that copy; when it is not associated,
+!  H_bonds4 and cvalence_contribution use coord and distance as before.
+!
+  implicit none
+  double precision, pointer :: hb_xyz(:,:) => null()
+!$omp threadprivate(hb_xyz)
+  end module hb4_coords_C
+  double precision function hb_dist(a, b)
+!
+!  distance(a, b), or its thread-safe form on the thread's coordinates hb_xyz
+!
+  use hb4_coords_C, only : hb_xyz
+  implicit none
+  integer, intent(in) :: a, b
+  integer :: cell(3)
+  double precision :: v(3)
+  double precision, external :: distance
+  if (associated(hb_xyz)) then
+    call distance_v(hb_xyz, a, b, hb_dist, v, cell)
+  else
+    hb_dist = distance(a, b)
+  end if
+  end function hb_dist
 
   double precision function H_bonds4(H_i, i, j, d_list, nd_list)
 !
@@ -34,6 +61,7 @@
 ! Theory and Comp 8, 141-151 (2012).
 !
   use common_arrays_C, only: coord, nat
+  use hb4_coords_C, only : hb_xyz
   use molkst_C, only : numat, N_Hbonds, numcal, method_PM6_D3H4, method_PM7, method_PM8, &
     method_pm6_d3h4x, method_pm6_org
   implicit none
@@ -50,7 +78,7 @@
   double precision :: M_PI = 3.141592653589793d0, &
     para_oh_o = 2.32d0, para_oh_n = 3.10d0, para_nh_o = 1.07d0, para_nh_n = 2.01d0, &
     multiplier_wh_o = 0.42d0, multiplier_nh4 = 3.61d0, multiplier_coo = 1.41d0
-  double precision, external :: distance, cvalence_contribution
+  double precision, external :: hb_dist, cvalence_contribution
   save :: icalcn
     cv_cc = 0.d0
     if (icalcn /= numcal) then
@@ -92,10 +120,10 @@
 ! Iterate over donor/acceptor pairs
 !
     e_corr_sum = 0.d0
-    N_Hbonds = 0
+    if (.not. associated(hb_xyz)) N_Hbonds = 0
 ! Calculate donor-acceptor distance
 !
-    rda = distance(i, j)
+    rda = hb_dist(i, j)
 !
 ! Iterate over hydrogens
 !
@@ -103,9 +131,13 @@
 !
 ! Distances to hydrogen
 !
-    rih = distance(i, h_i)
-    rjh = distance(j, h_i)
-    call bangle(coord, i, h_i, j, angle)
+    rih = hb_dist(i, h_i)
+    rjh = hb_dist(j, h_i)
+    if (associated(hb_xyz)) then
+      call bangle(hb_xyz, i, h_i, j, angle)
+    else
+      call bangle(coord, i, h_i, j, angle)
+    end if
     angle = M_PI - angle
     if (angle >= M_PI/2.d0) then
       continue
@@ -249,7 +281,7 @@
       do k = 1, numat
         v = cvalence_contribution(o1, k, d_list, nd_list)
         cv_o1 = cv_o1 + v! Sum O1 valence
-        sum = distance(o1, k)
+        sum = hb_dist(o1, k)
         if (v > 0.d0 .and. nat(k) == 6 .and. sum < cdist) then
           cdist =  sum
           cc = k
@@ -264,7 +296,7 @@
         do k = 1, numat
           v = cvalence_contribution(cc, k, d_list, nd_list)
           cv_cc = cv_cc + v
-          sum = distance(cc, k)
+          sum = hb_dist(cc, k)
           if ((v > 0.d0) .and. (k /= o1) .and. (nat(k) == 8) .and. (sum < odist)) then
             odist =  sum
             o2 = k
@@ -293,7 +325,7 @@
 !
     e_corr = e_para*e_radial*e_angular*e_bond_switch*e_scale_w*e_scale_chd*e_scale_cha
     if (e_corr < -1.d0) then
-      N_Hbonds = N_Hbonds + 1
+      if (.not. associated(hb_xyz)) N_Hbonds = N_Hbonds + 1
     end if
     e_corr_sum = e_corr_sum  + e_corr
     H_bonds4 = e_corr_sum
@@ -406,12 +438,12 @@
     integer, intent (inout) :: d_list(20), nd_list
     integer :: i
     double precision :: r, ri, rj, r0, r1, x, cvalence_contribution
-    double precision, external :: distance
+    double precision, external :: hb_dist
     ri = covalent_radii(nat(atom_a))
     rj = covalent_radii(nat(atom_b))
     r0 = ri + rj
     r1 = r0*1.6d0
-    r = distance(atom_a, atom_b)
+    r = hb_dist(atom_a, atom_b)
     if (r == 0.d0 .or. r >= r1) then
       cvalence_contribution = 0.d0
     else if (r <= r0) then

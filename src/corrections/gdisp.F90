@@ -19,8 +19,10 @@
 ! based on material provided by Stefan Grimme, University of Muenster, Germany
 ! v3.1 of the DFTD3 library
 !
-  use common_arrays_C, only: nat, cell_ijk, Vab
+  use common_arrays_C, only: nat, cell_ijk, Vab, coord
   use molkst_C, only : numat, l123, l1u, l2u, l3u
+!$ use omp_lib
+  use molkst_C, only: omp_paths, n_omp_blocks
   implicit none
   double precision, parameter :: k1 = 16.d0
   integer, parameter :: max_elem = 94, maxc = 5 ! maximum coordination number references per element
@@ -38,7 +40,9 @@
   integer :: i, j, linij, iii, jjj, i_cell, j_cell, kkkk
   double precision :: R0, r2, damp6, damp8, c6, tmp1, tmp2, r, dc6_rest, rij(3), dc6iji, dc6ijj, r6, r7, t6, t8, &
   rcovij, expterm, dcn,x1, r42, r8, r9
-  double precision, allocatable :: drij(:), dc6i(:)
+  double precision, allocatable :: drij(:), dc6i(:), dcol(:,:)
+  integer :: nt, ith, k, cell(3), t, nb
+  double precision :: v(3), rowsum
   double precision, external :: distance
   integer, external :: lin
 !
@@ -50,6 +54,12 @@
   drij = 0.d0
   dc6i = 0.d0
   dc6_rest = 0.0d0
+  nt = 1
+!$ nt = omp_get_max_threads()
+  if (omp_paths .and. numat > 64) then
+    call gdisp_threaded()
+    return
+  end if
   do i = 2, numat
     do j = 1, i - 1
       r = distance(j,i)
@@ -121,20 +131,137 @@
     end do
   end do
   return
+
+  contains
+!
+!  gdisp with several threads.
+!
+!  Loop 1: the rows i are shared out between threads.  drij(lin(i,j)) has one
+!  writer.  dc6i(i) gets the row's terms in the serial order; the terms that
+!  the serial code added to dc6i(j) (j < i) go to a per-thread column array
+!  dcol(:, block), for n_omp_blocks fixed blocks of rows, added to dc6i in block order.
+!  (With one thread the serial code above is used.)
+!
+!  Loop 2: atom k's gradient block is written by one thread, which adds the
+!  terms in the serial order: first the pairs (k, j < k), then (i > k, k).
+!  Each pair is computed twice, once for each atom; the arithmetic is the
+!  serial code's.
+!
+  subroutine gdisp_threaded()
+  nb = Min(n_omp_blocks, Max(numat - 1, 1))
+  allocate (dcol(numat, nb))
+  dcol = 0.d0
+!$omp parallel private(ith, i, j, r, v, cell, r2, linij, r0, r42, c6, dc6iji, dc6ijj, &
+!$omp   r6, r7, r8, r9, t6, damp6, t8, damp8, tmp1, tmp2, dc6_rest, rowsum)
+!$omp do schedule(dynamic, 1)
+  do ith = 1, nb           ! fixed block ith: rows i = ith+1, ith+1+nb, ...
+  do i = ith + 1, numat, nb
+    rowsum = 0.d0
+    do j = 1, i - 1
+      call distance_v(coord, j, i, r, v, cell)
+      if (r < 0.1d0) cycle
+      r2 = r**2
+      if (r2 > 10000.d0) cycle
+      linij = lin(i,j)
+      r0 = r0ab(nat(j),nat(i))
+      r42=r2r4(nat(i))*r2r4(nat(j))
+      call get_dC6_dCNij(maxc, max_elem, c6ab, mxc(nat(i)), &
+            mxc(nat(j)), cn(i), cn(j), nat(i), nat(j), &
+            c6, dc6iji, dc6ijj)
+      r6 = r2*r2*r2
+      r7 = r6*r
+      r8=r6*r2
+      r9=r8*r
+      t6  =  (r/(rs6*R0))**( - alp6)
+      damp6  = 1.d0/( 1.d0 + 6.d0*t6 )
+      t8 = (r/(rs8*R0))**(-alp8)
+          damp8 =1.d0/( 1.d0+6.d0*t8 )
+      tmp1 = s6*6.d0*damp6*C6/r7
+      tmp2=s8*6.d0*C6*r42*damp8/r9
+      drij(linij) = drij(linij) - tmp1 - 4.d0*tmp2
+      drij(linij) = drij(linij)  + tmp1*alp6*t6*damp6 +3.d0*tmp2*alp8*t8*damp8
+      dc6_rest = s6/r6*damp6 +3.d0*s8*r42/r8*damp8
+      rowsum = rowsum + dc6_rest*dc6iji
+      dcol(j, ith) = dcol(j, ith) + dc6_rest*dc6ijj
+    end do
+    dc6i(i) = rowsum
+  end do
+  end do
+!$omp end do
+!$omp end parallel
+  do k = 1, numat
+    do t = 1, nb
+      dc6i(k) = dc6i(k) + dcol(k, t)
+    end do
+  end do
+  deallocate (dcol)
+
+!$omp parallel do schedule(dynamic, 16) private(k, i, j, linij, r, v, cell, r2, rij, &
+!$omp   rcovij, expterm, dcn, x1, kkkk, i_cell, j_cell)
+  do k = 1, numat
+    i = k
+    do j = 1, i - 1
+      linij = lin(i,j)
+      call distance_v(coord, j, i, r, v, cell)
+      if (r < 0.1d0) cycle
+      r2 = r**2
+      rij = v
+      r2 = sum(rij*rij)
+      r = dsqrt(r2)
+      if (r2 < 100.d0) then
+        rcovij = rcov(nat(i)) + rcov(nat(j))
+        expterm = exp( - k1*(rcovij/r - 1.d0))
+        dcn =  - k1*rcovij*expterm/(r*r*(expterm + 1.d0)*(expterm + 1.d0))
+      else
+        dcn = 0.d0
+      end if
+      x1 = drij(linij) + dcn*(dc6i(i) + dc6i(j))
+      kkkk = (l3u - cell(3)) + (2*l3u + 1)*(l2u - cell(2) + (2*l2u + 1)*(l1u - cell(1))) + 1
+      i_cell = l123*(i - 1) + kkkk
+      dxyz_temp(:,i_cell) = dxyz_temp(:,i_cell) + x1*rij/r
+    end do
+    j = k
+    do i = k + 1, numat
+      linij = lin(i,j)
+      call distance_v(coord, j, i, r, v, cell)
+      if (r < 0.1d0) cycle
+      r2 = r**2
+      rij = v
+      r2 = sum(rij*rij)
+      r = dsqrt(r2)
+      if (r2 < 100.d0) then
+        rcovij = rcov(nat(i)) + rcov(nat(j))
+        expterm = exp( - k1*(rcovij/r - 1.d0))
+        dcn =  - k1*rcovij*expterm/(r*r*(expterm + 1.d0)*(expterm + 1.d0))
+      else
+        dcn = 0.d0
+      end if
+      x1 = drij(linij) + dcn*(dc6i(i) + dc6i(j))
+      j_cell = l123*(j - 1) + (l123 + 1)/2   ! atom j stays in the central cell (see the serial loop)
+      dxyz_temp(:,j_cell) = dxyz_temp(:,j_cell) - x1*rij/r
+    end do
+  end do
+!$omp end parallel do
+  end subroutine gdisp_threaded
   end subroutine gdisp
 
 
   subroutine ncoord(natoms, rcov, nat, cn)
+  use common_arrays_C, only: coord
   implicit none
-  integer nat(*),natoms, i, j
+  integer nat(*),natoms, i, j, cell(3)
   double precision cn(*), rcov(94)
-  double precision r, damp, xn, rr, rco
-  double precision, external :: distance
+  double precision r, damp, xn, rr, rco, v(3)
+!
+!  Each cn(i) is a sum over j in a fixed order, so the atoms i are shared out
+!  between threads; distance_v is the thread-safe form of distance.
+!
+!$omp parallel do schedule(static) if (natoms > 64) private(i, j, xn, r, v, cell, rco, rr, damp)
   do i = 1, natoms
     xn = 0.0d0
     do j = 1, natoms
         if (j /= i) then
-          r = distance(i, j)
+          call distance_v(coord, i, j, r, v, cell)
 ! covalent distance in Bohr
           rco = rcov(nat(i)) + rcov(nat(j))
           rr = rco/r
@@ -145,6 +272,7 @@
     end do
     cn(i) = xn
   end do
+!$omp end parallel do
   return
   end subroutine ncoord
 
