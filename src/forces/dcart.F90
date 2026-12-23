@@ -22,7 +22,7 @@
       nbonds, ibonds, geoa, geo
 !
       USE molkst_C, only : numat, numcal, keywrd, id, l1u, l2u, l3u, l123, use_ref_geo, &
-      cutofp, method_pm6, method_PM7, mozyme, density, N_3_present, Si_O_H_present
+      cutofp, method_pm6, method_PM7, mozyme, density, N_3_present, Si_O_H_present, l_ewald
 !
       use MOZYME_C, only : iorbs, part_dxyz, mode, jopt
 !
@@ -37,6 +37,8 @@
       USE elemts_C, only : elemnt
 !
       USE cosmo_C, only : useps
+!
+      use ewald_C, only : ew_rsr2, ewald_energy_gradient
 !
 !***********************************************************************
 !-----------------------------------------------
@@ -67,7 +69,9 @@
       double precision, dimension(numat) :: q
       integer :: ndi(2), ione
       double precision :: chnge, chnge2, const, aa, ee, deriv, del, &
-        sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0
+        sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0, qq, e_ewald, &
+        dedh(3,3)
+      double precision, allocatable :: g_ewald(:,:)
       double precision, external :: derp, Si_O_H_bond_correction
       logical :: debug, force, large, refeps, point
       ! OpenMP work arrays
@@ -153,7 +157,7 @@
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
-!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it) &
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq) &
 !$omp   private(dxyz_t, rmin, kmin)
       allocate (dxyz_t(3, numtot))
       aa = 0.d0
@@ -280,6 +284,7 @@
               end if
             end do
           end if
+          if (l_ewald .and. point) cycle  ! EWALD: no short-range term beyond CUTOF2
 !
 !   In solids, find the image of atom jj nearest atom ii: as in SOLROT, only
 !   that image contributes exchange integrals, and none for ii == jj.  Ties
@@ -307,6 +312,7 @@
             end do
           end if
           kkkk = 0
+          qq = q(ii)*q(jj)   ! point-charge model of the pair, subtracted with EWALD
           do ik = -l1u, l1u
             do jk = -l2u, l2u
               do kl = -l3u, l3u
@@ -316,7 +322,13 @@
                   rij = (cdi(1, 1)-cdi(1, 2)) ** 2 &
                        & + (cdi(2, 1)-cdi(2, 2)) ** 2 &
                        & + (cdi(3, 1)-cdi(3, 2)) ** 2
-                  if (rij > (2.d0/3.d0*cutofp)**2) then
+                  if (l_ewald) then
+!
+!  EWALD: only images within the short-range cutoff of pairs within CUTOF2 have a
+!  short-range term (NDDO minus point charge); the Ewald sum has the rest.
+!
+                    if (point .or. rij > ew_rsr2 .or. rij < 1.d-6) cycle
+                  else if (rij > (2.d0/3.d0*cutofp)**2) then
                         !
                         !   Use point-charge approximation
                         !
@@ -345,14 +357,20 @@
                    cdi(2,1) = cdi(2,1) + chnge2
                    cdi(3,1) = cdi(3,1) + chnge2
                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
+                   if (l_ewald) aa = aa - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
+                     (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                   end if
                   do k = 1, 3
                     if (force) then
                       cdi(k,2) = cdi(k,2) - chnge2
                       call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
+                      if (l_ewald) aa = aa - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
+                        (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                     end if
                     cdi(k,2) = cdi(k,2) + chnge
                     call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2, kkkk == kmin)
+                    if (l_ewald) ee = ee - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
+                      (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                     cdi(k,2) = cdi(k,2) - chnge2
                     if (.not. force) cdi(k,2) = cdi(k,2) - chnge2
                     deriv = half*(aa - ee)*const/chnge
@@ -440,6 +458,29 @@
             end if
           end if
         end do
+      end if
+      if (l_ewald) then
+!
+!  Ewald sum of the net atomic charges: gradient on the atoms of the central cell, and
+!  derivative with respect to the translation vectors.  The latter is put on atom 1,
+!  -G in the central cell and +G in the cell displaced by translation vector k, so
+!  that only the translation vectors see it (as for the pressure term in DERIV).
+!
+        allocate(g_ewald(3,numat))
+        call ewald_energy_gradient(numat, coord, q, e_ewald, g_ewald, dedh)
+        g_ewald = g_ewald*ev*a0*const
+        dedh = dedh*ev*a0*const
+        do i = 1, numat
+          dxyz(:,l123*(i - 1) + icuc) = dxyz(:,l123*(i - 1) + icuc) + g_ewald(:,i)
+        end do
+        dxyz(:,icuc) = dxyz(:,icuc) - dedh(:,1) - dedh(:,2) - dedh(:,3)
+        i = icuc + (2*l2u + 1)*(2*l3u + 1)
+        dxyz(:,i) = dxyz(:,i) + dedh(:,1)
+        i = icuc + (2*l3u + 1)
+        dxyz(:,i) = dxyz(:,i) + dedh(:,2)
+        i = icuc + 1
+        dxyz(:,i) = dxyz(:,i) + dedh(:,3)
+        deallocate(g_ewald)
       end if
       if (mode ==-1) then
         part_dxyz(1:3, 1:numat*l123) = -dxyz(1:3, 1:numat*l123)

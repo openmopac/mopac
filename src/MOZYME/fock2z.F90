@@ -34,7 +34,7 @@ end subroutine fock2z
 !
 subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
      & ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks, l_ewald
     use cosmo_C, only : useps
     use parameters_C, only: am, dd, ad, tore
     use funcon_C, only: ev, a0
@@ -554,7 +554,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
               i1 = ijbo (ii, ii)
               j1 = ijbo (jj, jj)
 
-              if (iorbs(ii)*iorbs(jj) > 0) then
+              if (iorbs(ii)*iorbs(jj) > 0 .and. .not. l_ewald) then  ! EWALD: no short-range term beyond CUTOF2
 
                 if (calci .or. calcj) then
 
@@ -570,7 +570,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
 
                     aee = 0.5d0 / am(ni) + 0.5d0 / am(nj)
                     w1 = ev / Sqrt (r2/(a0**2)+aee**2)
-                    if (l_feather) then
+                    if (l_feather .or. l_ewald) then
                       call to_point(sqrt(r2), point, const)
                       w1 = w1*const + (1.d0 - const)*point
                     end if
@@ -616,7 +616,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       rp = Sqrt ((r/a0+da)**2+ade**2)
                       rm = Sqrt ((r/a0-da)**2+ade**2)
                       ri2 = ev * (0.5d0/rp-0.5d0/rm)
-                      if (l_feather) then
+                      if (l_feather .or. l_ewald) then
                         call to_point(r, point, const)
                         ri2 = ri2*const
                       end if
@@ -633,7 +633,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
                       rp = Sqrt ((r/a0+da)**2+ade**2)
                       rm = Sqrt ((r/a0-da)**2+ade**2)
                       ri5 = -ev * (0.5d0/rp-0.5d0/rm)
-                      if (l_feather) then
+                      if (l_feather .or. l_ewald) then
                         call to_point(r, point, const)
                         ri5 = ri5*const
                       end if
@@ -794,6 +794,7 @@ subroutine fz2 (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, kopt, &
     if (mode ==-1) then
       f(:) = -f(:)
     end if
+    if (l_ewald .and. mode == 0) call ewald_fock_MOZYME(f, qe)
     if (useps) then
   !    call addfck_for_MOZYME(f, ptot, iatsp, phinet, qscnet, qdenet, &
   !   & ipiden, gden, qscat)
@@ -802,7 +803,7 @@ end subroutine fz2
 !
 subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
      & kopt, ione, coord)
-    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks
+    use molkst_C, only: numat, norbs, mpack, numcal, l_feather, n_omp_blocks, l_ewald
     use MOZYME_C, only : nijbo, &
        & direct, semidr
     use parameters_C, only: am, dd, ad, tore
@@ -1323,7 +1324,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
               i1 = nijbo (ii, ii)
               j1 = nijbo (jj, jj)
 
-              if (iorbs(ii)*iorbs(jj) > 0) then
+              if (iorbs(ii)*iorbs(jj) > 0 .and. .not. l_ewald) then  ! EWALD: no short-range term beyond CUTOF2
 
                 if (calci .or. calcj) then
 
@@ -1336,7 +1337,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                     ni = nat(ii)
                     nj = nat(jj)
                     aee = 0.5d0 / am(ni) + 0.5d0 / am(nj)
-                    if (l_feather) then
+                    if (l_feather .or. l_ewald) then
                       rij = sqrt(r2)
                       call to_point(rij, point, const)
                       w1 = ev / Sqrt (r2/(a0**2)+aee**2)
@@ -1386,7 +1387,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       rp = Sqrt ((r/a0+da)**2+ade**2)
                       rm = Sqrt ((r/a0-da)**2+ade**2)
                       ri2 = ev * (0.5d0/rp-0.5d0/rm)
-                      if (l_feather) then
+                      if (l_feather .or. l_ewald) then
                         call to_point(r, point, const)
                         ri2 = ri2*const
                       end if
@@ -1403,7 +1404,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
                       rp = Sqrt ((r/a0+da)**2+ade**2)
                       rm = Sqrt ((r/a0-da)**2+ade**2)
                       ri5 = -ev * (0.5d0/rp-0.5d0/rm)
-                      if (l_feather) then
+                      if (l_feather .or. l_ewald) then
                         call to_point(r, point, const)
                         ri5 = ri5*const
                       end if
@@ -1556,6 +1557,7 @@ subroutine fz2n (f, ptot, iorbs, nat, ifact, q, qe, wj, wk, ptot2, mode, &
     end if
    !
     if (mode == -1) f = -f
+    if (l_ewald .and. mode == 0) call ewald_fock_MOZYME(f, qe)
    ! The following routine adds the dielectric correction to F.
     if (useps .and. mode == 0) call addfckz()
 end subroutine fz2n

@@ -2291,6 +2291,14 @@ subroutine wrtwor (allkey)
 11010 format (" *  CUTOFP=    - CUTOFF FOR POLYMER ELECTROSTATICS =", f6.2, "A")
     write (iw, 11010) reada (keywrd, Index (keywrd, " CUTOFP=")+8)
   end if
+  if (myword(allkey, " EWALD")) then
+    if (Index (keywrd, " EWALD=") /= 0) then
+      write (iw, '(" *  EWALD=     - EWALD SUM FOR LONG-RANGE ELECTROSTATICS, TOLERANCE =", es9.2)') &
+        reada (keywrd, Index (keywrd, " EWALD=") + 7)
+    else
+      write (iw, '(" *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS")')
+    end if
+  end if
   if (myword(allkey, " CUTOFS=")) then
     write (iw, '(" *  CUTOFS=    - CUTOFF FOR OVERLAP INTEGRALS IN " &
     & //"SOLIDS =", f6.2, " A")') reada (keywrd, Index (keywrd, " CUTOFS=")+8)
