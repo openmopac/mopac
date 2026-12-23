@@ -52,6 +52,9 @@ add_fd_test(fd-fast-lif-PM6 consistency-fast lif PM6 --n-atom-coords 6)
 # molecule) the atom error was 0.23 and is 0.02. Both cases fail if the fix is lost.
 add_fd_test(fd-fast-water_box-PM6-D3 consistency-fast water_box PM6-D3 --n-atom-coords 6)
 add_fd_test(fd-fast-water_cluster-PM6-D3 consistency-fast water_cluster PM6-D3 --n-atom-coords 6)
+# EWALD (MOZYME): the Ewald gradients of atoms and translation vectors; the remaining errors are
+# those of periodic MOZYME without EWALD (KNOWN_ISSUES in fdcheck.py)
+add_fd_test(fd-fast-water_box-PM6-ORG-moz-ewald consistency-fast water_box PM6-ORG --mozyme --extra EWALD --n-atom-coords 3)
 # The stretched H-bond O25-H27...O37 (H 1.25 A from its donor) is inside the H4 bond switch of #357;
 # its atoms are always checked (FOCUS_ATOMS in fdcheck.py).
 add_fd_test(fd-fast-oh_stretch-PM6-D3H4 consistency-fast oh_stretch PM6-D3H4 --n-atom-coords 3)
@@ -71,6 +74,9 @@ if(CONSISTENCY_TESTS)
     foreach(_system water_box lif hbface_box)
       add_fd_test(fd-${_system}-${_m}-conv release ${_system} ${_method})
       add_fd_test(fd-${_system}-${_m}-moz release ${_system} ${_method} --mozyme)
+      if(_method MATCHES "^(PM7|PM6-ORG|PM6-D3H4|PM6)$")   # the methods EWALD allows
+        add_fd_test(fd-${_system}-${_m}-moz-ewald release ${_system} ${_method} --mozyme --extra EWALD)
+      endif()
     endforeach()
   endforeach()
 endif()

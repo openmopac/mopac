@@ -18,7 +18,7 @@
 set(src_list 
     set h1elec diat kab ccrep hcore jab mndod_C
     rotate bfn mndod helect coe sp_two_electron
-    solrot
+    solrot ewald
    )
 #-----------------------------------------------
 # Add a list of source files to the target

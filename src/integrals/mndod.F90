@@ -428,7 +428,7 @@
 !   M o d u l e s
 !-----------------------------------------------
       USE parameters_C, only : natorb, dd, qq, am, ad, aq, po
-      use molkst_C, only : l_feather
+      use molkst_C, only : l_feather, l_ewald
       use funcon_C, only : ev, a0
     !  USE chanel_C, only : iw
 !***********************************************************************
@@ -797,7 +797,7 @@
 !
         end if
 !
-        if (l_feather) then
+        if (l_feather .or. l_ewald) then   ! EWALD switches on the NDDO-to-point-charge smoothing
           call to_point(rij, point, const)
           ri(1) = ri(1)*const + (1.d0 - const)*point
           ri(2) = ri(2)*const
@@ -850,7 +850,7 @@
       use parameters_C, only : tore, dorbs
       use mndod_C, only : indexd, ind2, isym
       use funcon_C, only : ev, a0
-      use molkst_C, only : l_feather
+      use molkst_C, only : l_feather, l_ewald
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
@@ -924,7 +924,7 @@
                   rep(numb) = -rep((-nold))
                 case (0)
                   rep(numb) = rijkl(ni,nj,ij,kl,li,lj,lk,ll,0,r)*ev
-                  if (l_feather) then
+                  if (l_feather .or. l_ewald) then
                     call to_point(r*a0, point, const)
                     if (coulomb) then
                       rep(numb) =rep(numb)*const + (1.d0 - const)*point
@@ -1100,7 +1100,7 @@
       use funcon_C, only : a0, ev
       use mndod_C, only : indx, indexd, sp, sd, pp, dp, d_d, cored, inddd
       use parameters_C, only : natorb, iod, tore
-      use molkst_C, only : numcal, l_feather, method_PM7
+      use molkst_C, only : numcal, l_feather, method_PM7, l_ewald
 !     *
 !     CALCULATION OF TWO-CENTER TWO-ELECTRON INTEGRALS
 !     IN THE MOLECULAR COODINATE SYSTEM BY 2.d0-STEP PROCEDURE
@@ -1150,7 +1150,7 @@
       rij = r
       r = r/a0
       call spcore (ni, nj, r, cored)
-      if (l_feather) then
+      if (l_feather .or. l_ewald) then
         call to_point(rij, point, const)
       else
         const = 1.d0
