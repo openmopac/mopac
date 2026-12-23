@@ -84,6 +84,7 @@
         end do
         if (allocated(grad)) deallocate(grad)
         allocate(grad(nvar))
+        grad = 0.d0
       end if
       open(unit=ixyz, file=xyz_fn)
       if (l_dipole) then
