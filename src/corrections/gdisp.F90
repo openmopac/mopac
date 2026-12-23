@@ -22,6 +22,7 @@
   use common_arrays_C, only: nat, cell_ijk, Vab, coord
   use molkst_C, only : numat, l123, l1u, l2u, l3u
 !$ use omp_lib
+  use molkst_C, only: omp_paths, n_omp_blocks
   implicit none
   double precision, parameter :: k1 = 16.d0
   integer, parameter :: max_elem = 94, maxc = 5 ! maximum coordination number references per element
@@ -40,7 +41,7 @@
   double precision :: R0, r2, damp6, damp8, c6, tmp1, tmp2, r, dc6_rest, rij(3), dc6iji, dc6ijj, r6, r7, t6, t8, &
   rcovij, expterm, dcn,x1, r42, r8, r9
   double precision, allocatable :: drij(:), dc6i(:), dcol(:,:)
-  integer :: nt, ith, k, cell(3), t
+  integer :: nt, ith, k, cell(3), t, nb
   double precision :: v(3), rowsum
   double precision, external :: distance
   integer, external :: lin
@@ -55,7 +56,7 @@
   dc6_rest = 0.0d0
   nt = 1
 !$ nt = omp_get_max_threads()
-  if (nt > 1 .and. numat > 64) then
+  if (omp_paths .and. numat > 64) then
     call gdisp_threaded()
     return
   end if
@@ -138,7 +139,7 @@
 !  Loop 1: the rows i are shared out between threads.  drij(lin(i,j)) has one
 !  writer.  dc6i(i) gets the row's terms in the serial order; the terms that
 !  the serial code added to dc6i(j) (j < i) go to a per-thread column array
-!  dcol(:, thread), and these are added to dc6i afterwards in thread order.
+!  dcol(:, block), for n_omp_blocks fixed blocks of rows, added to dc6i in block order.
 !  (With one thread the serial code above is used.)
 !
 !  Loop 2: atom k's gradient block is written by one thread, which adds the
@@ -147,14 +148,14 @@
 !  serial code's.
 !
   subroutine gdisp_threaded()
-  allocate (dcol(numat, nt))
+  nb = Min(n_omp_blocks, Max(numat - 1, 1))
+  allocate (dcol(numat, nb))
   dcol = 0.d0
 !$omp parallel private(ith, i, j, r, v, cell, r2, linij, r0, r42, c6, dc6iji, dc6ijj, &
 !$omp   r6, r7, r8, r9, t6, damp6, t8, damp8, tmp1, tmp2, dc6_rest, rowsum)
-  ith = 1
-!$ ith = omp_get_thread_num() + 1
-!$omp do schedule(static, 8)
-  do i = 2, numat
+!$omp do schedule(dynamic, 1)
+  do ith = 1, nb           ! fixed block ith: rows i = ith+1, ith+1+nb, ...
+  do i = ith + 1, numat, nb
     rowsum = 0.d0
     do j = 1, i - 1
       call distance_v(coord, j, i, r, v, cell)
@@ -185,10 +186,11 @@
     end do
     dc6i(i) = rowsum
   end do
+  end do
 !$omp end do
 !$omp end parallel
   do k = 1, numat
-    do t = 1, nt
+    do t = 1, nb
       dc6i(k) = dc6i(k) + dcol(k, t)
     end do
   end do

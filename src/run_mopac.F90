@@ -494,12 +494,6 @@
           return
         end if
       end if
-      if (mozyme) then
-        if (index(keywrd, " PRECISE") /= 0) then
-          call l_control("PRECISE", len_trim("PRECISE"), -1)
-          if (index(keywrd, " LET") == 0) call l_control("LET", len_trim("LET"), 1)
-        end if
-      end if
       if (index(keywrd, " ADD-H") + index(keywrd, " SITE=") /= 0 ) nelecs = 0
       if (index(keywrd, " ADD-H") /= 0 ) call l_control("NEWPDB", len_trim("NEWPDB"), 1)
       if (index(keywrd,' 0SCF') + index(keywrd, " RESEQ") + index(keywrd, " NEWPDB") + &
@@ -524,6 +518,7 @@
 !
           if (mozyme) then
             call set_up_MOZYME_arrays()
+            if (moperr) return
           else
             if (allocated(p))      deallocate (p)
             if (allocated(pa))     deallocate (pa)
@@ -807,6 +802,7 @@
         if (moperr) goto 101
         if (index(keywrd, " RAPID") /= 0) call set_up_rapid("ON")
       end if
+      if (mozyme) call print_mozyme_cutoffs()
 !
 ! Initialize & run MDI, if activated
 !

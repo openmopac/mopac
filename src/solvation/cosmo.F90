@@ -669,6 +669,7 @@ subroutine diegrd (dxyz)
     use common_arrays_c, only : coord, nfirst, nlast, nat
     use funcon_C, only : ev, a0, fpc_9
 !$  use omp_lib
+    use molkst_C, only: omp_paths, n_omp_blocks
     implicit none
     integer :: nt
     integer :: i, ia, iak, ial, ib, idel, iden, ix, j, k, l, nati, iii
@@ -687,7 +688,7 @@ subroutine diegrd (dxyz)
     fact = -ev * a0 * fpc_9
     nt = 1
 !$  nt = omp_get_max_threads()
-    if (nt > 1 .and. nps > 500) then
+    if (omp_paths .and. nps > 500) then
       call diegrd_threaded()
       return
     end if
@@ -797,21 +798,22 @@ subroutine diegrd (dxyz)
   subroutine diegrd_threaded()
 !
 !  The two loops over surface segments (segment pairs, and segment-atom pairs)
-!  shared out between threads.  Each thread adds its terms to its own copy of
-!  the gradient (fixed, static assignment of segments, so the result does not
-!  change from run to run); the copies are added to dxyz in thread order.  The
-!  surface-closure terms are then added as in the serial code.
+!  shared out between threads in n_omp_blocks fixed blocks of segments.  Each
+!  block adds its terms to its own copy of the gradient; the copies are added
+!  to dxyz in block order, so the result is the same, bit for bit, for any
+!  number of threads.  The surface-closure terms are then added as in the
+!  serial code.
 !
-    integer :: ith, t
+    integer :: ith, t, nb
     double precision, allocatable :: dloc(:,:,:)
-    allocate (dloc(3, numat, 0:nt-1))
+    nb = Min(n_omp_blocks, nps)
+    allocate (dloc(3, numat, 0:nb-1))
 !$omp parallel num_threads(nt) private(ith, k, l, i, j, ix, iak, ial, iden, idel, nati, iii, &
 !$omp   dist2, xxx, ff, ff0, ddi, qqi2, rm2, rm4, dx, qsk, xk, xl, xx) firstprivate(db)
-    ith = 0
-!$  ith = omp_get_thread_num()
+!$omp do schedule(dynamic, 1)
+    do ith = 0, nb - 1          ! fixed block ith: segments k = ith+1, ith+1+nb, ...
     dloc(:, :, ith) = 0.d0
-!$omp do schedule(static, 16)
-    do k = 1, nps
+    do k = ith + 1, nps, nb
       iak = iatsp(k)
       do ix = 1, 3
         xk(ix) = cosurf(ix, k)
@@ -834,9 +836,7 @@ subroutine diegrd (dxyz)
         end if
       end do
     end do
-!$omp end do nowait
-!$omp do schedule(static, 4)
-    do k = 1, nps
+    do k = ith + 1, nps, nb      ! second loop, same block of segments
       iak = iatsp(k)
       do ix = 1, 3
         xk(ix) = cosurf(ix, k)
@@ -898,10 +898,11 @@ subroutine diegrd (dxyz)
         iden = iden + (idel*(idel + 1))/2
       end do
     end do
+    end do
 !$omp end do
 !$omp do schedule(static)
     do i = 1, numat
-      do t = 0, nt - 1
+      do t = 0, nb - 1
         dxyz(:, i) = dxyz(:, i) + dloc(:, i, t)
       end do
     end do

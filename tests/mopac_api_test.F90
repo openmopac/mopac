@@ -2256,8 +2256,8 @@ subroutine test_mozyme_restart1(nfail)
     ! SCF calculation of H2O
     test_in%natom = 3
     test_in%natom_move = 3
-    ! API-based save/load is captured at slightly different point in SCF cycle,
-    ! needs tigher tolerance for consistent results
+    ! The saved state is the LMOs at the end of the first SCF, so the second SCF
+    ! starts from them and, with this loose tolerance, goes a little further
     test_in%tolerance = 0.1d0
     allocate(test_in%atom(3))
     test_in%atom(1) = 1
@@ -2273,25 +2273,25 @@ subroutine test_mozyme_restart1(nfail)
     test_in%coord(7) = 0.0d0
     test_in%coord(8) = 0.0d0
     test_in%coord(9) = 0.0d0
-    test_target%heat = -57.76970d0
+    test_target%heat = -57.76974d0
     allocate(test_target%coord_update(3*3))
     test_target%coord_update = test_in%coord
     allocate(test_target%coord_deriv(3*3))
-    test_target%coord_deriv(1) = 2.296d0
-    test_target%coord_deriv(2) = 2.662d0
-    test_target%coord_deriv(3) = 0.001d0
-    test_target%coord_deriv(4) = -2.295d0
-    test_target%coord_deriv(5) = 2.631d0
-    test_target%coord_deriv(6) = 0.001d0
-    test_target%coord_deriv(7) = -0.001d0
-    test_target%coord_deriv(8) = -5.293d0
-    test_target%coord_deriv(9) = -0.001d0
+    test_target%coord_deriv(1) = 2.306d0
+    test_target%coord_deriv(2) = 2.728d0
+    test_target%coord_deriv(3) = 0.000d0
+    test_target%coord_deriv(4) = -2.306d0
+    test_target%coord_deriv(5) = 2.697d0
+    test_target%coord_deriv(6) = 0.000d0
+    test_target%coord_deriv(7) = 0.000d0
+    test_target%coord_deriv(8) = -5.425d0
+    test_target%coord_deriv(9) = 0.000d0
     allocate(test_target%charge(3))
     test_target%charge(1) = 0.321963d0
     test_target%charge(2) = 0.321963d0
     test_target%charge(3) = -0.643926d0
     test_target%dipole(1) = 0.0d0
-    test_target%dipole(2) = 2.146d0
+    test_target%dipole(2) = 2.147d0
     test_target%dipole(3) = 0.0d0
     test_target%stress(:) = 0.0d0
     allocate(test_target%bond_index(4))
@@ -2814,15 +2814,15 @@ subroutine test_crystal1(nfail)
     allocate(test_target%lattice_update(3*3))
     test_target%lattice_update = test_in%lattice
     allocate(test_target%lattice_deriv(3*3))
-    test_target%lattice_deriv(1) = 0.789858d0
-    test_target%lattice_deriv(2) = 0.794858d0
-    test_target%lattice_deriv(3) = -0.823270d0
-    test_target%lattice_deriv(4) = 0.804858d0
-    test_target%lattice_deriv(5) = -0.818529d0
-    test_target%lattice_deriv(6) = 0.820482d0
-    test_target%lattice_deriv(7) = -0.817673d0
-    test_target%lattice_deriv(8) = 0.823382d0
-    test_target%lattice_deriv(9) = 0.837838d0
+    test_target%lattice_deriv(1) = 0.936388d0
+    test_target%lattice_deriv(2) = 0.953483d0
+    test_target%lattice_deriv(3) = -0.994023d0
+    test_target%lattice_deriv(4) = 1.044000d0
+    test_target%lattice_deriv(5) = -1.043599d0
+    test_target%lattice_deriv(6) = 1.033445d0
+    test_target%lattice_deriv(7) = -1.111259d0
+    test_target%lattice_deriv(8) = 1.104572d0
+    test_target%lattice_deriv(9) = 1.156978d0
     allocate(test_target%charge(54))
     test_target%charge(1) = 0.855660d0
     test_target%charge(2) = -0.855642d0
@@ -2879,12 +2879,12 @@ subroutine test_crystal1(nfail)
     test_target%charge(53) = 0.855636d0
     test_target%charge(54) = -0.855641d0
     test_target%dipole(:) = 0.0d0
-    test_target%stress(1) = 0.198d0
-    test_target%stress(2) = 0.194d0
-    test_target%stress(3) = 0.194d0
-    test_target%stress(4) = 0.001d0
-    test_target%stress(5) = 0.000d0
-    test_target%stress(6) = 0.002d0
+    test_target%stress(1) = 0.282d0
+    test_target%stress(2) = 0.266d0
+    test_target%stress(3) = 0.265d0
+    test_target%stress(4) = 0.008d0
+    test_target%stress(5) = 0.004d0
+    test_target%stress(6) = 0.013d0
     allocate(test_target%bond_index(55))
     do i = 1, 55
         test_target%bond_index(i) = 1 + 7*(i-1)

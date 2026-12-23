@@ -35,9 +35,9 @@ jobs:
           lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
           echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -71,7 +71,7 @@ jobs:
 
       - name: Save test results as an artifact (on failure)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: static-test-output
           path: build/tests
@@ -87,9 +87,9 @@ jobs:
           lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
           echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -106,7 +106,6 @@ jobs:
         run: |
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Debug \
-            -DTHREADS_KEYWORD=OFF \
             -DENABLE_COVERAGE=ON
 
       - name: Build MOPAC with Make
@@ -119,24 +118,137 @@ jobs:
 #          cd build
 #          valgrind -s --track-origins=yes --leak-check=yes ./mopac-api-test
 
+      # OpenMP is on, so that the multi-threaded code paths are covered too. With one
+      # thread MOPAC runs its serial code, so each test uses 2 threads; ctest's -j keeps
+      # the cores busy.
       - name: Test MOPAC with CTest
+        env:
+          OMP_NUM_THREADS: 2
         run: |
           cd build
           ctest -V -j $NUM_CORES
 
       - name: Save test results as an artifact (on failure)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-test-output
           path: build/tests
 
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v7
         with:
           directory: build
           files: coverage.info
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  # The same build must print the same numbers whatever the number of OpenMP threads.
+  # With one thread MOPAC runs its serial code, so running the tests with 1 and with 4
+  # threads compares the OpenMP code with the serial code, and catches data races and
+  # thread-dependent results. tests/thread_invariance.py runs CTest at each thread count and
+  # compares every .out file with compare_output.py's parser: unlike the regression tests,
+  # any number beyond compare_output.py's thresholds is an error. See tests/README.md.
+  thread-invariance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check number of cores
+        run: |
+          lscpu
+          lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
+          echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install OpenBLAS with Ubuntu package manager
+        run: sudo apt-get install libopenblas-dev
+
+      - name: Install dependencies with PyPI
+        run: pip install numpy
+
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DPython3_EXECUTABLE=$(which python)
+
+      - name: Build MOPAC with Make
+        run: |
+          cmake --build build -- -j$NUM_CORES
+
+      - name: Run the tests with 1 and 4 threads and compare the outputs
+        run: |
+          python tests/thread_invariance.py build --threads 1 4 -j $NUM_CORES
+
+      - name: Save both runs as an artifact (on failure)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: thread-invariance-output
+          path: build/thread-runs
+
+  # Checked build: gfortran's run-time checks (array bounds and the rest of -fcheck=all),
+  # real variables initialised to signalling NaN so that a read before a write traps, and
+  # traps on invalid operations, division by zero and overflow. gfortran refuses
+  # -finit-real=snan for deritr.F90 and Hydrogen_bond_corrections.F90 (an initialised
+  # local and an automatic array in the same declaration), so cmake/CheckedBuild.cmake
+  # compiles those two files without it.
+  checked-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check number of cores
+        run: |
+          lscpu
+          lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
+          echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+
+      - name: Install OpenBLAS with Ubuntu package manager
+        run: sudo apt-get install libopenblas-dev
+
+      - name: Install dependencies with PyPI
+        run: pip install numpy
+
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DPython3_EXECUTABLE=$(which python) \
+            -DCMAKE_Fortran_COMPILER=gfortran-13 \
+            -DCMAKE_C_COMPILER=gcc-13 \
+            -DCMAKE_PROJECT_INCLUDE=$GITHUB_WORKSPACE/cmake/CheckedBuild.cmake \
+            -DCMAKE_Fortran_FLAGS_DEBUG="-g -O0 -fcheck=all -finit-real=snan -ffpe-trap=invalid,zero,overflow -fbacktrace"
+
+      - name: Build MOPAC with Make
+        run: |
+          cmake --build build -- -j$NUM_CORES
+
+      # 2 threads, so that the checks also cover the OpenMP code
+      - name: Test MOPAC with CTest
+        env:
+          OMP_NUM_THREADS: 2
+        run: |
+          cd build
+          ctest --output-on-failure -j $NUM_CORES
+
+      - name: Save test results as an artifact (on failure)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: checked-build-test-output
+          path: build/tests
 
   linux-build:
     # Ubuntu 22+ switched to newer glibc (2.34) that breaks the compatibility library right now
@@ -150,9 +262,9 @@ jobs:
           lscpu | grep "CPU(s):                         " | awk '{print $2}' > num_cores
           echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -163,7 +275,7 @@ jobs:
 
       - name: Cache Intel dependencies
         id: cache-intel
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /opt/intel
           key: cache-${{ env.IFORT_LINUX_URL }}-${{ env.MKL_LINUX_URL }}
@@ -177,7 +289,7 @@ jobs:
           sudo sh mkl_download.sh -a --silent --eula accept
 
       - name: Clone glibc compatibility library
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: wheybags/glibc_version_header
           path: glibc
@@ -210,7 +322,7 @@ jobs:
 
       - name: Save test results as an artifact (on failure)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-test-output
           path: build/tests
@@ -229,7 +341,7 @@ jobs:
           sudo cpack -G TGZ
 
       - name: Save executable as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: linux-dist
           path: build/mopac-*-linux.*
@@ -246,9 +358,9 @@ jobs:
           system_profiler SPHardwareDataType | grep "Total Number of Cores" | awk '{print $5}' > num_cores
           echo "NUM_CORES=$(cat num_cores)" >> $GITHUB_ENV
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -264,7 +376,7 @@ jobs:
 
       - name: Cache Intel Fortran compiler
         id: cache-intel
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /opt/intel
           key: cache-${{ env.IFORT_MAC_URL }}-${{ env.MKL_MAC_URL }}-macos-13
@@ -317,7 +429,7 @@ jobs:
 
       - name: Save test results as an artifact (on failure)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mac-test-output
           path: build/tests
@@ -341,7 +453,7 @@ jobs:
           sudo cpack -G ZIP
 
       - name: Save executable as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mac-dist
           path: build/mopac-*-mac.*
@@ -357,9 +469,9 @@ jobs:
           $ncores = (Get-CimInstance -ClassName Win32_Processor | Measure-Object -Property NumberOfLogicalProcessors -Sum).Sum
           echo "num_cores=$ncores" | Out-File -FilePath $Env:GITHUB_ENV -Encoding utf8 -Append
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -370,7 +482,7 @@ jobs:
 
       - name: Cache Intel Fortran compiler
         id: cache-intel
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: C:\Program Files (x86)\Intel
           key: cache-${{ env.IFORT_WINDOWS_URL }}-${{ env.MKL_WINDOWS_URL }}
@@ -422,7 +534,7 @@ jobs:
 
       - name: Save test results as an artifact (on failure)
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-test-output
           path: build/tests
@@ -452,7 +564,7 @@ jobs:
           cpack -G ZIP
 
       - name: Save executable as an artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-dist
           path: build/mopac-*-win.*
