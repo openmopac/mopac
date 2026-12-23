@@ -1441,7 +1441,12 @@ subroutine Locate_TS
       numcal = numcal + 1
       time0 = seconds(1)
       if (nvar > 0) then
+!
+!  LOCATE-TS was developed and tested with plain L-BFGS here: keep it, not the default preconditioner
+!
+        call l_control("NOPRECON", len("NOPRECON"), 1)
         call lbfgs(xparam,escf)
+        call l_control("NOPRECON", len("NOPRECON"), -1)
         if (gnorm < gnorm_lim) then
           i = index(keywrd, " GNORM")
           write (iw, '(/, 5 x, "GRADIENT =", f9.5, " IS LESS THAN CUTOFF =", f9.5,//)') gnorm, &

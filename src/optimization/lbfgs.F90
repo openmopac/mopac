@@ -38,7 +38,7 @@
       double precision, dimension (nvar), intent (inout) ::  xparam
 !
       character :: txt, csave*60, task*60, line1*30
-      logical :: resfil, times, lsave(4), geo_ref, restrt, use_precon
+      logical :: resfil, times, lsave(4), geo_ref, restrt, use_precon, explicit_precon
       integer :: i, icyc, niwa, nwa, maxcyc, alloc_stat, m, isave(44), nflush = 1, &
         n_bad = 0, max_bad
 !
@@ -83,12 +83,20 @@
       maxcyc = 100000
       slog = 0.2d0
       lbfgs_line_search = (Index (keywrd, " NOLSEARCH") == 0)
-      use_precon = (Index (keywrd, " PRECON") /= 0)
+!
+!  The bond-stretch preconditioner is used by default when every optimized parameter is a Cartesian
+!  coordinate and there is no symmetry.  NOPRECON turns it off, and so does NOLSEARCH, because the
+!  preconditioned optimizer always uses a line search.  An explicit PRECON wins over NOLSEARCH.
+!
+      explicit_precon = (Index (keywrd, " PRECON") /= 0)
+      use_precon = explicit_precon .or. &
+        (Index (keywrd, " NOPRECON") == 0 .and. Index (keywrd, " NOLSEARCH") == 0)
       if (use_precon) then
         if (precon_possible ()) then
           write (iw, "(/10x,a)") "L-BFGS uses a bond-stretch model Hessian as its preconditioner (PRECON)"
         else
-          write (iw, "(/10x,a,/10x,a)") "PRECON needs every optimized parameter to be a Cartesian coordinate", &
+          if (explicit_precon) &
+            write (iw, "(/10x,a,/10x,a)") "PRECON needs every optimized parameter to be a Cartesian coordinate", &
             "and no symmetry: L-BFGS runs without the preconditioner"
           use_precon = .false.
         end if
