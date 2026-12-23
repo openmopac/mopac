@@ -2483,31 +2483,44 @@
 !
 !  Detect and print unusually short hydrogen bonds
 !
-  use molkst_C,  only : numat, line
-  use common_arrays_C,  only : nat, nbonds,  ibonds, txtatm, &
-    breaks
+  use molkst_C,  only : numat, line, l1u, l2u, l3u
+  use common_arrays_C,  only : nat, nbonds,  ibonds, txtatm
   use chanel_C, only : iw, log, ilog
   use elemts_C, only: elemnt
+  use atom_grid_C, only : grid_init, grid_near, grid_free
   implicit none
-  integer :: i,ii, j, k, l, kk, jj, nchain2
+  integer :: i,ii, j, k, l, kk, jj, n, nc, ilast, jlast
   double precision :: bond_length, bond_length_2, sum
-  integer, allocatable :: h1(:), h2(:)
+  integer, allocatable :: h1(:), h2(:), cand(:)
   double precision, allocatable :: Rab1(:), Rab2(:)
   double precision, external :: distance
-    allocate (h1(numat), h2(numat),Rab1(numat),Rab2(numat))
+    allocate (h1(numat), h2(numat),Rab1(numat),Rab2(numat), cand(numat))
     Rab1 = 100.d0
     Rab2 = 100.d0
     k = 0
     ii = 0
+!
+!  Only heavy atoms closer than 10 Angstroms to hydrogen atom i can pass the
+!  test "sum < bond_length_2" (bond_length_2 starts at 10), so the loop over j
+!  visits just the atoms that grid_near finds within 10.01 Angstroms, in the
+!  same increasing order: the results are those of the loop over all atoms.
+!
+    call grid_init (10.01d0, l1u, l2u, l3u)
+    ilast = 0
+    jlast = 0
+    do i = 1, numat
+      if (nat(i) == 1) ilast = i
+      if (nat(i) /= 1) jlast = i
+    end do
     do i = 1, numat
       if (nat(i) /= 1) cycle
       bond_length = 10.d0
       bond_length_2 = 10.d0
-      nchain2 = 1
       l = 0
       k = 0
-      do j = 1, numat
-        if (j == breaks(nchain2)) nchain2 = nchain2 + 1
+      call grid_near (i, 1, numat, cand, nc)
+      do n = 1, nc
+        j = cand(n)
         if (nat(j) == 1) cycle
         sum = distance(i,j)
 !
@@ -2547,6 +2560,11 @@
         h2(i) = l
       end if
     end do
+    call grid_free ()
+!
+!  The last call of distance in the loop over all atoms, for the state it leaves (Vab, cell_ijk)
+!
+    if (ilast > 0 .and. jlast > 0) sum = distance(ilast, jlast)
     do j = 1, 20
       bond_length_2 = 100.d0
       do i = 1, numat

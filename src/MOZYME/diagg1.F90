@@ -37,7 +37,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
    !
     use molkst_C, only: numat, norbs, mpack, numcal, keywrd
     use MOZYME_C, only : nvirtual, icocc_dim, &
-       & nfmo, lijbo, nijbo, &
+       & nfmo, lijbo, nijbo, nf_ptr, nf_j, nf_ij, &
        tiny, sumt, ijc, ovmax, ncf, nce, nncf, nnce, ncocc, ncvir, &
      & iorbs, icocc, icvir, cocc, cvir
     use common_arrays_C, only : eigs, nfirst, nlast, p
@@ -64,12 +64,19 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     double precision :: cutoff, sum, sum1
     integer, external :: ijbo
     ! OpenMP work arrays
-    integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar
+    integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar, ir
+    !  Work array of each thread (lijbo): row j of nijbo, -1 where nijbo(.,j) < 0 (see MOZYME_C)
+    integer, allocatable :: off_t(:)
     integer, allocatable :: off(:), nfi(:), myi(:), mys(:), tj(:)
     double precision, allocatable :: tinyi(:), sumti(:), &
       tv(:), tt(:), ts(:)
     double precision, allocatable :: ws_t(:), aov_t(:), avir_t(:)
     logical, allocatable :: latoms_t(:)
+    !  Occupied LMOs indexed by their first two atoms (lo_ptr, lo_j), and per-thread
+    !  work arrays to collect, for a virtual LMO, the occupied LMOs that pass the
+    !  nijbo test (stamp_t, cand_t)
+    logical :: use_lists
+    integer, allocatable :: lo_ptr(:), lo_j(:), lo_fill(:), stamp_t(:), cand_t(:)
     !  Output buffers of each thread: kept from call to call (they only grow),
     !  so that they are not allocated and first touched again on every call.
     integer, allocatable, save :: bj(:)
@@ -155,9 +162,60 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     end if
     over = .false.
     kcap = nij
+    !
+    !  In the "full" mode, the occupied LMOs j that pass the fast nijbo test for a
+    !  virtual LMO i are those whose first or second atom is a neighbour (nijbo >= 0)
+    !  of the first or second atom of i.  Index the occupied LMOs by those two atoms,
+    !  so that vir_row visits only them (in increasing j, as the loop over all j did).
+    !
+    use_lists = (lijbo .and. modef)
+    if (use_lists) then
+      allocate (lo_ptr(numat+1), lo_fill(numat))
+      lo_fill = 0
+      do j = 1, nocc
+        j1 = icocc(nncf(j)+1)
+        j2 = j1
+        if (ncf(j) > 1) j2 = icocc(nncf(j)+2)
+        lo_fill(j1) = lo_fill(j1) + 1
+        if (j2 /= j1) lo_fill(j2) = lo_fill(j2) + 1
+      end do
+      lo_ptr(1) = 1
+      do k = 1, numat
+        lo_ptr(k+1) = lo_ptr(k) + lo_fill(k)
+        lo_fill(k) = lo_ptr(k)
+      end do
+      allocate (lo_j(Max(lo_ptr(numat+1) - 1, 1)))
+      do j = 1, nocc
+        j1 = icocc(nncf(j)+1)
+        j2 = j1
+        if (ncf(j) > 1) j2 = icocc(nncf(j)+2)
+        lo_j(lo_fill(j1)) = j
+        lo_fill(j1) = lo_fill(j1) + 1
+        if (j2 /= j1) then
+          lo_j(lo_fill(j2)) = j
+          lo_fill(j2) = lo_fill(j2) + 1
+        end if
+      end do
+      deallocate (lo_fill)
+    end if
 !$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, latoms_t, nmy, nb, myi, mys, &
-!$omp   m, n_i, s_i)
+!$omp   m, n_i, s_i, stamp_t, cand_t, off_t)
     allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), latoms_t(numat), myi(nvir), mys(nvir))
+    !  vir_row sets latoms_t and aov_t only on the atoms of its LMO, and resets them
+    aov_t = 0.d0
+    latoms_t = .false.
+    if (use_lists) then
+      allocate (stamp_t(nocc), cand_t(1024))
+      stamp_t = 0
+    else
+      allocate (stamp_t(1), cand_t(1))
+    end if
+    if (lijbo) then
+      allocate (off_t(numat))
+      off_t = -1
+    else
+      allocate (off_t(1))
+    end if
     if (.not. allocated(bj)) allocate (bj(4096), bv(4096), btiny(4096), bsumt(4096))
     nmy = 0
     nb = 0
@@ -166,7 +224,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       nmy = nmy + 1
       myi(nmy) = i
       mys(nmy) = nb
-      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt)
+      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
     end do
 !$omp end do
 !$omp single
@@ -197,8 +255,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
         end if
       end do
     end if
-    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys)
+    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t, off_t)
 !$omp end parallel
+    if (use_lists) deallocate (lo_ptr, lo_j)
     !
     !  Combine tiny, sumt and ijc in serial (i) order
     !
@@ -272,8 +331,13 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       !  EVALUATE THE OCCUPIED ENERGY LEVELS
       !
         !
-!$omp parallel default(shared) private(i, loopi, l, j, j1, sum, k, jl, kl, k1, k1j1, jx, sum1, i4, ii, j4, avir_t)
+!$omp parallel default(shared) private(i, loopi, l, j, j1, sum, k, jl, kl, k1, k1j1, jx, sum1, i4, ii, j4, avir_t, &
+!$omp   off_t, ir)
       allocate (avir_t(numat))
+      if (lijbo) then
+        allocate (off_t(numat))
+        off_t = -1
+      end if
 !$omp do schedule(dynamic, 16)
       do i = 1, nocc
         !
@@ -309,9 +373,12 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
             do j = nncf(i) + 1, nncf(i) + ncf(i)
               j1 = icocc(j)
               kl = loopi
+              do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
+                off_t(nf_j(ir)) = nf_ij(ir)
+              end do
               do k = nncf(i) + 1, nncf(i) + ncf(i)
                 k1 = icocc(k)
-                k1j1 = nijbo(k1, j1)
+                k1j1 = off_t(k1)
                 if (k1j1 >= 0) then
                   if (avir_t(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
                     !
@@ -362,6 +429,9 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
                   end if
                 end if
                 kl = kl + iorbs(k1)
+              end do
+              do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
+                off_t(nf_j(ir)) = -1
               end do
               !
               jl = jl + iorbs(j1)
@@ -434,6 +504,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       end do
 !$omp end do
       deallocate (avir_t)
+      if (lijbo) deallocate (off_t)
 !$omp end parallel
             oldlim = tiny * safety * 1.d-3
       fref = tiny ** 4
@@ -459,7 +530,7 @@ contains
     allocate (td(2*n)); td(1:n) = bsumt; call move_alloc (td, bsumt)
   end subroutine grow_buf
 
-  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt)
+  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
     !
     !  The work of the serial loop for one virtual LMO i (unchanged
     !  arithmetic), with thread-private work arrays and output buffers.
@@ -470,15 +541,19 @@ contains
     integer, intent (inout) :: nb
     integer, allocatable, intent (inout) :: bj(:)
     double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
+    integer, intent (inout) :: stamp_t(:)
+    integer, allocatable, intent (inout) :: cand_t(:)
+    integer, intent (inout) :: off_t(:)
     integer :: i1, i2, i4, ii, j, j1, j2, jj, jx, k, k1, kk, kl, l, loopi, loopj, kj, &
-      i1j1, i1j2, i2j1, i2j2, nfl, ij0
+      i1j1, i1j2, i2j1, i2j2, nfl, ij0, nc, jc, ia, ib, q, r
+    integer, allocatable :: itmp(:)
     logical :: lij
     double precision :: sum, tiny_l, sumt_l
       tiny_l = 0.d0
       sumt_l = 0.d0
       !
       loopi = ncvir(i)
-      latoms_t(:) = .false.
+      !  latoms_t is .false. and aov_t is zero on entry (see the reset at the end)
       l = 0
       do j = nnce(i) + 1, nnce(i) + nce(i)
         j1 = icvir(j)
@@ -503,9 +578,13 @@ contains
           end do
           !
           kl = loopi
+          !  nijbo(k1, j1) for every atom k1 (see MOZYME_C)
+          do r = nf_ptr(j1), nf_ptr(j1+1) - 1
+            off_t(nf_j(r)) = nf_ij(r)
+          end do
           do kk = nnce(i) + 1, nnce(i) + nce(i)
             k1 = icvir(kk)
-            kj = nijbo(k1, j1)
+            kj = off_t(k1)
             if (kj >= 0) then
               if (avir_t(k1)*p(kj+1) > cutoff) then
                 !
@@ -549,6 +628,9 @@ contains
               end if
             end if
             kl = kl + iorbs(k1)
+          end do
+          do r = nf_ptr(j1), nf_ptr(j1+1) - 1
+            off_t(nf_j(r)) = -1
           end do
         end do
       else
@@ -609,8 +691,9 @@ contains
         end do
       end if
       !
-      do j = 1, numat
-        if (latoms_t(j)) then
+      !  Only the atoms of LMO i (latoms_t); aov_t stays zero on all other atoms
+      do jj = nnce(i) + 1, nnce(i) + nce(i)
+        j = icvir(jj)
           sum = 0.d0
           do k = nfirst(j), nlast(j)
             sum = sum + ws_t(k) ** 2
@@ -620,9 +703,6 @@ contains
           !   ATOM J IN THE VIRTUAL LMO 'I'.
           !
           aov_t(j) = sum
-        else
-          aov_t(j) = 0.d0
-        end if
       end do
       !
       !   EVALUATE THE VIRTUAL ENERGY LEVELS
@@ -654,7 +734,36 @@ contains
           i2 = i1
         end if
         if (lijbo) then
-          do j = 1, nocc
+          !
+          !  The occupied LMOs that can pass the test below, in increasing order
+          !
+          nc = 0
+          do q = 1, 2
+            ia = i1
+            if (q == 2) then
+              if (i2 == i1) exit
+              ia = i2
+            end if
+            do r = nf_ptr(ia), nf_ptr(ia+1) - 1
+              ib = nf_j(r)
+              do k = lo_ptr(ib), lo_ptr(ib+1) - 1
+                j = lo_j(k)
+                if (stamp_t(j) /= i) then
+                  stamp_t(j) = i
+                  nc = nc + 1
+                  if (nc > size(cand_t)) then
+                    allocate (itmp(2*size(cand_t)))
+                    itmp(1:nc-1) = cand_t(1:nc-1)
+                    call move_alloc (itmp, cand_t)
+                  end if
+                  cand_t(nc) = j
+                end if
+              end do
+            end do
+          end do
+          call sort_int (cand_t, nc)
+          do jc = 1, nc
+            j = cand_t(jc)
             if (.true.) then
               !
               !  FAST TEST TO SEE IF THE INTEGRAL IS WORTH EVALUATING
@@ -814,5 +923,42 @@ contains
       end if
       tinyi(i) = tiny_l
       sumti(i) = sumt_l
+      do jj = nnce(i) + 1, nnce(i) + nce(i)
+        latoms_t(icvir(jj)) = .false.
+        aov_t(icvir(jj)) = 0.d0
+      end do
   end subroutine vir_row
+  !
+  subroutine sort_int (a, n)
+    !  Heapsort of a(1:n) into increasing order
+    integer, intent (inout) :: a(:)
+    integer, intent (in) :: n
+    integer :: i, t
+    do i = n/2, 1, -1
+      call sift (a, i, n)
+    end do
+    do i = n, 2, -1
+      t = a(1); a(1) = a(i); a(i) = t
+      call sift (a, 1, i - 1)
+    end do
+  end subroutine sort_int
+  !
+  subroutine sift (a, start, n)
+    integer, intent (inout) :: a(:)
+    integer, intent (in) :: start, n
+    integer :: root, child, t
+    root = start
+    do while (2*root <= n)
+      child = 2*root
+      if (child < n) then
+        if (a(child) < a(child+1)) child = child + 1
+      end if
+      if (a(root) < a(child)) then
+        t = a(root); a(root) = a(child); a(child) = t
+        root = child
+      else
+        return
+      end if
+    end do
+  end subroutine sift
 end subroutine diagg1
