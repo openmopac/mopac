@@ -19,6 +19,7 @@
     use common_arrays_C, only : p, nat, l_atom
     use MOZYME_C, only : iorbs
     implicit none
+    integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
     logical :: lall, mozyme_style
     integer :: i, io, j, jo, k, kk, kl, ku, l, newl, j_lim
     double precision :: sum, sumlim, valenc
@@ -74,12 +75,17 @@
             valenc = valenc + 2.d0 * p(kk)
           end do
         end if
+        if (.not. allocated(wnb)) then
+          allocate (wnb(numat))
+          wnb = -1
+        end if
+        call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
         do j = 1, j_lim
           if ( .not. mozyme_style .and.  .not. l_atom(j)) cycle
           if (nat(j) /= 1 .or. lall) then
             jo = iorbs(j)
-            if (i /= j .and. ijbo (i, j) >= 0) then
-              kl = ijbo (i, j) + 1
+            if (i /= j .and. wnb(j) >= 0) then
+              kl = wnb(j) + 1
               ku = kl + io * jo - 1
               sum = 0.d0
               do k = kl, ku
@@ -98,6 +104,7 @@
             end if
           end if
         end do
+        call nijbo_row_out (i, wnb)
         if (mozyme_style) then
           call print_bonds_compact(i,l, valenc, bab, ibab)
         else

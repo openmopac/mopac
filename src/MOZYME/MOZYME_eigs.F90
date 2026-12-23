@@ -30,9 +30,9 @@ subroutine MOZYME_eigs (nocc)
    !
    !**********************************************************************
    !
-    use molkst_C, only: norbs
+    use molkst_C, only: norbs, numat
     use MOZYME_C, only : icocc_dim, &
-       lijbo, nijbo, &
+       lijbo, &
        ijc, ncf, nncf, ncocc, &
      & iorbs, icocc, cocc
     use common_arrays_C, only : eigs, nfirst, nlast, p, f
@@ -41,9 +41,11 @@ subroutine MOZYME_eigs (nocc)
     integer :: i, i4, ii, j, j1, j4, &
          & jl, jx, k, k1, kk, kl, l, loopi, loopj, k1j1
     double precision, allocatable :: avir(:), aocc(:)
+    integer, allocatable :: w(:)   ! a row of nijbo (see nijbo_row_in)
     double precision :: cutoff, sum, sum1
     integer, external :: ijbo
-    allocate (avir(norbs), aocc(icocc_dim))
+    allocate (avir(norbs), aocc(icocc_dim), w(numat))
+    w = -1
     !
     !
     aocc(:) = 0.d0
@@ -106,9 +108,10 @@ subroutine MOZYME_eigs (nocc)
             do j = nncf(i) + 1, nncf(i) + ncf(i)
               j1 = icocc(j)
               kl = loopi
+              call nijbo_row_in (j1, w)
               do k = nncf(i) + 1, nncf(i) + ncf(i)
                 k1 = icocc(k)
-                k1j1 = nijbo(k1, j1)
+                k1j1 = w(k1)
                 if (k1j1 >= 0) then
                   if (avir(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
                     !
@@ -160,6 +163,7 @@ subroutine MOZYME_eigs (nocc)
                 end if
                 kl = kl + iorbs(k1)
               end do
+              call nijbo_row_out (j1, w)
               !
               jl = jl + iorbs(j1)
             end do

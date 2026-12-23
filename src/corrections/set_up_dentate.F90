@@ -21,11 +21,12 @@
 !  On exit:  nbonds(i) = number of atoms attached to atom "i"
 !            ibonds(j,i) = atom numbers of atoms attached to atom i (there are nbonds(i) of these)
     use molkst_C, only : numat, l11, l21, l31, id, pdb_label
-    use mozyme_C, only : nijbo, tyres
+    use mozyme_C, only : sp_diag, tyres
     use common_arrays_C, only : nat, coord, tvec, nbonds, ibonds, txtatm
     use atomradii_C, only: atom_radius_covalent, radius
     use atom_grid_C, only : grid_init, grid_near, grid_free
     implicit none
+    integer, external :: ijbo
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
@@ -131,7 +132,7 @@
       end do
       nbonds(i) = k
     end do
-    if (allocated(nijbo)) then
+    if (allocated(sp_diag)) then
 !
 !  Sanity check - don't allow a bond if the atoms are too far apart for nijbo to be positive
 !
@@ -139,7 +140,7 @@
         k = 0
         do j = 1, nbonds(i)
           l = ibonds(j,i)
-          if (nijbo(l,i) > -1) then
+          if (ijbo(l,i) > -1) then
             k = k + 1
             ibonds(k,i) = l
           end if

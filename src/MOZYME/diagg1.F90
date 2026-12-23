@@ -37,7 +37,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
    !
     use molkst_C, only: numat, norbs, mpack, numcal, keywrd
     use MOZYME_C, only : nvirtual, icocc_dim, &
-       & nfmo, lijbo, nijbo, nf_ptr, nf_j, nf_ij, &
+       & nfmo, lijbo, nf_ptr, nf_j, nf_ij, &
        tiny, sumt, ijc, ovmax, ncf, nce, nncf, nnce, ncocc, ncvir, &
      & iorbs, icocc, icvir, cocc, cvir
     use common_arrays_C, only : eigs, nfirst, nlast, p
@@ -66,7 +66,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     ! OpenMP work arrays
     integer :: it, nt, nmy, nb, m, n_i, s_i, kcap, istar, ir
     !  Work array of each thread (lijbo): row j of nijbo, -1 where nijbo(.,j) < 0 (see MOZYME_C)
-    integer, allocatable :: off_t(:)
+    integer, allocatable :: off_t(:), off2_t(:)
     integer, allocatable :: off(:), nfi(:), myi(:), mys(:), tj(:)
     double precision, allocatable :: tinyi(:), sumti(:), &
       tv(:), tt(:), ts(:)
@@ -199,7 +199,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       deallocate (lo_fill)
     end if
 !$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, latoms_t, nmy, nb, myi, mys, &
-!$omp   m, n_i, s_i, stamp_t, cand_t, off_t)
+!$omp   m, n_i, s_i, stamp_t, cand_t, off_t, off2_t)
     allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), latoms_t(numat), myi(nvir), mys(nvir))
     !  vir_row sets latoms_t and aov_t only on the atoms of its LMO, and resets them
     aov_t = 0.d0
@@ -211,10 +211,11 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       allocate (stamp_t(1), cand_t(1))
     end if
     if (lijbo) then
-      allocate (off_t(numat))
+      allocate (off_t(numat), off2_t(numat))
       off_t = -1
+      off2_t = -1
     else
-      allocate (off_t(1))
+      allocate (off_t(1), off2_t(1))
     end if
     if (.not. allocated(bj)) allocate (bj(4096), bv(4096), btiny(4096), bsumt(4096))
     nmy = 0
@@ -224,7 +225,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       nmy = nmy + 1
       myi(nmy) = i
       mys(nmy) = nb
-      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
+      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
     end do
 !$omp end do
 !$omp single
@@ -255,7 +256,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
         end if
       end do
     end if
-    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t, off_t)
+    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t, off_t, off2_t)
 !$omp end parallel
     if (use_lists) deallocate (lo_ptr, lo_j)
     !
@@ -530,7 +531,7 @@ contains
     allocate (td(2*n)); td(1:n) = bsumt; call move_alloc (td, bsumt)
   end subroutine grow_buf
 
-  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t)
+  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
     !
     !  The work of the serial loop for one virtual LMO i (unchanged
     !  arithmetic), with thread-private work arrays and output buffers.
@@ -543,7 +544,7 @@ contains
     double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
     integer, intent (inout) :: stamp_t(:)
     integer, allocatable, intent (inout) :: cand_t(:)
-    integer, intent (inout) :: off_t(:)
+    integer, intent (inout) :: off_t(:), off2_t(:)
     integer :: i1, i2, i4, ii, j, j1, j2, jj, jx, k, k1, kk, kl, l, loopi, loopj, kj, &
       i1j1, i1j2, i2j1, i2j2, nfl, ij0, nc, jc, ia, ib, q, r
     integer, allocatable :: itmp(:)
@@ -762,6 +763,13 @@ contains
             end do
           end do
           call sort_int (cand_t, nc)
+          !  nijbo(i1, .) in off_t and nijbo(i2, .) in off2_t (see MOZYME_C)
+          do r = nf_ptr(i1), nf_ptr(i1+1) - 1
+            off_t(nf_j(r)) = nf_ij(r)
+          end do
+          do r = nf_ptr(i2), nf_ptr(i2+1) - 1
+            off2_t(nf_j(r)) = nf_ij(r)
+          end do
           do jc = 1, nc
             j = cand_t(jc)
             if (.true.) then
@@ -775,10 +783,10 @@ contains
                 j2 = j1
               end if
               !
-              i1j1 = nijbo(i1, j1)
-              i1j2 = nijbo(i1, j2)
-              i2j1 = nijbo(i2, j1)
-              i2j2 = nijbo(i2, j2)
+              i1j1 = off_t(j1)
+              i1j2 = off_t(j2)
+              i2j1 = off2_t(j1)
+              i2j2 = off2_t(j2)
               !
               if (i1j1 >= 0 .or. i1j2 >= 0 .or. i2j1 >= 0 .or. i2j2 >= 0) then
                 sum = 0.d0
@@ -827,6 +835,12 @@ contains
                 end if
               end if
             end if
+          end do
+          do r = nf_ptr(i1), nf_ptr(i1+1) - 1
+            off_t(nf_j(r)) = -1
+          end do
+          do r = nf_ptr(i2), nf_ptr(i2+1) - 1
+            off2_t(nf_j(r)) = -1
           end do
         else
           do j = 1, nocc

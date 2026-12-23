@@ -19,7 +19,7 @@
       use common_arrays_C, only : tvec, coord
       use chanel_C, only: iw
       use MOZYME_C, only : cutofs, direct, semidr, &
-        nijbo, lijbo, iijj, iij, ij_dim, ijall, numij, morb, iorbs
+        lijbo, iijj, iij, ij_dim, ijall, numij, morb, iorbs, sp_ptr, sp_j, sp_v, sp_diag
       use overlaps_C, only : cutof1, cutof2
       use ewald_C, only : ew_rsr2
 !
@@ -27,8 +27,10 @@
       !
       !***********************************************************************
       !
-      ! fillij creates either the array ijbo, if there is enough memory, or
-      ! the arrays iijj, ijall, and iij, if there is not enough memory.
+      ! fillij works out which pairs of atoms are treated by NDDO, which by
+      ! point charge plus dipole, and which by point charges, and the
+      ! addresses of the NDDO pairs' blocks in the packed arrays: nijbo, stored
+      ! as a sparse matrix (sp_ptr, sp_j, sp_v, sp_diag in MOZYME_C).
       !
       !***********************************************************************
       logical :: count
@@ -50,9 +52,14 @@
       double precision :: hinv(3,3), det, spacing
       logical :: wrap
       double precision, external :: reada
+      ! Sparse nijbo: the new rows' parts j < i (lo_j, lo_v; row i starts after
+      ! lo0(i) and has dcnt(i) entries), built block by block, and the new
+      ! diagonal; wold is each thread's copy of the old row (-1 elsewhere).
+      integer, allocatable :: dcnt(:), lo0(:), lo_j(:), lo_v(:), new_diag(:), wold(:), itmp(:)
+      integer :: nlo, k
       logical :: reset
 !
-      if (.not. allocated(nijbo)) then
+      if (.not. allocated(sp_diag)) then
         ix = 0
         n2elec = 0
         mpack = 0
@@ -61,50 +68,17 @@
         if (ispd > 0) morb = 9
       else
 !
-!   Array nijbo was already allocated, therefore it was filled.  Do not reset mpack1, instead add any new interactions
-!   to array nijbo
+!   nijbo was already filled.  Do not reset mpack, instead add any new interactions
+!   to nijbo
 !
         first = .false.
       end if
 !
+      lijbo = .true.
       if (.not. count) then
-        ! Allocate either nijbo or iijj and ijall
-        if ( .not. allocated(nijbo)) then
-          i = 1
-          if (lijbo) then
-!
-!  Try to allocate memory for a simple square array
-!
-            allocate (nijbo(numat, numat), stat = i)
-            if (i == 0) then
-!$omp parallel do schedule(static) private(j)
-              do j = 1, numat
-                nijbo(:, j) = 0
-              end do
-!$omp end parallel do
-            end if
-          end if
-          if (i /= 0) then
-
-!
-!  Array nijbo could not be created.  Therefore set lijbo false and
-!  create smaller, but more CPU intensive, arrays
-!
-            lijbo = .false.
-            allocate (iijj(ij_dim), ijall(ij_dim), iij(natoms), numij(natoms), &
-               & stat = i)
-            if (i /= 0) then
-              call mopend("There is not enough memory to create the ijbo-type arrays")
-              return
-            end if
-            iijj(:) = 0
-            ijall(:) = 0
-            iij(:) = 0
-            numij(:) = 0
-          end if
-        end if
-      else
-        lijbo = .true.
+        allocate (new_diag(numat), lo0(numat), dcnt(numat))
+        nlo = 0
+        allocate (lo_j(Max(16*numat, 1)), lo_v(Max(16*numat, 1)))
       end if
       !
       !   Set CUTOF values  CUTOF2 = First cutoff (NDDO-dipolar)
@@ -215,11 +189,16 @@
         else
           blk_end = numat
         end if
-!$omp parallel do schedule(dynamic, 8) private(row)
+!$omp parallel private(row, wold)
+        allocate (wold(numat))
+        wold = -1
+!$omp do schedule(dynamic, 8)
         do row = blk_beg, blk_end
-          call row_pass (row, 1)
+          call row_pass (row, 1, wold)
         end do
-!$omp end parallel do
+!$omp end do
+        deallocate (wold)
+!$omp end parallel
         do row = blk_beg, blk_end
           mp0(row) = mpack
           ix0(row) = ix
@@ -229,11 +208,25 @@
           rmin = Min (rmin, rmn(row))
         end do
         if (.not. count) then
-!$omp parallel do schedule(dynamic, 8) private(row)
           do row = blk_beg, blk_end
-            call row_pass (row, 2)
+            lo0(row) = nlo
+            nlo = nlo + dcnt(row)
           end do
-!$omp end parallel do
+          if (nlo > size(lo_j)) then
+            k = Max (nlo, Nint(1.5d0*size(lo_j)))
+            allocate (itmp(k)); itmp(1:lo0(blk_beg)) = lo_j(1:lo0(blk_beg)); call move_alloc (itmp, lo_j)
+            allocate (itmp(k)); itmp(1:lo0(blk_beg)) = lo_v(1:lo0(blk_beg)); call move_alloc (itmp, lo_v)
+          end if
+!$omp parallel private(row, wold)
+          allocate (wold(numat))
+          wold = -1
+!$omp do schedule(dynamic, 8)
+          do row = blk_beg, blk_end
+            call row_pass (row, 2, wold)
+          end do
+!$omp end do
+          deallocate (wold)
+!$omp end parallel
         end if
         blk_beg = blk_end + 1
       end do
@@ -256,9 +249,57 @@
       if (id /= 0) then
         n2elec = n2elec * 2
       end if
-      if (lijbo .and. .not. count) call mozyme_pair_lists ()
+      if (.not. count) then
+        call sparse_rows ()
+        call mozyme_pair_lists ()
+      end if
     contains
-    subroutine row_pass (ia, mode)
+    subroutine sparse_rows ()
+!
+!  The new nijbo as full rows: row i is its part j < i (lo_j, lo_v), then i
+!  itself, then the pairs (k > i, i) of the rows k > i, in increasing k.
+!
+      integer :: i, k, n
+      integer, allocatable :: nptr(:), nj(:), nv(:), fill(:)
+      allocate (nptr(numat + 1), fill(numat))
+      fill = 0
+      do i = 1, numat
+        do k = lo0(i) + 1, lo0(i) + dcnt(i)
+          fill(lo_j(k)) = fill(lo_j(k)) + 1
+        end do
+      end do
+      nptr(1) = 1
+      do i = 1, numat
+        nptr(i+1) = nptr(i) + dcnt(i) + 1 + fill(i)
+      end do
+      allocate (nj(nptr(numat+1) - 1), nv(nptr(numat+1) - 1))
+      do i = 1, numat
+        n = nptr(i)
+        do k = lo0(i) + 1, lo0(i) + dcnt(i)
+          nj(n) = lo_j(k)
+          nv(n) = lo_v(k)
+          n = n + 1
+        end do
+        nj(n) = i
+        nv(n) = new_diag(i)
+        fill(i) = n + 1
+      end do
+      do i = 1, numat
+        do k = lo0(i) + 1, lo0(i) + dcnt(i)
+          n = lo_j(k)
+          nj(fill(n)) = i
+          nv(fill(n)) = lo_v(k)
+          fill(n) = fill(n) + 1
+        end do
+      end do
+      if (allocated(sp_ptr)) deallocate (sp_ptr, sp_j, sp_v, sp_diag)
+      call move_alloc (nptr, sp_ptr)
+      call move_alloc (nj, sp_j)
+      call move_alloc (nv, sp_v)
+      call move_alloc (new_diag, sp_diag)
+      deallocate (fill, lo0, dcnt, lo_j, lo_v)
+    end subroutine sparse_rows
+    subroutine row_pass (ia, mode, wold)
 !
 !  Row ia of the loop over atom pairs (ia, ja < ia), then the atom ia itself.
 !  mode 1: the row's increments of mpack (dmp), ix (dix) and n2elec (dn2) and
@@ -267,7 +308,8 @@
 !          and ix0(ia).  (The serial loop's statements, in its order.)
 !
       integer, intent (in) :: ia, mode
-      integer :: ja, iob, job, iib, mp, ixr, n2
+      integer, intent (inout) :: wold(numat)
+      integer :: ja, iob, job, iib, mp, ixr, n2, nst, v, k
       double precision :: rr2, rm, y1, y2, y3, xw(3), dfw(3)
       integer :: lw
       logical :: assign
@@ -283,6 +325,18 @@
       end if
       if (first) n2 = n2 + iib * iib ! for one-centre two-electron integrals
       if (mode == 2 .and. .not. lijbo) iij(ia) = ixr + 1
+!
+!  wold(ja) = the old nijbo(ia, ja), ja < ia (-1 if not listed, and everywhere when
+!  first).  nst counts the row's new entries j < ia (nijbo /= -1); mode 2 stores them
+!  after lo0(ia).
+!
+      nst = 0
+      if (.not. count .and. .not. first) then
+        do k = sp_ptr(ia), sp_ptr(ia+1) - 1
+          if (sp_j(k) >= ia) exit
+          wold(sp_j(k)) = sp_v(k)
+        end do
+      end if
       y1 = coord(1, ia)
       y2 = coord(2, ia)
       y3 = coord(3, ia)
@@ -309,16 +363,16 @@
         if (rr2 < cutof2) then
           ixr = ixr + 1
           assign = .true.
-          if (.not. count .and. lijbo) assign = (first .or. nijbo(ia,ja) < 0)
-          if (mode == 2) then
-            if (lijbo) then
+          if (.not. count .and. lijbo) assign = (first .or. wold(ja) < 0)
+          if (.not. count) then
+            nst = nst + 1
+            if (mode == 2) then
+              lo_j(lo0(ia) + nst) = ja
               if (assign) then
-                nijbo(ia, ja) = mp
-                nijbo(ja, ia) = mp
+                lo_v(lo0(ia) + nst) = mp
+              else
+                lo_v(lo0(ia) + nst) = wold(ja)
               end if
-            else
-              iijj(ixr) = mp
-              ijall(ixr) = ja
             end if
           end if
           if (assign) mp = mp + iob * job
@@ -342,20 +396,29 @@
               n2 = n2 + 1
             end if
           end if
-          if (mode == 2 .and. lijbo .and. (.not. count)) then
-            if (first .or. nijbo(ia,ja) == -1) then
-              nijbo(ia, ja) = -2
-              nijbo(ja, ia) = -2
+          if (.not. count) then
+            nst = nst + 1
+            if (mode == 2) then
+              lo_j(lo0(ia) + nst) = ja
+              if (first .or. wold(ja) == -1) then
+                lo_v(lo0(ia) + nst) = -2
+              else
+                lo_v(lo0(ia) + nst) = wold(ja)
+              end if
             end if
           end if
         else
           if ( .not. semidr) then
             n2 = n2 + 1
           end if
-          if (mode == 2 .and. lijbo .and. (.not. count)) then
-            if (first) then
-              nijbo(ia, ja) = -1
-              nijbo(ja, ia) = -1
+          if (.not. count .and. .not. first) then
+            v = wold(ja)
+            if (v /= -1) then
+              nst = nst + 1
+              if (mode == 2) then
+                lo_j(lo0(ia) + nst) = ja
+                lo_v(lo0(ia) + nst) = v
+              end if
             end if
           end if
         end if
@@ -365,7 +428,11 @@
       if (.not. count .and. lijbo) assign = first
       if (mode == 2) then
         if (lijbo) then
-          if (first) nijbo(ia, ia) = mp
+          if (first) then
+            new_diag(ia) = mp
+          else
+            new_diag(ia) = sp_diag(ia)
+          end if
         else
           iijj(ixr) = mp
           ijall(ixr) = ia
@@ -381,95 +448,66 @@
         dix(ia) = ixr
         dn2(ia) = n2
         rmn(ia) = rm
+        if (.not. count) dcnt(ia) = nst
+      end if
+      if (.not. count .and. .not. first) then
+        do k = sp_ptr(ia), sp_ptr(ia+1) - 1
+          if (sp_j(k) >= ia) exit
+          wold(sp_j(k)) = -1
+        end do
       end if
     end subroutine row_pass
     end subroutine fillij
 !
   subroutine mozyme_pair_lists ()
 !
-!   Build the per-atom lists of the atoms j < i with nijbo(i,j) >= 0 (see MOZYME_C).
-!   They must be rebuilt whenever nijbo changes: by fillij, and when big_swap
-!   copies a saved nijbo back.  Column i of nijbo is read (nijbo is symmetric),
-!   so the scan is contiguous.
+!   Build, from the sparse nijbo (sp_*), the per-atom lists of the atoms j < i with
+!   nijbo(i,j) >= 0 (pl_*) and the full lists of every j with nijbo(i,j) >= 0 (nf_*),
+!   see MOZYME_C.  They must be rebuilt whenever nijbo changes: by fillij, and when
+!   big_swap copies a saved nijbo back.
 !
       use molkst_C, only: numat
-      use MOZYME_C, only : nijbo, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j, nf_ij
+      use MOZYME_C, only : sp_ptr, sp_j, sp_v, pl_ptr, pl_j, pl_ij, nf_ptr, nf_j, nf_ij
       implicit none
-      integer :: i, j, n
-      integer, allocatable :: fill(:)
+      integer :: i, k, n, m
       if (allocated(pl_ptr)) deallocate (pl_ptr)
       if (allocated(pl_j))   deallocate (pl_j)
       if (allocated(pl_ij))  deallocate (pl_ij)
       if (allocated(nf_ptr)) deallocate (nf_ptr)
       if (allocated(nf_j))   deallocate (nf_j)
       if (allocated(nf_ij))  deallocate (nf_ij)
-      allocate (pl_ptr(numat + 1), fill(numat))
-!  Count each row's partners (in parallel), then fill the rows (in parallel)
-!$omp parallel do schedule(dynamic, 64) private(i, j, n)
-      do i = 1, numat
-        n = 0
-        do j = 1, i - 1
-          if (nijbo(j, i) >= 0) n = n + 1
-        end do
-        fill(i) = n
-      end do
-!$omp end parallel do
+      allocate (pl_ptr(numat + 1), nf_ptr(numat + 1))
       n = 0
+      m = 0
       do i = 1, numat
         pl_ptr(i) = n + 1
-        n = n + fill(i)
+        nf_ptr(i) = m + 1
+        do k = sp_ptr(i), sp_ptr(i+1) - 1
+          if (sp_v(k) < 0) cycle
+          m = m + 1
+          if (sp_j(k) < i) n = n + 1
+        end do
       end do
       pl_ptr(numat + 1) = n + 1
-      deallocate (fill)
-      allocate (pl_j(Max(n, 1)), pl_ij(Max(n, 1)))
-!$omp parallel do schedule(dynamic, 64) private(i, j, n)
+      nf_ptr(numat + 1) = m + 1
+      allocate (pl_j(Max(n, 1)), pl_ij(Max(n, 1)), nf_j(Max(m, 1)), nf_ij(Max(m, 1)))
+!$omp parallel do schedule(dynamic, 64) private(i, k, n, m)
       do i = 1, numat
-        n = pl_ptr(i) - 1
-        do j = 1, i - 1
-          if (nijbo(j, i) >= 0) then
+        n = pl_ptr(i)
+        m = nf_ptr(i)
+        do k = sp_ptr(i), sp_ptr(i+1) - 1
+          if (sp_v(k) < 0) cycle
+          nf_j(m) = sp_j(k)
+          nf_ij(m) = sp_v(k)
+          m = m + 1
+          if (sp_j(k) < i) then
+            pl_j(n) = sp_j(k)
+            pl_ij(n) = sp_v(k)
             n = n + 1
-            pl_j(n) = j
-            pl_ij(n) = nijbo(j, i)
           end if
         end do
       end do
 !$omp end parallel do
-!
-!  Full lists: for atom i, the partners j < i, then i, then the partners j > i,
-!  each part in ascending order.
-!
-      allocate (nf_ptr(numat + 1), fill(numat))
-      fill = 0
-      do i = 1, numat
-        do n = pl_ptr(i), pl_ptr(i+1) - 1
-          fill(pl_j(n)) = fill(pl_j(n)) + 1
-        end do
-      end do
-      nf_ptr(1) = 1
-      do i = 1, numat
-        nf_ptr(i+1) = nf_ptr(i) + (pl_ptr(i+1) - pl_ptr(i)) + 1 + fill(i)
-      end do
-      allocate (nf_j(nf_ptr(numat+1) - 1), nf_ij(nf_ptr(numat+1) - 1))
-      do i = 1, numat
-        n = nf_ptr(i)
-        do j = pl_ptr(i), pl_ptr(i+1) - 1
-          nf_j(n) = pl_j(j)
-          nf_ij(n) = pl_ij(j)
-          n = n + 1
-        end do
-        nf_j(n) = i
-        nf_ij(n) = nijbo(i, i)
-        fill(i) = n + 1
-      end do
-      do i = 1, numat
-        do n = pl_ptr(i), pl_ptr(i+1) - 1
-          j = pl_j(n)
-          nf_j(fill(j)) = i
-          nf_ij(fill(j)) = pl_ij(n)
-          fill(j) = fill(j) + 1
-        end do
-      end do
-      deallocate (fill)
     end subroutine mozyme_pair_lists
 
   subroutine mozyme_cutoffs (c1, c2, cs, reset)

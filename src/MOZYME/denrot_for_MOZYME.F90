@@ -22,6 +22,7 @@ subroutine denrot_for_MOZYME ()
     use elemts_C, only: elemnt
     use common_arrays_C, only: tvec, coord, p, txtatm, nat
     implicit none
+    integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
     character (len=40) :: blank
     logical :: first
     integer :: i, i1, ii, ij, imax, io, ipq, is_loc, j, j1, jj, jo, jpq, js, &
@@ -53,9 +54,14 @@ subroutine denrot_for_MOZYME ()
       io = min(iorbs(i),4)  !  Sometime this subroutine should be expanded to include "d" orbitals
       first = .true.
       ipq = Max (1, io-2)
+      if (.not. allocated(wnb)) then
+        allocate (wnb(numat))
+        wnb = -1
+      end if
+      call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
       do j = 1, numat
-        if (i /= j .and. ijbo (i, j) >= 0) then
-          ij = ijbo (i, j)
+        if (i /= j .and. wnb(j) >= 0) then
+          ij = wnb(j)
           jo = min(iorbs(j),9)
           jpq = Max (1, jo-2)
           if (id == 0) then
@@ -174,5 +180,6 @@ subroutine denrot_for_MOZYME ()
           end if
         end if
       end do
+      call nijbo_row_out (i, wnb)
     end do
 end subroutine denrot_for_MOZYME

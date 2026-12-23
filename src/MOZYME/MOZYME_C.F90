@@ -46,19 +46,31 @@ module MOZYME_C
     ij_dim         ! Number of interactions treated by NDDO approximations
                    ! = size of arrays iijj and ijall
   logical :: &
-    lijbo          ! TRUE if array ijbo is to be used,
-                   ! FALSE if the ijbo function is to be used
+    lijbo          ! TRUE once fillij has built nijbo (sparse, sp_* below); always TRUE since
+                   ! 2026-12.  The FALSE branches (iijj, ijall, iij, numij) are no longer used.
   integer, dimension (:), allocatable :: &
     iijj,        & !
     iii,         &
     iij,         &
     numij,       &
     ijall          !
-  integer, allocatable, dimension (:,:) :: &
-    nijbo          ! If it exists, nijbo holds the statring address of array elements
-                   ! for atoms i and j in otomic orbital arrays such as P, H, F, etc.
 !
-!  Pair lists (built by mozyme_pair_lists whenever nijbo changes, used only when lijbo is TRUE):
+!  nijbo(i,j), the starting address (minus 1) of the block of atoms i and j in the packed
+!  atomic-orbital arrays (P, H, F, ...), or -2 for a pair treated as point charge plus
+!  dipole, or -1 for a pair treated as point charges only.  It is stored as a sparse matrix
+!  (built by fillij): row i, entries sp_ptr(i) to sp_ptr(i+1)-1, holds in ascending order
+!  every atom j (i itself included) for which nijbo(i,j) /= -1, and its value (sp_v); a
+!  pair that is not listed has nijbo(i,j) = -1.  nijbo is symmetric, and sp_diag(i) =
+!  nijbo(i,i).  The function ijbo(i,j) returns nijbo(i,j).  (Until 2026-12 nijbo was a
+!  dense numat*numat array: 2.5 GB for 25,000 atoms, 8.1 GB for 45,000.)
+!
+  integer, dimension (:), allocatable :: &
+    sp_ptr,      &
+    sp_j,        &
+    sp_v,        &
+    sp_diag
+!
+!  Pair lists (built by mozyme_pair_lists from sp_* whenever nijbo changes, used only when lijbo is TRUE):
 !  for atom i, entries pl_ptr(i) to pl_ptr(i+1)-1 hold, in ascending order, the atoms j < i
 !  with nijbo(i,j) >= 0 (pl_j) and nijbo(i,j) itself (pl_ij).  Loops over these lists visit
 !  the same pairs, in the same order, as a loop over all j < i that skips nijbo(i,j) < 0.
@@ -70,11 +82,10 @@ module MOZYME_C
 !
 !  Full neighbour lists (also built by mozyme_pair_lists): entries nf_ptr(i) to nf_ptr(i+1)-1
 !  of nf_j hold, in ascending order, every atom j (i itself included) with nijbo(i,j) >= 0,
-!  and nf_ij holds nijbo(i,j) (= nijbo(j,i)) for each of them.  These are the non-negative
-!  elements of nijbo, row by row (a sparse matrix).  The loops that read nijbo(k,j) for
-!  many atoms k and one atom j (DIAGG1, DENSIT) copy row j into a work array the length of
-!  numat that is -1 elsewhere: it is small enough to stay in the processor's cache, while
-!  nijbo itself is numat*numat (2.5 GB for 25,000 atoms) and every read of it is a cache miss.
+!  and nf_ij holds nijbo(i,j) (= nijbo(j,i)) for each of them: the non-negative elements of
+!  nijbo, row by row.  The loops that read nijbo(k,j) for many atoms k and one atom j (DIAGG1,
+!  DENSIT, ...) copy row j into a work array the length of numat that is -1 elsewhere, and
+!  read that: it stays in the processor's cache, and each read is a single load.
 !
   integer, dimension (:), allocatable :: &
     nf_ptr,      &
@@ -279,10 +290,10 @@ module MOZYME_C
   integer, allocatable :: &
     nbonds_1(:), ibonds_1(:,:), icocc_1(:), icvir_1(:), ncocc_1(:), ncvir_1(:), &
     nncf_1(:), nncv_1(:), nnce_1(:), nce_1(:), ncf_1(:),  &
-    nijbo_1(:,:), iijj_1(:), iij_1(:), ij_dim_1(:), ijall_1(:), numij_1(:), iorbs_1(:), &
+    sp_ptr_1(:), sp_j_1(:), sp_v_1(:), sp_diag_1(:), iijj_1(:), iij_1(:), ij_dim_1(:), ijall_1(:), numij_1(:), iorbs_1(:), &
     nbonds_2(:), ibonds_2(:,:), icocc_2(:), icvir_2(:), ncocc_2(:), ncvir_2(:), &
     nncf_2(:), nncv_2(:), nnce_2(:), nce_2(:), ncf_2(:),  &
-    nijbo_2(:,:), iijj_2(:), iij_2(:), ij_dim_2(:), ijall_2(:), numij_2(:), iorbs_2(:)
+    sp_ptr_2(:), sp_j_2(:), sp_v_2(:), sp_diag_2(:), iijj_2(:), iij_2(:), ij_dim_2(:), ijall_2(:), numij_2(:), iorbs_2(:)
     double precision, allocatable :: geo_1(:,:), geo_2(:,:), &
     cocc_1(:), cvir_1(:), cocc_2(:), cvir_2(:), xparam_1(:), xparam_2(:), &
     partf_1(:), partp_1(:), f_1(:), p_1(:), pold_1(:), dxyz_1(:), dxyz_2(:), &

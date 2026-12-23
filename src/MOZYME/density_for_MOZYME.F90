@@ -25,7 +25,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
    !
    !***********************************************************************
     use molkst_C, only: numat, mpack, keywrd
-    use MOZYME_C, only : lijbo, nijbo, ncf, ncocc, &
+    use MOZYME_C, only : lijbo, sp_diag, ncf, ncocc, &
       nncf, iorbs, cocc, icocc, nf_ptr, nf_j, nf_ij
     use chanel_C, only: iw
 !$  use omp_lib
@@ -78,7 +78,10 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
     nt = 1
 !$  nt = omp_get_max_threads()
     if (.not. omp_paths) then
-
+    if (lijbo) then
+      allocate (off_t(numat))
+      off_t = -1
+    end if
     do i = 1, nclose_loc
       loop = ncocc(i)
       ja = 0
@@ -87,10 +90,11 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
           j = icocc(jj)
           nj = iorbs(j)
           ka = loop
+          call nijbo_row_in (j, off_t)
           do kk = nncf(i) + 1, nncf(i) + ncf(i)
             k = icocc(kk)
             if (j == k) then
-              l = nijbo (j, k)
+              l = off_t(k)
               do j1 = 1, nj
                 sum = cocc(ja+j1+loop)
                 do k1 = 1, j1
@@ -99,8 +103,8 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
                   p(l) = p(l) + cocc(k2) * sum
                 end do
               end do
-            else if (j > k .and. nijbo (k, j) >= 0) then
-              l = nijbo (k, j)
+            else if (j > k .and. off_t(k) >= 0) then
+              l = off_t(k)
               do j1 = 1, nj
                 sum = cocc(ja+j1+loop)
                 do k1 = 1, iorbs(k)
@@ -112,6 +116,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
             end if
             ka = ka + iorbs(k)
           end do
+          call nijbo_row_out (j, off_t)
           ja = ja + nj
         end do
       else
@@ -261,7 +266,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
       sum = 0.d0
       if (lijbo) then
         do i = 1, numat
-          j = nijbo(i, i) + 1
+          j = sp_diag(i) + 1
           if (iorbs(i) > 0) then
             sum = sum + p(j)
           end if
