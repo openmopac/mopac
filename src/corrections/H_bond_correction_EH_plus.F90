@@ -38,6 +38,8 @@
     double precision :: shortcut = 2.4d0    !  2.4 Angstrom
     double precision :: longcut  = 7.0d0    !  7.0 Angstrom
     double precision :: covcut   = 1.2d0    !  1.2 Angstrom (hb mid point)
+    double precision :: switch_on = 6.5d0   !  6.5 Angstrom: PM7 energy switched off from here to longcut
+    double precision :: t
     logical :: torsion_check_set, torsion_check_set2
     double precision, external :: hb_angle, hb_torsion, hb_r
     torsion_value = 0.d0
@@ -325,6 +327,17 @@
 ! At very large O - O distances, make damping go to zero
 !
         damping = damping*(1.d0 - 1.d0/(1.d0 + exp( -10.d0*(xc_dist/longcut - 1.d0))))
+!
+!  The H-bond search keeps a PM7 H-bond only while X...Y is shorter than longcut (7 Angstroms,
+!  find_H__Y_bonds), where the damping above is still 0.5: the energy stepped by up to about
+!  0.2 kcal/mol when an X...Y distance crossed 7 Angstroms.  Switch the energy off smoothly
+!  between switch_on and longcut instead (a quintic, continuous in value and first and second
+!  derivatives; the gradient follows, being a finite difference of EH_plus).
+!
+        if (xc_dist > switch_on) then
+          t = min((xc_dist - switch_on)/(longcut - switch_on), 1.d0)
+          damping = damping*(1.d0 - t**3*(10.d0 - 15.d0*t + 6.d0*t**2))
+        end if
         XY_dist = hb_r(x(:,1), x(:,5))
 !
 !   angle_cos       = cos(angle between donor-hydrogen-acceptor)

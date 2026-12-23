@@ -1,16 +1,20 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v22.0.6                                **
+ **                              MOPAC v23.2.6                                **
  **                                                                           **
  *******************************************************************************
- **          Digital Object Identifier (DOI): 10.5281/zenodo.6511958          **
- **    Visit the DOI location for information on how to cite this program.    **
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
  *******************************************************************************
 
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE:                                Thu Apr 13 11:25:41 2023  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 08:57:19 2026  *
  *  COMPARE    - Compare two geometries
  *  START_RES  - STARTING RESIDUE NUMBERS DEFINED
  *  Keyword:     START_RES=(1A) 
@@ -160,9 +164,9 @@
 
                     Analysis of Non-Covalent Interactions
 
-          Total non-covalent energy of GEO_DAT system:   -542.54 Kcal/mol
-          Total non-covalent energy of GEO_REF system:   -547.82 Kcal/mol
-                                           Difference:      5.28 Kcal/mol
+          Total non-covalent energy of GEO_DAT system:   -541.12 Kcal/mol
+          Total non-covalent energy of GEO_REF system:   -546.32 Kcal/mol
+                                           Difference:      5.20 Kcal/mol
 
           Number of hydrogen bonds common to both systems:   57
 

@@ -1,16 +1,20 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v22.0.6                                **
+ **                              MOPAC v23.2.6                                **
  **                                                                           **
  *******************************************************************************
- **          Digital Object Identifier (DOI): 10.5281/zenodo.6511958          **
- **    Visit the DOI location for information on how to cite this program.    **
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
  *******************************************************************************
 
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE:                                Wed Aug 16 16:30:52 2023  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 08:57:19 2026  *
  *  COMPARE    - Compare two geometries
  *  GEO_DAT    - DATA SET GEOMETRY IS IN FILE "ADD-H_Bacteriorhodopsin_1AP9.arc"
  *  GEO_REF    - REFERENCE GEOMETRY IS IN FILE "ADD-H_Bacteriorhodopsin_1AT9.arc"
@@ -388,9 +392,9 @@ geo_dat="ADD-H_Bacteriorhodopsin_1AP9.arc" geo_ref="ADD-H_Bacteriorhodopsin_1AT9
 
                     Analysis of Non-Covalent Interactions
 
-          Total non-covalent energy of GEO_DAT system:  -3249.48 Kcal/mol
-          Total non-covalent energy of GEO_REF system:  -3331.64 Kcal/mol
-                                           Difference:     82.16 Kcal/mol
+          Total non-covalent energy of GEO_DAT system:  -3239.68 Kcal/mol
+          Total non-covalent energy of GEO_REF system:  -3320.38 Kcal/mol
+                                           Difference:     80.70 Kcal/mol
 
           Number of hydrogen bonds common to both systems:  187
 
