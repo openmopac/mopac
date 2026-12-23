@@ -33,6 +33,7 @@ macro(add_mopac_test _name _files)
 endmacro()
 
 target_sources(mopac-api-test PRIVATE mopac_api_test.F90)
+target_sources(ewald-core-test PRIVATE ewald_core_test.F90)
 
 add_subdirectory(INDO-dev)
 add_subdirectory(keywords)
@@ -83,6 +84,7 @@ add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops above
 # Small MOZYME tests of solids and COSMO (a few seconds each): point charges beyond CUTOFF (outer1/outer2),
 # dispersion and hydrogen-bond corrections in solids, d orbitals, and MOZYME with COSMO
 add_mopac_test(periodic-mozyme-water "periodic_mozyme_water.mop")
+add_mopac_test(ewald-mozyme-water "ewald_mozyme_water.mop")
 add_mopac_test(periodic-mozyme-h2s "periodic_mozyme_h2s.mop")
 add_mopac_test(mozyme-cosmo-water "mozyme_cosmo_water.mop")
 
@@ -95,6 +97,7 @@ set(HOF_ERROR 0.01)
 set(NUMERIC_FAIL 1)
 
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
+add_test(NAME "ewald-core-test" COMMAND ewald-core-test)
 
 # Medium-size systems (1,000-5,000 atoms), too slow for every pull request: see tests/README.md
 option(MEDIUM_TESTS "Add the medium-size regression tests (label 'medium')" OFF)
