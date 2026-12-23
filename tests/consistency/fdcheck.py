@@ -94,16 +94,11 @@ KNOWN_ISSUES = [
               'tighten then'),
     # #342 (dispersion and H-bond gradients in solids) takes PM7 on LiF from 3.4 to 0.33, PM6-ORG on
     # the water box from 26 to 2.6 and PM6-D3H4 from 7.7 to 0.75; the bounds below fail without it.
-    # With #353 the PM7 Tv gradient of the water box agrees with the small-step FD (conventional
-    # 0.01-0.03, MOZYME up to 0.1; it was 5.3).  But PM7 drops an H-bond when X...Y passes 7 A, where
-    # EH_plus's long-range damping (centred on 7 A) is still 0.5: the energy steps by up to about
-    # 0.2 kcal/mol (water dimer: 0.175).  In this box O28...O43(-1,-1,1) is 7.0036 A, so the
-    # default FD step of Tv1 x crosses it (+0.134 kcal/mol at -0.00485 A) and the FD of Tv1 x, Tv1 y,
-    # Tv2 x, Tv3 x, Tv3 y is off by up to 13.4.  A property of PM7 in molecules too, not of the
-    # gradient; to be fixed in its own PR (a smooth cutoff), then remove max_abs_noisy.
-    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=0.3, max_abs_noisy=14.0,
-         note='PM7 Tv on the 32-water box: up to 0.1 (MOZYME) after #353; the FD crosses the step in the '
-              'energy at PM7\'s 7 A H-bond cutoff (noisy, up to 13.4)'),
+    # With #353 the PM7 Tv gradient of the water box agrees with the FD to 0.22 (it was 5.3), once
+    # PM7's H-bond energy goes to zero smoothly at its 7 A cutoff (it stepped by up to 0.2 kcal/mol
+    # there, so the FD of five Tv components was off by up to 13.4).
+    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=0.3,
+         note='PM7 Tv on the 32-water box: up to 0.22 after #353 and the smooth 7 A H-bond cutoff'),
     dict(id='PM7-Tv-LiF', methods=['PM7'], systems=['lif'], kind='Tv', max_abs=1.0,
          note='PM7 periodic Tv error on rattled LiF: 0.33 with #342 (3.4 without)'),
     dict(id='Hbond-images', methods=['PM7', 'PM6-DH+', 'PM6-D3H4', 'PM6-ORG'], systems=['water_box'],
