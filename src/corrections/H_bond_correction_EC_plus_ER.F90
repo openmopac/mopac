@@ -13,17 +13,24 @@
 ! See the License for the specific language governing permissions and
 ! limitations under the License.
 
-  double precision function EC_plus_ER(D, H, A, q1, q2, EC, ER, d_list, nd_list)
+  double precision function EC_plus_ER(D, H, A, cell_y, q1, q2, EC, ER, d_list, nd_list, d_cell)
 !
 ! Based on "A Transferable H-bonding Correction For Semiempirical Quantum-Chemical Methods",
 ! by Martin Korth, Michal Pitonak, Jan Rezac and Pavel Hobza, J. Chem. Theory Comput., 2010, 6 (1), pp 344:352
 !
+!  The donor D is in the central cell, H is the image nearest D, the acceptor A is in image
+!  cell_y (the one the H-bond search found), and
+!  the neighbours of A (and of its neighbour R1) are the images nearest A (or R1), see
+!  hb_image.  All distances, angles and torsions are taken from these positions.  On exit,
+!  d_list(1:nd_list) holds the atoms the energy depends on and d_cell their images.
+!
   use common_arrays_C, only: coord, nat, nbonds, ibonds
-  use molkst_C, only : Rab
   use parameters_C, only : dh2_a_parameters
   use funcon_C, only : pi, a0, eV, fpc_9
   implicit none
-  integer :: D, H, A, R1, R2, R3, C_of_CO, i, nH, nC, nO, nN, N_of_HNCO, ii, nd_list, d_list(8)
+  integer :: cell_y(3), D, H, A, R1, R2, R3, C_of_CO, i, nH, nC, nO, nN, N_of_HNCO, ii, nd_list, d_list(20), &
+    d_cell(3,20), cell_h(3), cell_a(3), cell_r1(3), cell_r2(3), cell_r3(3), cell_i(3), cell_c(3), cell_n(3)
+  double precision :: x_d(3), x_h(3), x_a(3), x_r1(3), x_r2(3), x_r3(3), x_i(3), x_c(3), x_n(3), Rab
   double precision :: q1, q2, EC, ER
   double precision :: angle_cos, r, torsion_check, angle, angle2_shift, &
     angle2_shift_2, torsion_shift, angle2_cos, angle2, angle2_cos_2, &
@@ -31,8 +38,7 @@
     torsion_cos_2, unit_part, attraction, torsion_correct, &
     expo, repulsion, rep_pre, rep_exp, c, sum, multiplier_a, sum_max
   logical :: torsion_check_set, peptide, torsion_check_set2, first = .true.
-  double precision, external :: truncation
-  logical, external :: connected
+  double precision, external :: truncation, hb_angle, hb_torsion, hb_r
   save :: first
   if (first) then
     first = .false.
@@ -56,10 +62,17 @@
 !
 !  First angle
 !
-    call bangle (coord, D, H, A, angle)
+    x_d = coord(:, D)
+    call hb_image(coord, H, x_d, cell_h, x_h)
+    cell_a = cell_y
+    call hb_pos(coord, A, cell_a, x_a)
+    angle = hb_angle(x_d, x_h, x_a)
     d_list(1) = D
     d_list(2) = H
     d_list(3) = A
+    d_cell(:,1) = 0
+    d_cell(:,2) = cell_h
+    d_cell(:,3) = cell_a
     nd_list = 3
     angle_cos = -cos(angle)
     if (angle_cos < 0.d0) return
@@ -91,6 +104,7 @@
             nC = 0
             nO = 0
             nN = 0
+            N_of_HNCO = 0
             do i = 1, 3
               if (nat(ibonds(i,C_of_CO)) == 1) nH = nH +1
               if (nat(ibonds(i,C_of_CO)) == 6) nC = nC +1
@@ -106,10 +120,13 @@
 !  Check that H-N-C-O exists and is trans
 !
               nH = 0
+              call hb_image(coord, C_of_CO, x_a, cell_c, x_c)
+              call hb_image(coord, N_of_HNCO, x_c, cell_n, x_n)
               do i = 1, nbonds(N_of_HNCO)
                 if (nat(ibonds(i,N_of_HNCO)) == 1) then
                   nH = nH + 1
-                  call dihed (coord, A, C_of_CO, N_of_HNCO, ibonds(i,N_of_HNCO), sum)
+                  call hb_image(coord, ibonds(i,N_of_HNCO), x_n, cell_i, x_i)
+                  sum = hb_torsion(x_a, x_c, x_n, x_i)
                   sum = min(sum, 2*pi - sum)
                   if (sum > 0.5d0*pi) peptide = .true.
                 end if
@@ -143,59 +160,87 @@
     R1 = 0
     if (nbonds(A) == 1) then
       R1 = ibonds(1,A)
+      call hb_image(coord, R1, x_a, cell_r1, x_r1)
       sum_max = 0.d0
       do ii = 1, nbonds(R1)
         i = ibonds(ii,R1)
 !  if (i == A) cycle
-       if ( .not. connected(i, H, 1000.d0**2)) return
+        call hb_image(coord, i, x_r1, cell_i, x_i)
+        Rab = hb_r(x_i, x_h)
+        if (Rab >= 1000.d0) return
         if (sum_max < Rab) then
           R2 = i
+          x_r2 = x_i
+          cell_r2 = cell_i
           sum_max = Rab
         end if
       end do
       R3 = H
+      x_r3 = x_h
+      cell_r3 = cell_h
     else if (nbonds(A) == 2) then
       sum_max = 0.d0
       do ii = 1, nbonds(A)
         i = ibonds(ii,A)
-        if ( .not. connected(i, H, 1000.d0**2)) return
+        call hb_image(coord, i, x_a, cell_i, x_i)
+        Rab = hb_r(x_i, x_h)
+        if (Rab >= 1000.d0) return
         if (sum_max < Rab) then
           sum_max = Rab
           R1 = i
+          x_r1 = x_i
+          cell_r1 = cell_i
         end if
       end do
       do ii = 1, nbonds(A)
         i = ibonds(ii,A)
         if (i == R1) cycle
         R2 = i
+        call hb_image(coord, i, x_a, cell_r2, x_r2)
       end do
       R3 = H
+      x_r3 = x_h
+      cell_r3 = cell_h
     else if (nbonds(A) == 3) then
       sum_max = 0.d0
       do ii = 1, nbonds(A)
         i = ibonds(ii,A)
-        if ( .not. connected(i, H, 1000.d0**2)) return
+        call hb_image(coord, i, x_a, cell_i, x_i)
+        Rab = hb_r(x_i, x_h)
+        if (Rab >= 1000.d0) return
         if (sum_max < Rab) then
           sum_max = Rab
           R1 = i
+          x_r1 = x_i
+          cell_r1 = cell_i
         end if
       end do
       sum_max = 0.d0
       do ii = 1, nbonds(A)
         i = ibonds(ii,A)
         if (i == R1) cycle
-        if ( .not. connected(i, H, 1000.d0**2)) return
+        call hb_image(coord, i, x_a, cell_i, x_i)
+        Rab = hb_r(x_i, x_h)
+        if (Rab >= 1000.d0) return
         if (sum_max < Rab) then
           sum_max = Rab
           R2 = i
+          x_r2 = x_i
+          cell_r2 = cell_i
         end if
       end do
       do ii = 1, nbonds(A)
         i = ibonds(ii,A)
         if (i == R1 .or. i == R2) cycle
         R3 = i
+        call hb_image(coord, i, x_a, cell_r3, x_r3)
       end do
-      if (torsion_check_set) call dihed (coord, R2, R1, A, R3, torsion2)
+!
+!  torsion2 is only defined for an NR3 acceptor (it had been used uninitialized for other
+!  three-coordinate acceptors, such as H3O+)
+!
+      torsion2 = 0.d0
+      if (torsion_check_set) torsion2 = hb_torsion(x_r2, x_r1, x_a, x_r3)
       torsion_check = torsion2
       if (torsion_check <   -pi) torsion_check = torsion_check + 2.d0*pi
       if (torsion_check >    pi) torsion_check = torsion_check - 2.d0*pi
@@ -215,9 +260,10 @@
 !
 ! second angle
 !
-    call bangle (coord, R1, A, H, angle2)
+    angle2 = hb_angle(x_r1, x_a, x_h)
     nd_list = nd_list + 1
     d_list(nd_list) = R1
+    d_cell(:,nd_list) = cell_r1
     angle2_cos = cos(angle2_shift - angle2)
     angle2_cos_2 = cos(angle2_shift_2 - angle2)
     if (angle2_cos_2 > angle2_cos) angle2_cos = angle2_cos_2
@@ -226,9 +272,18 @@
 ! torsion angle
 ! correction of NR3 torsion angle for through-bond case
 !
-      call dihed (coord, R2, R1, A, H, torsion_ref)
+      torsion_ref = hb_torsion(x_r2, x_r1, x_a, x_h)
       nd_list = nd_list + 1
       d_list(nd_list) = R2
+      d_cell(:,nd_list) = cell_r2
+      if (torsion_check_set .and. nbonds(A) == 3) then
+!
+!  The NR3 torsion depends on R3 as well
+!
+        nd_list = nd_list + 1
+        d_list(nd_list) = R3
+        d_cell(:,nd_list) = cell_r3
+      end if
       torsion_correct = torsion_ref
       if (torsion_correct < -pi) torsion_correct = torsion_correct + 2.d0*pi
       if (torsion_correct >  pi) torsion_correct = torsion_correct - 2.d0*pi
@@ -262,9 +317,10 @@
         torsion_cos_2 = cos(torsion_2)
         if (torsion_cos_2 > torsion_cos) torsion_cos = torsion_cos_2
       end if
-      if ( .not. connected(A, H, 1000.d0**2)) return
-      r = Rab
-      if ( .not. connected(R1, H, 1000.d0**2)) return
+      r = hb_r(x_a, x_h)
+      if (r >= 1000.d0) return
+      Rab = hb_r(x_r1, x_h)
+      if (Rab >= 1000.d0) return
       if (torsion_check_set2 .and. r > Rab) torsion_cos = -1.d0
       if (torsion_cos <= 0.0) return
 !

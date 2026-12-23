@@ -13,10 +13,14 @@
 ! See the License for the specific language governing permissions and
 ! limitations under the License.
 
-  double precision function EH_plus(i, hblist, max_h_bonds, nrbondsa, nrbondsb)
+  double precision function EH_plus(i, hblist, max_h_bonds, nrbondsa, nrbondsb, x)
 !
 !  Third-Generation Hydrogen-Bonding Corrections for Semiempirical QM Methods and Force Fields
 !  Martin Korth, J. Chem. Theory Comput., 2010, 6 (12), pp 3808-3816
+!
+!  x(:, m) is the position of atom hblist(i, m), in the image given by eh_plus_sites: all the
+!  distances, angles and torsions are taken from x, so that in a solid they belong to one
+!  H-bond, whichever cell faces it crosses.
 !
     use common_arrays_C, only : nat
     use molkst_C, only : method_PM7
@@ -24,6 +28,7 @@
   !  use parameters_C, only : par8, par9
     implicit none
     integer, intent (in) :: max_h_bonds, i, hblist(max_h_bonds,10), nrbondsa(max_h_bonds), nrbondsb(max_h_bonds)
+    double precision, intent (in) :: x(3,9)
     double precision :: angle_cos, angle, torsion_check, & ! weight_956, &
       angle2_shift, angle2_shift_2, torsion_shift, angle2, torsion_check_bac, &
       angle2_cos, angle2_cos_2, torsion_correct, torsion_value, torsion_cos, torsion_value_2, &
@@ -34,7 +39,7 @@
     double precision :: longcut  = 7.0d0    !  7.0 Angstrom
     double precision :: covcut   = 1.2d0    !  1.2 Angstrom (hb mid point)
     logical :: torsion_check_set, torsion_check_set2
-    double precision, external :: torsion, distance
+    double precision, external :: hb_angle, hb_torsion, hb_r
     torsion_value = 0.d0
     torsion_shift = 0.d0
     angle2_shift = 0.d0
@@ -53,7 +58,7 @@
     EH_plus = 0.d0
     if (hblist(i, 10) /= -666) then
 ! first angle
-      angle_cos = -cos(angle(hblist(i, 1), hblist(i, 9), hblist(i, 5)))   !  cos(pi-angle)
+      angle_cos = -cos(hb_angle(x(:,1), x(:,9), x(:,5)))   !  cos(pi-angle)
       if (angle_cos <= 0) return
 ! get target angles for hblist(i, 1)
 ! - no explicit lone pair representation to keep gradient simpler
@@ -100,7 +105,7 @@
 ! extrapolation between tetragonal and planar NR3 group
 !
       if (torsion_check_set) then
-        torsion_check = torsion(hblist(i, 3), hblist(i, 2), hblist(i, 1), hblist(i, 4))   !  torsion2
+        torsion_check = hb_torsion(x(:,3), x(:,2), x(:,1), x(:,4))   !  torsion2
         if (torsion_check <= -pi) torsion_check = torsion_check  +  2.d0 * pi
         if (torsion_check > pi) torsion_check = torsion_check - 2.d0 * pi
         if (torsion_check < 0) then
@@ -117,13 +122,13 @@
         torsion_check = torsion_check_bac ! restore sign
       end if
 ! second angle
-      angle2 = angle(hblist(i, 2), hblist(i, 1), hblist(i, 9))  !angle2
+      angle2 = hb_angle(x(:,2), x(:,1), x(:,9))  !angle2
       angle2_cos = cos(angle2_shift - angle2)
       angle2_cos_2 = cos(angle2_shift_2 - angle2)
       if (angle2_cos_2 > angle2_cos) angle2_cos = angle2_cos_2
       if (angle2_cos <= 0.d0) return
 ! torsion angle
-      torsion_correct = torsion(hblist(i, 3), hblist(i, 2), hblist(i, 1), hblist(i, 9))   !  torsion1
+      torsion_correct = hb_torsion(x(:,3), x(:,2), x(:,1), x(:,9))   !  torsion1
       if (torsion_correct <= -pi) torsion_correct = torsion_correct + 2.d0 * pi
       if (torsion_correct  >  pi) torsion_correct = torsion_correct - 2.d0 * pi
       if ((.not.torsion_check_set2) .or. (abs(torsion_correct*180.d0/pi) > 90.d0)) then
@@ -157,7 +162,7 @@
         torsion_cos_2 = cos(torsion_value_2)
         if (torsion_cos_2 > torsion_cos) torsion_cos = torsion_cos_2
       end if
-      if (distance(hblist(i, 9), hblist(i, 1)) > distance(hblist(i, 9), hblist(i, 2)) .and. torsion_check_set2) &
+      if (hb_r(x(:,9), x(:,1)) > hb_r(x(:,9), x(:,2)) .and. torsion_check_set2) &
         torsion_cos = 0.d0
       if (hblist(i, 3) == hblist(i, 4) .or. hblist(i, 9) == hblist(i, 4)) torsion_cos = 1.d0
       if (torsion_cos < 0) return
@@ -192,7 +197,7 @@
       end if
 ! extrapolation between tetragonal and planar NR3 group
       if (torsion_check_set) then
-        torsion_check = torsion(hblist(i, 7), hblist(i, 6), hblist(i, 5), hblist(i, 8))  !torsion2_new
+        torsion_check = hb_torsion(x(:,7), x(:,6), x(:,5), x(:,8))  !torsion2_new
         if (torsion_check <= -pi) torsion_check = torsion_check + 2.d0 * pi
         if (torsion_check  >  pi) torsion_check = torsion_check - 2.d0 * pi
         if (torsion_check < 0) then
@@ -209,7 +214,7 @@
         torsion_check = torsion_check_bac ! restore sign
       end if
 ! second angle
-      angle2 = angle(hblist(i, 6), hblist(i, 5), hblist(i, 9))   ! angle2_new
+      angle2 = hb_angle(x(:,6), x(:,5), x(:,9))   ! angle2_new
 !
 !  Patch - as angle approaches 180 degrees, reduce the weight of this term.
 !
@@ -219,7 +224,7 @@
       if (angle2_cos_2_new > angle2_cos_new) angle2_cos_new = angle2_cos_2_new
       if (angle2_cos_new <= 0.d0) return
 ! torsion angle
-      torsion_correct = torsion(hblist(i, 7), hblist(i, 6), hblist(i, 5), hblist(i, 9))   ! torsion1_new
+      torsion_correct = hb_torsion(x(:,7), x(:,6), x(:,5), x(:,9))   ! torsion1_new
       if (torsion_correct <= -pi) torsion_correct = torsion_correct  +  2.d0 * pi
       if (torsion_correct > pi) torsion_correct = torsion_correct - 2.d0 * pi
       if ((.not.torsion_check_set2) .or. (abs(torsion_correct*180.d0/pi) > 90.d0)) then
@@ -251,7 +256,7 @@
         torsion_cos_2_new = cos(torsion_value_2)
         if (torsion_cos_2_new > torsion_cos_new)torsion_cos_new = torsion_cos_2_new
       end if
-      if (distance(hblist(i, 9), hblist(i, 5)) > distance(hblist(i, 9), hblist(i, 6)) .and. torsion_check_set2) &
+      if (hb_r(x(:,9), x(:,5)) > hb_r(x(:,9), x(:,6)) .and. torsion_check_set2) &
         torsion_cos_new = 0.d0
       if (hblist(i, 7) == hblist(i, 8) .or. hblist(i, 9) == hblist(i, 8)) torsion_cos_new = 1.d0
    !   if (torsion_cos_new < 0.d0) return
@@ -287,8 +292,8 @@
 !
 ! damping 1.d0/(1.d0 + exp( -60.d0*(x/2.65d0 - 1.d0)))
 !
-      ha_dist = distance(hblist(i, 9), hblist(i, 1))
-      hb_dist = distance(hblist(i, 9), hblist(i, 5))
+      ha_dist = hb_r(x(:,9), x(:,1))
+      hb_dist = hb_r(x(:,9), x(:,5))
       xc_dist = min(ha_dist, hb_dist)
 
 ! energies
@@ -309,7 +314,7 @@
           damping = 1.d0
         end if
 ! y-x damping
-        xc_dist = distance(hblist(i, 1), hblist(i, 5))
+        xc_dist = hb_r(x(:,1), x(:,5))
 
 !
 ! Make damping a function of the O - O distance
@@ -320,7 +325,7 @@
 ! At very large O - O distances, make damping go to zero
 !
         damping = damping*(1.d0 - 1.d0/(1.d0 + exp( -10.d0*(xc_dist/longcut - 1.d0))))
-        XY_dist = distance(hblist(i, 1), hblist(i, 5))
+        XY_dist = hb_r(x(:,1), x(:,5))
 !
 !   angle_cos       = cos(angle between donor-hydrogen-acceptor)
 !   angle2_cos      = cos(difference between optimum DA-D-H and actual DA-D-H angle)
@@ -344,15 +349,50 @@
 ! y-h damping
       damping = 1.d0 - 1.d0/(1.d0 + exp( -60.d0*(xc_dist/covcut - 1.d0)))
 ! y-x damping
-      xc_dist = distance(hblist(i, 1), hblist(i, 5))
+      xc_dist = hb_r(x(:,1), x(:,5))
 
 ! short range
       damping = damping/(1.d0 + exp( -100.d0*(xc_dist/shortcut - 1.d0)))
 ! long range
       damping = damping*(1.d0 - 1.d0/(1.d0 + exp( -10.d0*(xc_dist/longcut - 1.d0))))
-        EH_plus = scale_c/distance(hblist(i, 1), hblist(i, 5))**2.d0* &
+        EH_plus = scale_c/hb_r(x(:,1), x(:,5))**2.d0* &
         angle_cos**2*angle2_cos**2*torsion_cos**2*angle2_cos_new**2*torsion_cos_new**2*hartree2kcal*damping
       end if
     end if
     return
   end function EH_plus
+  subroutine eh_plus_sites(i, hblist, max_h_bonds, nrbondsa, nrbondsb, cell_y, x, cells)
+!
+!  The positions x(:, m) of the atoms hblist(i, m) of H-bond i that EH_plus uses, and their
+!  cell images (0 in a molecule).  The donor X, hblist(i, 1), is in the central cell and the
+!  acceptor Y (column 5) in image cell_y, the one the H-bond search found; every other atom
+!  is the image nearest to the atom it is found from: H (9) and the neighbours of X (2-4)
+!  from X, those of Y (6-8) from Y, and
+!  the atoms in columns 3 and 7 from columns 2 and 6 when X or Y has only one neighbour
+!  (then they are neighbours of that neighbour; see setup_DH_Plus).  These are the images in
+!  which the H-bond search and setup_DH_Plus found them.
+!
+    use common_arrays_C, only : coord
+    implicit none
+    integer, intent (in) :: max_h_bonds, i, hblist(max_h_bonds,10), nrbondsa(max_h_bonds), nrbondsb(max_h_bonds), &
+      cell_y(3)
+    double precision, intent (out) :: x(3,9)
+    integer, intent (out) :: cells(3,9)
+    integer :: n, m, k, ref(9)
+    integer, parameter :: order(7) = (/9, 2, 4, 3, 6, 8, 7/)
+    ref = 1
+    ref(6:8) = 5
+    if (nrbondsa(i) == 1) ref(3) = 2
+    if (nrbondsb(i) == 1) ref(7) = 6
+    x = 0.d0
+    cells = 0
+    x(:,1) = coord(:, hblist(i, 1))
+    cells(:,5) = cell_y
+    call hb_pos(coord, hblist(i, 5), cell_y, x(:,5))
+    do n = 1, 7
+      m = order(n)
+      k = hblist(i, m)
+      if (k <= 0) cycle
+      call hb_image(coord, k, x(:, ref(m)), cells(:, m), x(:, m))
+    end do
+  end subroutine eh_plus_sites

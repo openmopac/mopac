@@ -143,12 +143,10 @@
         g_hb = 0.d0
 !
 !  hbsimple puts each atom's gradient in the cell image the atom was taken from.
-!  Its gradient is in hartree/bohr, but dxyz_temp is converted below with 2*au_to_kcal,
-!  the factor that suits gdisp's terms, so hbsimple's gradient needs 1/(2*a0) to end up
-!  in kcal/mol/Angstrom (the factor 2 alone made it 2*a0 = 1.058 times too large).
+!  Its gradient is in hartree/bohr, as gdisp's is.
 !
         call hbsimple(numat, nat, coord, hbscale, ehb, l_grad, g_hb)
-        dxyz_temp = dxyz_temp + g_hb*(0.5d0/a0)
+        dxyz_temp = dxyz_temp + g_hb
         deallocate(g_hb)
       else
         ehb = 0.d0
@@ -157,12 +155,17 @@
       dftd3  = E_disp + E_hb
       if(l_grad)then
         call gdisp(r0ab, rs6, alp6, c6ab, s6, s18,mxc, r2r4, rcov, rs8, alp8, dxyz_temp)
-        dxyz = dxyz + 2.d0*dxyz_temp*au_to_kcal
+!
+!  dxyz_temp is in hartree/bohr: au_to_kcal converts hartree to kcal/mol, and 1/a0
+!  bohr^(-1) to Angstrom^(-1).  (The factor had been 2*au_to_kcal, which made every D3
+!  gradient 2*a0 = 1.058 times too large.)
+!
+        dxyz = dxyz + dxyz_temp*(au_to_kcal/a0)
         if (index(keywrd, " DERIV") > 0) then
           write (iw, '(/16X,a)')"GRIMME'S D3 CORRECTIONS"
           write (iw, '(" NUMBER  ATOM  ",5X,"X",12X,"Y",12X,"Z",/)')
           write (iw, '(I6,4x,a2,F13.6,2F13.6)') (i, elemnt(nat(i)), &
-            sum(dxyz_temp(:,(i - 1)*l123 + 1:i*l123), dim=2)*2.d0*au_to_kcal, i = 1,numat)
+            sum(dxyz_temp(:,(i - 1)*l123 + 1:i*l123), dim=2)*(au_to_kcal/a0), i = 1,numat)
         end if
       end if
       coord(:,:numat) = store_coord

@@ -72,7 +72,9 @@ MOZYME_DEFAULT_SCFCRT = 1e-2
 # failing case is an expected failure ("xfail") if every failing coordinate matches one entry:
 # all given keys must match; 'kind' is 'Tv' or 'atom' (None: either); 'builds' restricts the
 # entry to builds with those labels (as given to --mopac label=path). The error must also stay
-# within the bound max_abs, or max_rel*|analytic|: a known issue that grows is a failure.
+# within the bound max_abs, or max_rel*|analytic|: a known issue that grows is a failure. A
+# "noisy" coordinate (the two FD steps disagree, e.g. a step in the energy within the FD step)
+# is bounded by max_abs_noisy instead, where an entry gives it.
 KNOWN_ISSUES = [
     # The NDDO core's periodic gradient error (Tv about 3 on rattled LiF, 0.35-0.4 on the water box) is
     # fixed by #351 for the conventional SCF: Tv 0.016-0.26 and atoms below 0.1 for PM6, AM1 and RM1.
@@ -92,9 +94,16 @@ KNOWN_ISSUES = [
               'tighten then'),
     # #342 (dispersion and H-bond gradients in solids) takes PM7 on LiF from 3.4 to 0.33, PM6-ORG on
     # the water box from 26 to 2.6 and PM6-D3H4 from 7.7 to 0.75; the bounds below fail without it.
-    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=8.0,
-         note='PM7 periodic Tv error on the 32-water box (5.3 with #342; #342 removes a missing dispersion '
-              'Tv term that partly cancelled K3, so it rises from 2.8)'),
+    # With #353 the PM7 Tv gradient of the water box agrees with the small-step FD (conventional
+    # 0.01-0.03, MOZYME up to 0.1; it was 5.3).  But PM7 drops an H-bond when X...Y passes 7 A, where
+    # EH_plus's long-range damping (centred on 7 A) is still 0.5: the energy steps by up to about
+    # 0.2 kcal/mol (water dimer: 0.175).  In this box O28...O43(-1,-1,1) is 7.0036 A, so the
+    # default FD step of Tv1 x crosses it (+0.134 kcal/mol at -0.00485 A) and the FD of Tv1 x, Tv1 y,
+    # Tv2 x, Tv3 x, Tv3 y is off by up to 13.4.  A property of PM7 in molecules too, not of the
+    # gradient; to be fixed in its own PR (a smooth cutoff), then remove max_abs_noisy.
+    dict(id='PM7-Tv', methods=['PM7'], systems=['water_box'], kind='Tv', max_abs=0.3, max_abs_noisy=14.0,
+         note='PM7 Tv on the 32-water box: up to 0.1 (MOZYME) after #353; the FD crosses the step in the '
+              'energy at PM7\'s 7 A H-bond cutoff (noisy, up to 13.4)'),
     dict(id='PM7-Tv-LiF', methods=['PM7'], systems=['lif'], kind='Tv', max_abs=1.0,
          note='PM7 periodic Tv error on rattled LiF: 0.33 with #342 (3.4 without)'),
     dict(id='Hbond-images', methods=['PM7', 'PM6-DH+', 'PM6-D3H4', 'PM6-ORG'], systems=['water_box'],
@@ -226,7 +235,11 @@ def match_known(case, bad, build):
             continue
         if k.get('kind') and any(r['kind'] != k['kind'] for r in bad):
             continue
-        if any(abs(r['diff']) > max(k.get('max_abs', 0.0), k.get('max_rel', 0.0)*abs(r['analytic'])) for r in bad):
+        def bound(r):
+            if r['status'] == 'noisy' and 'max_abs_noisy' in k:
+                return k['max_abs_noisy']
+            return max(k.get('max_abs', 0.0), k.get('max_rel', 0.0)*abs(r['analytic']))
+        if any(abs(r['diff']) > bound(r) for r in bad):
             continue
         return k['id']
     return None
