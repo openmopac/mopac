@@ -1891,7 +1891,7 @@
       double precision , intent(out) :: diff
       double precision , intent(out) :: maxu
       double precision , intent(in) :: btol
-      logical , intent(out) :: last
+      logical , intent(inout) :: last
       double precision , intent(in) :: ua(norbs,norbs)
       double precision , intent(in) :: ub(norbs,norbs)
       double precision , intent(inout) :: uab(norbs,norbs)
@@ -2640,7 +2640,7 @@
       integer , intent(in) :: nclose
       double precision , intent(out) :: diff
       double precision , intent(in) :: atol
-      logical , intent(out) :: last
+      logical , intent(inout) :: last
       double precision  :: u(norbs,norbs)
       double precision , intent(inout) :: uold(norbs,norbs)
       double precision , intent(in) :: g(norbs,norbs)
