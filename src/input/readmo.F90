@@ -65,7 +65,8 @@
         i4, j4, ir_temp, l_iw, from_data_set = 14, i_loop, setpi_limit = 50
       integer, external :: quoted
 #ifdef _OPENMP
-      integer :: num_threads, default_num_threads
+      integer :: num_threads
+      integer, save :: default_num_threads = 0
       integer, external :: omp_get_max_threads
 #endif
       double precision, dimension(40) :: value
@@ -793,10 +794,17 @@
       write (iw, &
       '(/24X,A,'' CALCULATION RESULTS'',2/1X,15(''*****''),''****'' )') "     "//trim(caltyp)
 !
-! Set thread options for each job using OpenMP API
+! Set thread options for each job using OpenMP API.  Without THREADS=n, use the number of threads in the
+! environment variable OMP_NUM_THREADS, or one thread if it is not set: most calculations are small, and
+! more threads would not make them faster.  The default is worked out only once, before the first call of
+! omp_set_num_threads, so that THREADS=n in one job does not change the default of the jobs after it.
 !
 #ifdef _OPENMP
-      default_num_threads = omp_get_max_threads()
+      if (default_num_threads == 0) then
+        call get_environment_variable("OMP_NUM_THREADS", length=i)
+        default_num_threads = 1
+        if (i > 0) default_num_threads = omp_get_max_threads()
+      end if
       i = index(keywrd, " THREADS")
       if (i > 0) then
         num_threads = nint(reada(keywrd, i))

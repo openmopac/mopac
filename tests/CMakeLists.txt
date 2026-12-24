@@ -97,6 +97,12 @@ add_mopac_test(erratic-3 "erratic3.mop")
 set(HOF_ERROR 0.01)
 set(NUMERIC_FAIL 1)
 
+# One thread unless THREADS=n or OMP_NUM_THREADS asks for more
+if(THREADS_KEYWORD AND OpenMP_FOUND)
+  add_test(NAME "default-threads" COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/default_threads.py
+           ${CMAKE_BINARY_DIR}/mopac${CMAKE_EXECUTABLE_SUFFIX})
+endif()
+
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
 add_test(NAME "ewald-core-test" COMMAND ewald-core-test)
 
