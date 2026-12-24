@@ -1,0 +1,234 @@
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 11)             Fri Dec 18 22:10:00 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  EF         - USE EF ROUTINE FOR MINIMUM SEARCH
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  CYCLES=    - DO A MAXIMUM OF 1 STEPS
+ *  OUTPUT     - REDUCED OUTPUT: THE SYSTEM HAS MORE THAN 5 ATOMS
+ *               (USE LARGE FOR FULL OUTPUT, OUTPUT=n TO CHANGE THE LIMIT,
+ *                OR OUTPUT(letters) TO CHOOSE WHAT IS PRINTED)
+ *******************************************************************************
+PM7 CYCLES=1 OUTPUT=5 EF
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer EF
+
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: C2 H6 O  =     9 atoms
+
+
+
+      MOLECULAR POINT GROUP   :   Cs  
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 10
+
+
+          Geometry optimization using EF
+
+          DIAGONAL MATRIX USED AS START HESSIAN
+
+ CYCLE:     1 TIME:   0.008 TIME LEFT:  2.00D  GRAD.:    29.811 HEAT: -54.49849
+
+          EXCESS NUMBER OF OPTIMIZATION CYCLES
+
+
+          CURRENT VALUE OF GRADIENT NORM =   34.484580
+
+          CURRENT VALUE OF GEOMETRY
+
+ PM7 CYCLES=1 OUTPUT=5 EF
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer EF
+  C     0.01527291 +1   0.01916500 +1  -0.00000002 +1
+  C     1.53644916 +1  -0.01509394 +1   0.00000007 +1
+  O     2.03479863 +1   1.32634868 +1  -0.00000005 +1
+  H    -0.37776233 +1  -1.02556544 +1   0.00000002 +1
+  H    -0.37901967 +1   0.51347112 +1   0.86473268 +1
+  H    -0.37900557 +1   0.51343439 +1  -0.86473273 +1
+  H     1.90624564 +1  -0.51789576 +1   0.91518184 +1
+  H     1.90623143 +1  -0.51785861 +1  -0.91518175 +1
+  H     3.02341056 +1   1.30490833 +1   0.00000000 +1
+
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 11)             Fri Dec 18 22:10:00 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  LBFGS      - USE THE LBFGS GEOMETRY OPTIMIZER
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  CYCLES=    - DO A MAXIMUM OF 1 STEPS
+ *  OUTPUT     - REDUCED OUTPUT: THE SYSTEM HAS MORE THAN 5 ATOMS
+ *               (USE LARGE FOR FULL OUTPUT, OUTPUT=n TO CHANGE THE LIMIT,
+ *                OR OUTPUT(letters) TO CHOOSE WHAT IS PRINTED)
+ *******************************************************************************
+PM7 CYCLES=1 OUTPUT=5 LBFGS
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer LBFGS
+
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: C2 H6 O  =     9 atoms
+
+
+
+      MOLECULAR POINT GROUP   :   Cs  
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 10
+
+
+          Geometry optimization using L-BFGS
+ CYCLE:     1 TIME:   0.000 TIME LEFT:  2.00D  GRAD.:    29.811 HEAT: -54.49849
+
+                    NUMBER OF CYCLES EXCEEDED.  NOW GOING TO FINAL
+
+
+
+           - THE CALCULATION IS BEING DUMPED TO DISK
+             RESTART IT USING THE KEYWORD "RESTART"
+
+
+          CURRENT VALUE OF HEAT OF FORMATION =    -54.498486
+ PM7 CYCLES=1 OUTPUT=5 LBFGS
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer LBFGS
+  C     0.00000000 +1   0.00000000 +1   0.00000000 +1
+  C     1.54000000 +1   0.00000000 +1   0.00000000 +1
+  O     2.05000000 +1   1.33000000 +1   0.00000000 +1
+  H    -0.38000000 +1  -1.03000000 +1   0.00000000 +1
+  H    -0.38000000 +1   0.52000000 +1   0.90000000 +1
+  H    -0.38000000 +1   0.52000000 +1  -0.90000000 +1
+  H     1.90000000 +1  -0.52000000 +1   0.90000000 +1
+  H     1.90000000 +1  -0.52000000 +1  -0.90000000 +1
+  H     3.02000000 +1   1.30000000 +1   0.00000000 +1
+
+
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 11)             Fri Dec 18 22:10:00 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  BFGS       - USE THE BFGS GEOMETRY OPTIMIZER
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  CYCLES=    - DO A MAXIMUM OF 1 STEPS
+ *  OUTPUT     - REDUCED OUTPUT: THE SYSTEM HAS MORE THAN 5 ATOMS
+ *               (USE LARGE FOR FULL OUTPUT, OUTPUT=n TO CHANGE THE LIMIT,
+ *                OR OUTPUT(letters) TO CHOOSE WHAT IS PRINTED)
+ *******************************************************************************
+PM7 CYCLES=1 OUTPUT=5 BFGS
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer BFGS
+
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: C2 H6 O  =     9 atoms
+
+
+
+      MOLECULAR POINT GROUP   :   Cs  
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 10
+
+
+          Geometry optimization using BFGS
+ CYCLE:     1 TIME:   0.000 TIME LEFT:  2.00D  GRAD.:    20.273 HEAT: -54.97916
+                    THERE IS NOT ENOUGH TIME FOR ANOTHER CYCLE
+                              NOW GOING TO FINAL
+
+
+          - - - - - - - TIME UP - - - - - - -
+
+
+
+
+           - THE CALCULATION IS BEING DUMPED TO DISK
+             RESTART IT USING THE KEYWORD "RESTART"
+
+
+          CURRENT VALUE OF HEAT OF FORMATION =  -54.979161
+ PM7 CYCLES=1 OUTPUT=5 BFGS
+ Ethanol: optimization stopped at CYCLES=1, reduced output (OUTPUT=5): the geometry must still be printed
+ Optimizer BFGS
+  C     0.01730457 +1   0.00963945 +1   0.00543327 +1
+  C     1.53279164 +1  -0.01419354 +1   0.00543327 +1
+  O     2.03903166 +1   1.32079612 +1   0.00564213 +1
+  H    -0.37452039 +1  -1.01865166 +1   0.00801457 +1
+  H    -0.37442616 +1   0.51352844 +1   0.89193247 +1
+  H    -0.37418939 +1   0.51250106 +1  -0.88807951 +1
+  H     1.92327128 +1  -0.51417611 +1   0.92502137 +1
+  H     1.91030198 +1  -0.50810518 +1  -0.90743393 +1
+  H     3.02652184 +1   1.30654046 +1   0.01013612 +1
+
+
+ ******************************************************************************
+ *                                                                            *
+ *     Error and normal termination messages reported in this calculation     *
+ *                                                                            *
+ * EXCESS NUMBER OF OPTIMIZATION CYCLES                                       *
+ * JOB ENDED NORMALLY                                                         *
+ *                                                                            *
+ ******************************************************************************
+
+
+
+ TOTAL JOB TIME:             0.03 SECONDS
+
+ == MOPAC DONE ==

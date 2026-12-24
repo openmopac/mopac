@@ -24,7 +24,8 @@
       sz, ss2, maxtxt, E_disp, E_hb, E_hh, l_normal_html, &
       no_pKa, nalpha_open, nbeta_open, use_ref_geo, N_Hbonds, caltyp, &
       hpress, nsp2_corr, Si_O_H_corr, sum_dihed, atheat, &
-      prt_gradients, prt_coords, prt_cart, prt_pops, prt_charges, pdb_label, backslash
+      prt_gradients, prt_coords, prt_cart, prt_pops, prt_charges, pdb_label, backslash, &
+      prt_eigenvalues, prt_bonds, l_reduced_output
 !
       use MOZYME_C, only : icocc, icvir, ncocc, ncvir, nvirtual, noccupied, &
       & nnce, nncf, cocc, cvir, ncf, nce,  cocc_dim, &
@@ -518,6 +519,8 @@
       end do
       call gmetry (geo, coord)
       if (lprtgra .and. gnorm > 0.2d0) call prt_sorted_gradients
+      if (lprtgra .and. .not. prt_gradients .and. l_reduced_output) write (iw, '(/10x,a)') &
+        "Gradients of all atoms not printed (reduced output; see the AUX file, or use LARGE or OUTPUT(G))"
       if (prt_gradients .and. (lprtgra .or. (prt_gradients .and. gnorm > 2.d0))) then
         write (iw, '(3/7X,''FINAL  POINT  AND  DERIVATIVES'',/)')
         if (mozyme) then
@@ -640,7 +643,7 @@
               call symtrz (cb, eigb, 1, .TRUE.)
               call matou1 (cb, eigb, norbs, norbs, norbs, 2)
             end if
-          else
+          else if (prt_eigenvalues) then
             if (uhf) then
               write (iw, '(2/10X,''ALPHA EIGENVALUES  '')')
             else
@@ -854,6 +857,7 @@
             write (iw, '(2/10X,''SPIN DENSITY MATRIX'')')
             call vecprt (pa, norbs)
           end if
+          if (prt_pops) then
           write (iw, '(2/10X,''ATOMIC ORBITAL SPIN POPULATIONS'',/)')
           j = 0
           do i = 1, numat
@@ -875,6 +879,7 @@
             end do
             write (iw, '(i5," ",a2, f8.4, 9f7.3)') i, elemnt(nat(i)), sum, (pa((j*(j+1))/2), j = nfirst(i), nlast(i))
           end do
+          end if
           if (index(keywrd,' HYPERFINE') /= 0) then
 !
 !  WORK OUT THE HYPERFINE COUPLING CONSTANTS.
@@ -888,7 +893,9 @@
           end if
           pa = p - pb
         end if
-        if (index(keywrd,' BONDS') + index(keywrd,' ALLBO') /= 0) then
+        if (index(keywrd,' BONDS') + index(keywrd,' ALLBO') /= 0 .and. .not. prt_bonds) then
+          write (iw, '(/10x,a)') "Bond orders not printed (reduced output; see the AUX file, or use LARGE)"
+        else if (index(keywrd,' BONDS') + index(keywrd,' ALLBO') /= 0) then
           if ( .not. mozyme) then
             if (nbeta == 0) then
               write (iw, '(/10X,''BONDING CONTRIBUTION OF EACH M.O.'',/)')

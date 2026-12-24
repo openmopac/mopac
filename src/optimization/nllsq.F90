@@ -498,9 +498,9 @@
       iiium(5) = ncount
       xlast(:nvar) = xparam(:nvar)
       iiium(1) = nscf
+      iflepo = -1  !  Set before parsav, so its geometry print is not suppressed by reduced output
       call parsav (1, nvar, m, q, r, grad, xlast, iiium)
       if (moperr) goto 99
-      iflepo = -1
       goto 99
   650 continue
       write (iw, 760) ncount

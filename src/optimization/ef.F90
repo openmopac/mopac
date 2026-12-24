@@ -741,9 +741,9 @@ subroutine ef (xparam, funct)
       ipow(2) = nstep
       tt0 = seconds (1) - time0
       instep = -nstep
+      iflepo = -1  !  Set before efsav, so its geometry print is not suppressed by reduced output
       call efsav (tt0, hesinv, funct, grad, xparam, pmat, instep, &
                 & bmat, ipow, oldf, d, vmode)
-      iflepo = -1
     end if
    !
 1100 continue
