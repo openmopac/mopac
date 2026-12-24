@@ -50,9 +50,9 @@
     double precision, save :: const, eps, eta, bigeps
     double precision, external :: reada
     integer, dimension (2) :: nrejct
-    ! OpenMP: rotations in serial order, each waiting for its LMOs
-    integer :: nact, kk, nthr, flag, m, depth
-    integer, allocatable :: act(:), lasto(:), lastv(:), po(:), pv(:), done(:), lev(:), ord(:), lstart(:)
+    ! OpenMP: rotations grouped by level, so that each LMO receives its rotations in serial order
+    integer :: nact, kk, nthr, m, m1, depth
+    integer, allocatable :: act(:), lasto(:), lastv(:), po(:), pv(:), lev(:), ord(:), lstart(:)
     logical, allocatable :: sel(:)
     integer, allocatable :: iused_t(:)
     logical, allocatable :: latoms_t(:)
@@ -163,13 +163,16 @@
     !
     !  OpenMP: a rotation changes only its occupied LMO j and virtual LMO i,
     !  and its angle depends only on fmo(ij) and the LMO energies, which do
-    !  not change here.  Each selected rotation waits until the previous
+    !  not change here.  Each selected rotation must come after the previous
     !  rotation (in the serial ij order) of its own occupied LMO and of its
-    !  own virtual LMO is done, so every LMO receives its rotations in the
-    !  serial order.  The rotations are handed out by level (level = 1 + the
-    !  level of those two predecessors), so the rotations of one level are
-    !  independent and the waits are short; a wait is always for a rotation
-    !  of a lower level, handed out earlier, so it ends.
+    !  own virtual LMO, so that every LMO receives its rotations in the
+    !  serial order.  The rotations are grouped by level (level = 1 + the
+    !  level of those two predecessors): the rotations of one level share no
+    !  LMO, so they run in parallel, and the levels run one after another.
+    !  (An earlier version let each rotation spin on an atomic flag until its
+    !  predecessors were done; ifort compiles an atomic read into a call to
+    !  the OpenMP runtime, and the spinning threads made this part about 11
+    !  times slower than with gfortran.)
     !
     allocate (act(Max(nij,1)), sel(Max(nij,1)))
 !$omp parallel do schedule(static) private(ij, i, j, c, d)
@@ -200,7 +203,7 @@
         call rot_pair (act(kk), iused, latoms, storei, storej, sumb_r, nrej)
       end do
     else
-      allocate (lasto(nocc), lastv(nvir), po(nact), pv(nact), done(0:nact), lev(0:nact), ord(nact))
+      allocate (lasto(nocc), lastv(nvir), po(nact), pv(nact), lev(0:nact), ord(nact))
       lasto = 0
       lastv = 0
       lev(0) = 0
@@ -229,36 +232,23 @@
         lstart(lev(kk)) = lstart(lev(kk)) + 1
         ord(lstart(lev(kk))) = kk
       end do
-      done(1:nact) = 0
-      done(0) = 1
-!$omp parallel default(shared) private(m, kk, flag, iused_t, latoms_t, storei_t, storej_t) &
+!$omp parallel default(shared) private(l, m, m1, iused_t, latoms_t, storei_t, storej_t) &
 !$omp   reduction(+:sumb_r, nrej)
       allocate (iused_t(numat), latoms_t(numat), storei_t(norbs), storej_t(norbs))
       iused_t = -1
       latoms_t = .false.
+      do l = 1, depth
+        m1 = 1
+        if (l > 1) m1 = lstart(l-1) + 1
 !$omp do schedule(dynamic, 4)
-      do m = 1, nact
-        kk = ord(m)
-        do
-!$omp atomic read
-          flag = done(po(kk))
-          if (flag /= 0) exit
+        do m = m1, lstart(l)
+          call rot_pair (act(ord(m)), iused_t, latoms_t, storei_t, storej_t, sumb_r, nrej)
         end do
-        do
-!$omp atomic read
-          flag = done(pv(kk))
-          if (flag /= 0) exit
-        end do
-!$omp flush
-        call rot_pair (act(kk), iused_t, latoms_t, storei_t, storej_t, sumb_r, nrej)
-!$omp flush
-!$omp atomic write
-        done(kk) = 1
-      end do
 !$omp end do
+      end do
       deallocate (iused_t, latoms_t, storei_t, storej_t)
 !$omp end parallel
-      deallocate (lasto, lastv, po, pv, done, lev, ord, lstart)
+      deallocate (lasto, lastv, po, pv, lev, ord, lstart)
     end if
     sumb = sumb_r
     deallocate (act, sel)
