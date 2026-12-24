@@ -214,10 +214,14 @@ endif()
 # Use OpenMP API in MOPAC for "THREADS" keyword
 option(THREADS_KEYWORD "Enable THREADS keyword using OpenMP API" ON)
 if(THREADS_KEYWORD)
-  find_package(OpenMP)
+  # Only the Fortran code uses OpenMP. Without COMPONENTS, OpenMP must also be found for C, and
+  # Apple's C compiler does not have it, so the Mac builds were silently made without threads.
+  find_package(OpenMP COMPONENTS Fortran)
   if(OpenMP_FOUND)
     target_compile_options(mopac-core PUBLIC ${OpenMP_Fortran_FLAGS})
     target_link_options(mopac-core PUBLIC ${OpenMP_Fortran_FLAGS})
+  else()
+    message(WARNING "OpenMP was not found for the Fortran compiler: MOPAC will use one thread and ignore THREADS")
   endif()
 endif()
 
