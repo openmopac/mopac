@@ -458,6 +458,88 @@ jobs:
           name: mac-dist
           path: build/mopac-*-mac.*
 
+  mac-arm64-build:
+    # Native Apple silicon (M1 and later). ifort and MKL exist only for Intel Macs, so this build uses
+    # gfortran with Apple's Accelerate framework for BLAS/LAPACK. The gfortran, quadmath and OpenMP
+    # runtimes are linked statically, so the programs need nothing beyond macOS itself. Homebrew's
+    # gcc@14 libraries on the macos-15 runner are built for macOS 15, which sets the oldest supported
+    # version (every Apple silicon Mac can run macOS 15).
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Check number of cores
+        run: |
+          system_profiler SPHardwareDataType
+          echo "NUM_CORES=$(sysctl -n hw.ncpu)" >> $GITHUB_ENV
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      # Set up the QT installer framework
+      - uses: jmarrec/setup-qtifw@v1
+        with:
+          qtifw-version: '4.7.x'
+      - name: Install gfortran
+        run: |
+          brew list gcc@14 > /dev/null 2>&1 || brew install gcc@14
+          echo "FC=$(brew --prefix gcc@14)/bin/gfortran-14" >> $GITHUB_ENV
+      - name: Install dependencies with PyPI
+        run: pip3 install numpy
+      - name: Configure MOPAC with CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DCMAKE_Fortran_COMPILER=$FC \
+            -DCMAKE_Fortran_FLAGS="-static-libgfortran -static-libquadmath -static-libgcc" \
+            -DBLA_VENDOR=Apple
+      - name: Build MOPAC with Make
+        run: cmake --build build -- -j$NUM_CORES
+      - name: Check that the programs need only macOS libraries
+        run: |
+          cd build
+          otool -L mopac libmopac.dylib
+          if otool -L mopac libmopac.dylib | grep -v -E ':$|@rpath/libmopac|/usr/lib/|/System/Library/'; then
+            echo "Dependencies outside macOS found"; exit 1
+          fi
+      - name: Test MOPAC with CTest
+        run: |
+          cd build
+          ctest -V -j $NUM_CORES
+      - name: Save test results as an artifact (on failure)
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-arm64-test-output
+          path: build/tests
+      # /usr/local is not writable without sudo on the Apple silicon runners, so install to a
+      # temporary prefix and run an example with the installed programs
+      - name: Local installation test
+        run: |
+          cd build
+          cmake --install . --prefix $RUNNER_TEMP/mopac-install
+          mkdir $RUNNER_TEMP/run && cd $RUNNER_TEMP/run
+          cp $GITHUB_WORKSPACE/examples/example_scf.mop .
+          env -i HOME=$HOME PATH=/usr/bin:/bin $RUNNER_TEMP/mopac-install/bin/mopac example_scf.mop
+          grep "FINAL HEAT OF FORMATION" example_scf.out
+          grep -q "JOB ENDED NORMALLY" example_scf.out
+      - name: Package MOPAC with CPack
+        run: |
+          cd build
+          cpack -G IFW
+          ls -l
+      - name: Local installation test & minimal packaging
+        run: |
+          cd build
+          sudo make install
+          sudo cpack -G ZIP
+          codesign -v /usr/local/bin/mopac /usr/local/lib/libmopac.dylib
+      - name: Save executable as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-arm64-dist
+          path: build/mopac-*-mac-arm64.*
+
   windows-build:
     runs-on: windows-2022
     timeout-minutes: 30
