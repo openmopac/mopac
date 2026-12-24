@@ -239,6 +239,7 @@ subroutine iter_for_MOZYME (ee)
         end if
       end do
 !----------------
+      call times_mark (" After TIDY x2")
       nocc1 = nelred / 2
       nvir1 = norred - nocc1
       !
@@ -297,6 +298,7 @@ subroutine iter_for_MOZYME (ee)
       if (moperr) return
       call check (nvir1, nnce, nce, icvir, icvir_dim, iorbs, ncvir, cvir, cvir_dim)
       if (moperr) return
+      call times_mark (" After CHECK x2")
       if (Mod(niter+1, idnout) == 0 .and. use_disk) then
         write (iw, "(A)") " .den FILE TO BE WRITTEN OUT"
         endfile (iw)
@@ -307,6 +309,7 @@ subroutine iter_for_MOZYME (ee)
         backspace (iw)
       end if
       call eimp ()
+      call times_mark (" After EIMP")
       if (nmol == numcal .and. numat > numred+1) then
         indi = 1
       else
@@ -347,6 +350,7 @@ subroutine iter_for_MOZYME (ee)
          !   Check for missed hydrogen bonds and other unusual bonds
          !
           call addhb (nocc1, nvir1, idiagg, nij, nhb)
+          call times_mark (" After ADDHB")
          !
          !   If hydrogen bonds have been made, set IDIAGG even for DIAGG
          !   to make new interactions.

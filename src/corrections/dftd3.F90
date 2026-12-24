@@ -131,6 +131,7 @@
       coord(:,:numat) = coord(:,:numat)/a0
       tvec = tvec/a0
       call edisp(max_elem, maxc, numat, nat, c6ab, mxc, r2r4, r0ab, rcov, rs6, rs8, alp6, alp8, e6, e8)
+      call times_mark ("   D3: edisp")
       e6 = e6*s6
       e8 = e8*s18
       E_disp = (- e6 - e8)*au_to_kcal
@@ -154,7 +155,9 @@
       E_hb   = ehb*au_to_kcal
       dftd3  = E_disp + E_hb
       if(l_grad)then
+        call times_mark ("   D3: before gdisp")
         call gdisp(r0ab, rs6, alp6, c6ab, s6, s18,mxc, r2r4, rcov, rs8, alp8, dxyz_temp)
+        call times_mark ("   D3: gdisp")
 !
 !  dxyz_temp is in hartree/bohr: au_to_kcal converts hartree to kcal/mol, and 1/a0
 !  bohr^(-1) to Angstrom^(-1).  (The factor had been 2*au_to_kcal, which made every D3

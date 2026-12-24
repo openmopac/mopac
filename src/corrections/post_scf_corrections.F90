@@ -110,9 +110,29 @@ subroutine post_scf_corrections(correction, l_grad)
   else if (method_pm7_minus) then
     return
   else if (method_pm6_org) then
+    if (l_grad) then
+      call times_mark (" Before D3 grad")
+    else
+      call times_mark (" Before D3 energy")
+    end if
     correction = correction + dftd3(l_grad, dxyz)
+    if (l_grad) then
+      call times_mark (" After D3 grad")
+    else
+      call times_mark (" After D3 energy")
+    end if
     correction = correction + Hydrogen_bond_corrections(l_grad, prt)
+    if (l_grad) then
+      call times_mark (" After H4 grad")
+    else
+      call times_mark (" After H4 energy")
+    end if
     correction = correction + energy_corr_hh_rep(l_grad, dxyz)
+    if (l_grad) then
+      call times_mark (" After HH rep grad")
+    else
+      call times_mark (" After HH rep energy")
+    end if
   else if (method_pm8) then
     correction = correction + dftd3(l_grad, dxyz)
     correction = correction + Hydrogen_bond_corrections(l_grad, prt)

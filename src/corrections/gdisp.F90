@@ -81,8 +81,11 @@ contains
       return
     end if
     call d3_pairs_free ()
+    call times_mark ("   D3: cn start")
     call d3_pairs (n)
+    call times_mark ("   D3: pair list")
     call ncoord (n, rcov, nat, cn)
+    call times_mark ("   D3: ncoord")
     if (allocated(xyz_c)) deallocate (xyz_c, cn_c, nat_c)
     allocate (xyz_c(3,n), cn_c(n), nat_c(n))
     xyz_c = coord(:,1:n)
@@ -143,6 +146,7 @@ contains
     deallocate (cand, mk)
 !$omp end parallel
     call grid_free ()
+    call times_mark ("   D3: pair search")
     allocate (d3_tptr(n + 1), d3_tl(Max(1, d3_np)), d3_ti(Max(1, d3_np)), tcur(n))
     d3_tptr = 0
     do p = 1, d3_np

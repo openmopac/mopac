@@ -137,6 +137,13 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
   double precision, external :: hb_angle
   integer, allocatable :: pos_h(:), pos_b(:), jjs(:), kks(:), yy_start(:), yy_list(:), h_first(:), p_next(:)
   logical, allocatable :: maska(:), maskb(:)
+  integer :: ilast, jlast
+  double precision :: r2
+  type hb_cand_row
+    integer :: n = 0, jl = 0
+    integer, allocatable :: c(:,:)   ! (j, k, cell_y(3)) of each candidate, in loop order
+  end type hb_cand_row
+  type(hb_cand_row), allocatable :: row(:)
   if (index(keywrd, "PM6-DH+") /= 0 ) then
       RAH = 1.4d0
       cutoff = 10.d0
@@ -170,7 +177,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
       l2 = l2u
       l3 = l3u
     end if
-    allocate (pos_h(numat), pos_b(numat), maska(numat), maskb(numat), jjs(numat), kks(numat), &
+    allocate (pos_h(numat), pos_b(numat), maska(numat), maskb(numat), &
       h_first(numat), p_next(max_h_bonds))
     pos_h = 0
     pos_b = 0
@@ -194,8 +201,22 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
       p_next(i1) = h_first(hblist2(i1))
       h_first(hblist2(i1)) = i1
     end do
+!
+!  The candidate hydrogen bonds of each acceptor i (the distance, image and angle tests,
+!  which are most of the work) are found in parallel and kept in their loop order; then
+!  they are checked against the bonds already found and added, one after another in the
+!  original order, so the list is the same as before.
+!
+    allocate (row(Max(nacc_a, 1)))
+    ilast = 0
+    jlast = 0
+!$omp parallel private(ii, i, j, jj, k, kk, l, m, nj, nk, ik, jk, kl, cell_h, cell_y, x_h, x_y, jjs, kks, r2)
+    allocate (jjs(numat), kks(numat))
+!$omp do schedule(dynamic, 16)
     do ii = 1, nacc_a
       i = acc_a(ii)   !  i = Acceptor atom bonded to H
+      row(ii)%n = 0
+      row(ii)%jl = 0
       nj = 0
       do l = xh_start(i), xh_start(i + 1) - 1
         if (pos_h(xh_list(l)) == 0) cycle
@@ -212,22 +233,13 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
       do m = 1, nj
         jj = jjs(m)
         j = bonding_a_h(jj)   !  j = Hydrogen bond to acceptor atom
-        if (connected(i, j, RAH**2)) then
+        row(ii)%jl = j
+        call connected_ts(i, j, r2)
+        if (r2 < RAH**2) then
           do l = 1, nk
             kk = kks(l)
             k = acc_b(kk)
             if (k /= i .or. self_images) then
-!
-!  X-H...Y with H the image nearest X, and Y in every image within the cutoff of X
-!  (see hb_images_C); in a molecule, only the atoms themselves.
-!
-!  In a solid Y can also be an image of X itself, as it would be in a supercell.  Only PM7
-!  and PM6-DH+ allow this: their gradient is taken separately for each image of an atom
-!  (EH_plus is a function of the nine site positions), but that of H_bonds4 and EC_plus_ER
-!  moves an atom with all its images, so X and its image would be counted twice.  For
-!  them, as before, an atom is never an acceptor of its own H-bond; this matters only when
-!  a translation vector is shorter than their 5.5 Angstrom cutoff.
-!
               call hb_image(coord, j, coord(:, i), cell_h, x_h)
               do ik = -l1, l1
               do jk = -l2, l2
@@ -236,15 +248,29 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
               if (k == i .and. ik == 0 .and. jk == 0 .and. kl == 0) cycle
               call hb_pos(coord, k, cell_y, x_y)
               if ((x_y(1) - coord(1, i))**2 + (x_y(2) - coord(2, i))**2 + (x_y(3) - coord(3, i))**2 < cutoff**2) then
-                if (hb_angle(x_y, x_h, coord(:, i)) > pi*0.5d0) then
-!
-!  Eliminate bonds of type O(n) - H - O(m) if O(m) - H - O(n) exists
-!
-!  (only the H-bonds with hydrogen j need to be looked at)
-!
-!  (For an image of X itself, k == i, there is no such pair: H would be bonded to two
-!  images of X.)
-!
+                if (hb_angle(x_y, x_h, coord(:, i)) > pi*0.5d0) call row_add(row(ii), j, k, cell_y)
+              end if
+              end do
+              end do
+              end do
+            end if
+          end do
+        end if
+      end do
+    end do
+!$omp end do
+    deallocate (jjs, kks)
+!$omp end parallel
+    do ii = 1, nacc_a
+      i = acc_a(ii)
+      if (row(ii)%jl /= 0) then
+        ilast = i
+        jlast = row(ii)%jl
+      end if
+      do m = 1, row(ii)%n
+        j = row(ii)%c(1, m)
+        k = row(ii)%c(2, m)
+        cell_y = row(ii)%c(3:5, m)
                   i1 = 0
                   if (k /= i) i1 = h_first(j)
                   do while (i1 /= 0)
@@ -267,7 +293,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
                     write(iw,'(9x,a,i6,a,i6)')" Array size:", max_h_bonds,", estimated size needed:", &
                       nint(float(max_h_bonds)*float(nacc_a)/float(ii))
                     nrpairs = nrpairs - 1
-                    deallocate (pos_h, pos_b, maska, maskb, jjs, kks, h_first, p_next, yy_start, yy_list)
+                    deallocate (pos_h, pos_b, maska, maskb, h_first, p_next, yy_start, yy_list, row)
                     return
                   end if
                   hblist3(nrpairs) = k ! O or N hydrogen-bonded to hydrogen j
@@ -276,18 +302,49 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
                   if (allocated(hb_acc_cell)) hb_acc_cell(:, nrpairs) = cell_y
                   p_next(nrpairs) = h_first(j)
                   h_first(j) = nrpairs
-                end if
-              end if
-              end do
-              end do
-              end do
-            end if
-          end do
-        end if
       end do
     end do
-    deallocate (pos_h, pos_b, maska, maskb, jjs, kks, h_first, p_next, yy_start, yy_list)
+!
+!  Leave Vab, Rab, cell_ijk, ... as the last call of "connected" in the serial loop left them
+!
+    if (jlast /= 0) then
+      if (connected(ilast, jlast, RAH**2)) continue
+    end if
+    deallocate (pos_h, pos_b, maska, maskb, h_first, p_next, yy_start, yy_list, row)
     return
+  contains
+    subroutine row_add(r, j, k, cell)
+      type(hb_cand_row), intent(inout) :: r
+      integer, intent(in) :: j, k, cell(3)
+      integer, allocatable :: t(:,:)
+      if (.not. allocated(r%c)) allocate (r%c(5, 16))
+      if (r%n == size(r%c, 2)) then
+        allocate (t(5, 2*r%n))
+        t(:, 1:r%n) = r%c(:, 1:r%n)
+        call move_alloc (t, r%c)
+      end if
+      r%n = r%n + 1
+      r%c(1, r%n) = j
+      r%c(2, r%n) = k
+      r%c(3:5, r%n) = cell
+    end subroutine row_add
+    subroutine connected_ts(ia, ja, r2)
+!
+!  The squared distance that "connected" compares with its criterion, without setting
+!  the module variables (Vab, Rab, cell_ijk, ...) that "distance" sets
+!
+      integer, intent(in) :: ia, ja
+      double precision, intent(out) :: r2
+      double precision :: r, v(3)
+      integer :: c(3)
+      if (id == 0) then
+        v = coord(:, ia) - coord(:, ja)
+        r2 = v(1)**2 + v(2)**2 + v(3)**2
+      else
+        call distance_v(coord, ia, ja, r, v, c)
+        r2 = r**2
+      end if
+    end subroutine connected_ts
   end subroutine find_H__Y_bonds
   subroutine sort_int(v, n)
 !
@@ -382,6 +439,7 @@ subroutine find_H__Y_bonds(acc_a, nacc_a, acc_b, nacc_b, bonding_a_h, nb_a_h, hb
       return
     end if
     call find_XH_bonds(acceptor_a, nacceptor_a, bonding_a_h, nbonding_a_h)
+    call times_mark ("   H4: find_XH")
 !
 !  acceptor_a now holds the list of acceptor O and N atoms (for the first fragment)
 !  acceptor_b now holds the list of acceptor O and N atoms (for the second fragment, if it exists)
