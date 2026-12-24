@@ -421,6 +421,14 @@ jobs:
           export PATH=$GITHUB_WORKSPACE/xcode_hack:${PATH}
           cmake --build build -- -j$NUM_CORES
 
+      - name: Check that the THREADS keyword is active
+        run: |
+          source /opt/intel/oneapi/setvars.sh
+          mkdir $RUNNER_TEMP/threads && cd $RUNNER_TEMP/threads
+          sed '1s/$/ THREADS=2/' $GITHUB_WORKSPACE/examples/example_scf.mop > threads.mop
+          $GITHUB_WORKSPACE/build/mopac threads.mop
+          grep "USE UP TO 2 THREADS" threads.out
+
       - name: Test MOPAC with CTest
         run: |
           source /opt/intel/oneapi/setvars.sh
@@ -502,6 +510,12 @@ jobs:
           if otool -L mopac libmopac.dylib | grep -v -E ':$|@rpath/libmopac|/usr/lib/|/System/Library/'; then
             echo "Dependencies outside macOS found"; exit 1
           fi
+      - name: Check that the THREADS keyword is active
+        run: |
+          mkdir $RUNNER_TEMP/threads && cd $RUNNER_TEMP/threads
+          sed '1s/$/ THREADS=2/' $GITHUB_WORKSPACE/examples/example_scf.mop > threads.mop
+          $GITHUB_WORKSPACE/build/mopac threads.mop
+          grep "USE UP TO 2 THREADS" threads.out
       - name: Test MOPAC with CTest
         run: |
           cd build
