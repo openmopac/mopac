@@ -512,10 +512,17 @@ jobs:
         with:
           name: mac-arm64-test-output
           path: build/tests
+      # /usr/local is not writable without sudo on the Apple silicon runners, so install to a
+      # temporary prefix and run an example with the installed programs
       - name: Local installation test
         run: |
           cd build
-          make install
+          cmake --install . --prefix $RUNNER_TEMP/mopac-install
+          mkdir $RUNNER_TEMP/run && cd $RUNNER_TEMP/run
+          cp $GITHUB_WORKSPACE/examples/example_scf.mop .
+          env -i HOME=$HOME PATH=/usr/bin:/bin $RUNNER_TEMP/mopac-install/bin/mopac example_scf.mop
+          grep "FINAL HEAT OF FORMATION" example_scf.out
+          grep -q "JOB ENDED NORMALLY" example_scf.out
       - name: Package MOPAC with CPack
         run: |
           cd build
