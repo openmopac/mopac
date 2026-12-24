@@ -1,0 +1,18 @@
+#!/bin/bash
+# Let users type "mopac" in Terminal.  $2 is the folder of MOPAC, $3 the disk or home folder installed to.
+BIN=${2%/}/bin
+if [ "$(id -u)" -eq 0 ] && [ "${3:-/}" = / ]; then
+  echo "$BIN" > /etc/paths.d/mopac && chmod 644 /etc/paths.d/mopac
+else
+  # For one user: a line in the start-up files of the shells, which uninstall-mopac.sh removes
+  # The folder goes first, so that this MOPAC is used and not an older one installed for all users
+  LINE="export PATH=\"$BIN:\$PATH\" # MOPAC installer"
+  for f in "$HOME/.zshrc" "$HOME/.bash_profile"; do
+    [ "$f" = "$HOME/.zshrc" ] || [ -e "$f" ] || continue
+    grep -qsxF "$LINE" "$f" && continue
+    # start on a new line if the last line of the file is not complete
+    [ -s "$f" ] && [ -n "$(tail -c 1 "$f")" ] && echo >> "$f"
+    echo "$LINE" >> "$f"
+  done
+fi
+exit 0
