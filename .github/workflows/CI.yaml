@@ -462,9 +462,9 @@ jobs:
     # Native Apple silicon (M1 and later). ifort and MKL exist only for Intel Macs, so this build uses
     # gfortran with Apple's Accelerate framework for BLAS/LAPACK. The gfortran, quadmath and OpenMP
     # runtimes are linked statically, so the programs need nothing beyond macOS itself. Homebrew's
-    # gcc@14 libraries on the macos-14 runner are built for macOS 14, which sets the oldest supported
-    # version (every Apple silicon Mac can run macOS 14).
-    runs-on: macos-14
+    # gcc@14 libraries on the macos-15 runner are built for macOS 15, which sets the oldest supported
+    # version (every Apple silicon Mac can run macOS 15).
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Check number of cores
@@ -489,7 +489,7 @@ jobs:
         run: |
           cmake -B build \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
             -DCMAKE_Fortran_COMPILER=$FC \
             -DCMAKE_Fortran_FLAGS="-static-libgfortran -static-libquadmath -static-libgcc" \
             -DBLA_VENDOR=Apple
