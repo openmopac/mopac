@@ -31,6 +31,7 @@ subroutine iter_for_MOZYME (ee)
     use iter_C, only : pold
     use cosmo_C, only: useps, lpka, solv_energy
     use linear_cosmo, only : c_proc
+    use grow_width_C, only : grow_f
     implicit none
 !
     double precision, intent (out) :: ee
@@ -62,6 +63,8 @@ subroutine iter_for_MOZYME (ee)
       niter, lno, iemax, iemin, lnv, mn, indi, j, k, l, nij = 0, re_local, &
       icalcn = 0, imol = 0, nmol = 0, lstart = 0, add_niter
     double precision, save :: selcon, eold,  sum
+    double precision :: de_print
+    integer, save :: w_escf = 0, w_de = 0, numcal_w = -1   ! printed column widths, see grow_f
     integer, external :: ijbo
     logical, external :: PLS_faulty
     double precision, external :: helecz, reada, seconds
@@ -382,17 +385,23 @@ subroutine iter_for_MOZYME (ee)
             escf = escf + solv_energy * fpc_9
       end if
       energy_diff = escf - eold
+      de_print = energy_diff
       eold = escf
       if (Abs(ovmax) < 5.d0*selcon) then
         c_proc = 1.d0
       else
         c_proc = 5.d0*selcon/abs(ovmax)
       end if
-      escf = max(-999999.d0, min(999999.d0, escf))
-      if (abs(energy_diff) > 9999.D0) energy_diff = 0.D0
+!  energy_diff is the true change: isitsc, the switch that turns off the three-point
+!  extrapolation and damping, and the level shift all use it.
       if (prtpls .or. debug .and. niter > itrmax - 20) then
-        write (line, "(' ITER.',i7,' PLS=', e10.3,10x,' ENERGY ',f13.5,' DELTAE',f13.7)")  &
-        niter + add_niter, ovmax,   escf, energy_diff
+        if (numcal /= numcal_w) then  ! a new calculation: start the columns afresh
+          w_escf = 0
+          w_de = 0
+          numcal_w = numcal
+        end if
+        write (line, "(' ITER.',i7,' PLS=', e10.3,10x,' ENERGY ',a,' DELTAE ',a)")  &
+        niter + add_niter, ovmax, grow_f(escf, 5, w_escf), grow_f(de_print, 7, w_de)
         write(iw,"(a)")trim(line)
         call to_screen(line)
         if (use_disk) then
@@ -427,7 +436,13 @@ subroutine iter_for_MOZYME (ee)
         exit
       end if
       if (use_three_point_extrap) then
-        if (mod(niter,3) == 2 .and. Abs (energy_diff) < 0.1d0) then
+!
+!  The extrapolation (and its damping) is turned off once the energy changes by less than
+!  0.1 kcal/mol, and also when it changes by more than 9,999 kcal/mol, as it does in the
+!  first iterations of large systems.  Keeping it on there slows the SCF down (Crambin
+!  28 -> 36 iterations, a 25,000-atom box 153 -> 273 over 5 geometries).
+!
+        if (mod(niter,3) == 2 .and. (Abs (energy_diff) < 0.1d0 .or. Abs (energy_diff) > 9999.d0)) then
           use_three_point_extrap = .false.
           lstart = niter
           shift = 0.0d0
