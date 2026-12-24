@@ -6,7 +6,8 @@ The usual steps of a release are:
    The CMake build system propagates the version info from the CITATION.cff file into the executable and release artifacts.
 
 2. Collect the release artifacts from the GitHub Action that merges the version-update PR into the main branch.
-   There are 6 files for the 3 OSs (Linux/Mac/Windows) and a graphical installer and simple archive for each OS.
+   There are 8 files: a graphical installer and simple archive for each of Linux, Windows, Mac with Apple silicon and Mac with Intel processors.
+   Sign and notarize the Mac files as described in packaging/mac/README.md.
 
 3. Make the release through the GitHub Release system, which requires you to place a tag right after the most recent commit in the web form.
    The release artifacts can be added to the release as it is being prepared in the web form (preferred) or they can be added after the release has been made.

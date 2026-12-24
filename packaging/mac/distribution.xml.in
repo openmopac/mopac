@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>MOPAC @VERSION@</title>
+  <!-- For all users in /opt/mopac (administrator), or for one user in ~/opt/mopac (no administrator needed) -->
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>
+  <options customize="never" require-scripts="false" hostArchitectures="@ARCH@"/>
+  <volume-check><allowed-os-versions><os-version min="@MINOS@"/></allowed-os-versions></volume-check>
+  <installation-check script="checkOldVersion()"/>
+  <script><![CDATA[
+    // The Qt installer of MOPAC 23.2.6 and earlier leaves this log and its own uninstaller in the folder
+    function checkOldVersion() {
+      if (system.files.fileExistsAtPath('/opt/mopac/InstallationLog.txt')) {
+        my.result.type = 'Warn';
+        my.result.title = 'An older MOPAC is in /opt/mopac';
+        my.result.message = 'It was installed with the previous kind of installer. It is best to remove it first, with "uninstall-mopac" in the folder /opt/mopac.';
+        return false;
+      }
+      return true;
+    }
+  ]]></script>
+  <welcome file="welcome.html" mime-type="text/html"/>
+  <license file="LICENSE.txt" mime-type="text/plain"/>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <choices-outline><line choice="mopac"/></choices-outline>
+  <choice id="mopac" title="MOPAC"><pkg-ref id="@IDENTIFIER@"/></choice>
+  <pkg-ref id="@IDENTIFIER@" version="@VERSION@" onConclusion="none">mopac.pkg</pkg-ref>
+</installer-gui-script>

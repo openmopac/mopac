@@ -364,11 +364,6 @@ jobs:
         with:
           python-version: '3.x'
 
-      # Set up the QT installer framework
-      - uses: jmarrec/setup-qtifw@v1
-        with:
-          qtifw-version: '4.7.x'
-
       - name: Fix permissions for cache restore
         run: |
           sudo mkdir -p /opt/intel
@@ -447,18 +442,17 @@ jobs:
           cd build
           make install
 
-      - name: Package MOPAC with CPack
-        run: |
-          source /opt/intel/oneapi/setvars.sh
-          cd build
-          cpack -G IFW
-          ls -l
-
       - name: Local installation test & minimal packaging
         run: |
           cd build
           sudo make install
           sudo cpack -G ZIP
+
+      # The installer (not signed: see packaging/mac/README.md for releases)
+      - name: Make the installer and test it
+        run: |
+          packaging/mac/build_pkg.sh build/mopac-*-mac.zip build
+          packaging/mac/test_pkg.sh build/mopac-*-mac.pkg
 
       - name: Save executable as an artifact
         uses: actions/upload-artifact@v7
@@ -483,10 +477,6 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.x'
-      # Set up the QT installer framework
-      - uses: jmarrec/setup-qtifw@v1
-        with:
-          qtifw-version: '4.7.x'
       - name: Install gfortran
         run: |
           brew list gcc@14 > /dev/null 2>&1 || brew install gcc@14
@@ -537,17 +527,17 @@ jobs:
           env -i HOME=$HOME PATH=/usr/bin:/bin $RUNNER_TEMP/mopac-install/bin/mopac example_scf.mop
           grep "FINAL HEAT OF FORMATION" example_scf.out
           grep -q "JOB ENDED NORMALLY" example_scf.out
-      - name: Package MOPAC with CPack
-        run: |
-          cd build
-          cpack -G IFW
-          ls -l
       - name: Local installation test & minimal packaging
         run: |
           cd build
           sudo make install
           sudo cpack -G ZIP
           codesign -v /usr/local/bin/mopac /usr/local/lib/libmopac.dylib
+      # The installer (not signed: see packaging/mac/README.md for releases)
+      - name: Make the installer and test it
+        run: |
+          packaging/mac/build_pkg.sh build/mopac-*-mac-arm64.zip build
+          packaging/mac/test_pkg.sh build/mopac-*-mac-arm64.pkg
       - name: Save executable as an artifact
         uses: actions/upload-artifact@v7
         with:
