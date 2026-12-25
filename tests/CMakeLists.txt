@@ -86,6 +86,7 @@ add_mopac_test(orbital-limit "orbital_limit.mop") # conventional SCF stops: too 
 add_mopac_test(periodic-mozyme-water "periodic_mozyme_water.mop")
 add_mopac_test(ewald-mozyme-water "ewald_mozyme_water.mop")
 add_mopac_test(ewald-conventional-lif "ewald_conventional_lif.mop")
+add_mopac_test(ewald-default "ewald_default.mop")
 add_mopac_test(periodic-mozyme-h2s "periodic_mozyme_h2s.mop")
 add_mopac_test(mozyme-cosmo-water "mozyme_cosmo_water.mop")
 

@@ -1,4 +1,4 @@
-PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
+PM6-ORG MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4 NOEWALD
 32-water periodic box, MOZYME, CUTOFF=4: point charges beyond 4 A (outer1/outer2), H4 and D3 in a solid
 
  O      1.269300 1     1.165510 1     2.840561 1

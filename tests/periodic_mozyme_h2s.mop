@@ -1,4 +1,4 @@
-PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4
+PM7 MOZYME 1SCF GRADIENTS GEO-OK CUTOFF=4 NOEWALD
 32-H2S periodic box, MOZYME, CUTOFF=4: d orbitals on S, PM7 dispersion and H-bond terms in a solid
 
  S      1.777020 1     1.631714 1     3.976785 1
