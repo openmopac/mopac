@@ -25,7 +25,7 @@ subroutine hcore_for_MOZYME ()
   use ewald_C, only : ew_rsr2
   use common_arrays_C, only: h, coord, nat, w, wj => w, wk, uspd, tvec
   use MOZYME_C, only : semidr, direct, cutofs, parth, &
-    iorbs, jopt, mode, numred, refnuc
+    iorbs, jopt, mode, numred, refnuc, sp_ptr, sp_j
 !$ use omp_lib
   use molkst_C, only: n_omp_blocks
   implicit none
@@ -52,7 +52,7 @@ subroutine hcore_for_MOZYME ()
   integer, allocatable :: dpos(:), seglen(:), cmap(:), soff(:)
   double precision, allocatable :: hd(:), hdc(:,:), en_a(:), wl(:), wkl(:)
   double precision :: en_l
-  integer :: nt, ith, ndiag, kd, ia, ib, nb
+  integer :: nt, ith, ndiag, kd, ia, ib, nb, jk, npr
   logical :: lpar
   fldcon = 0.d0
   fnuc = 0.d0
@@ -555,7 +555,7 @@ subroutine hcore_for_MOZYME ()
 !$omp   private(calcij, calcj, i1, i2, ii, im1, io1, j, j1, jj, jo1, jred) &
 !$omp   private(k, kro, ks, nj, kr, i, ni, enuc, half, xj, e1b, e2a) &
 !$omp   private(wjd, wkd, di, dibits, hd, wl, wkl, en_l, ith, kd, ia, wnb) &
-!$omp   firstprivate(calci)
+!$omp   private(jk, npr) firstprivate(calci)
   allocate (hd(Max(ndiag,1)), wl(8192), wkl(8192), wnb(numat))
   wnb = -1
   !  Fixed blocks of atoms (atom i to block mod(i-1, nb)+1), each done by one thread in atom
@@ -570,7 +570,13 @@ subroutine hcore_for_MOZYME ()
     jred = 1
     im1 = i - ione
     call nijbo_row_in (i, wnb)   ! wnb(j) = nijbo(i, j), see MOZYME_C
-    do j = 1, im1
+    !  With EWALD, pairs that are not listed in row i of the sparse nijbo add nothing here
+    !  (the Ewald sum has them), so only the listed ones are visited, in the same order.
+    npr = im1
+    if (l_ewald) npr = count (sp_j(sp_ptr(i):sp_ptr(i+1) - 1) <= im1)
+    do jk = 1, npr
+      j = jk
+      if (l_ewald) j = sp_j(sp_ptr(i) + jk - 1)
       call grow_w (wl, wkl, kr + 2100)
       half = 1.d0
       if (i == j) half = 0.5d0
