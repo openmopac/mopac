@@ -2345,6 +2345,7 @@ subroutine wrtwor (allkey)
       write (iw, '(" *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS")')
     end if
   end if
+  if (myword(allkey, " NOEWALD")) write (iw, '(" *  NOEWALD    - TRUNCATE THE LONG-RANGE ELECTROSTATICS OF SOLIDS (NO EWALD SUM)")')
   if (myword(allkey, " CUTOFS=")) then
     write (iw, '(" *  CUTOFS=    - CUTOFF FOR OVERLAP INTEGRALS IN " &
     & //"SOLIDS =", f6.2, " A")') reada (keywrd, Index (keywrd, " CUTOFS=")+8)

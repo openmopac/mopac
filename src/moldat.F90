@@ -1015,6 +1015,7 @@ subroutine setcup
     double precision, dimension (3, 3) :: lvec, rvec
     double precision, external :: reada, volume, dot
     integer, save :: icalcn = 0
+    logical :: explicit, l_rapid
 !
 !  Cells whose opposite faces are closer than small_cell Angstroms get a warning: MOPAC
 !  uses only the Gamma point, so the heat per cell can change a lot when the cell is
@@ -1028,9 +1029,17 @@ subroutine setcup
     l123 = 1
 !
 !  EWALD: Ewald summation of the long-range electrostatics (3-D solids, MOZYME or
-!  conventional)
+!  conventional).  It is used by default wherever it is available, unless NOEWALD is
+!  given.  An explicit EWALD stops the job, with the reason, where it is not available.
 !
-    l_ewald = (Index (keywrd, " EWALD") /= 0)
+    explicit = (Index (keywrd, " EWALD") /= 0)
+    if (explicit .and. Index (keywrd, " NOEWALD") /= 0) then
+      call mopend("EWALD and NOEWALD cannot be used together")
+      return
+    end if
+    l_rapid = (Index (keywrd, " RAPID") + Index (keywrd, " LOCATE-TS") /= 0) ! LOCATE-TS uses RAPID
+    l_ewald = explicit .or. (id == 3 .and. (method_pm7 .or. method_pm6_org) .and. &
+      .not. l_rapid .and. Index (keywrd, " NOEWALD") == 0)
     if (l_ewald) then
       if (id /= 3) then
         call mopend("EWALD is only available for three-dimensional solids (three translation vectors)")
@@ -1047,8 +1056,8 @@ subroutine setcup
         call mopend("EWALD is only available with PM6 (and its variants such as PM6-D3H4), PM6-ORG, and PM7")
         return
       end if
-      if (Index (keywrd, " RAPID") /= 0) then
-        call mopend("EWALD cannot be used with RAPID")
+      if (l_rapid) then
+        call mopend("EWALD cannot be used with RAPID or LOCATE-TS")
         return
       end if
       ew_tol = 1.d-8

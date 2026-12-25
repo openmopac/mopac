@@ -1,0 +1,2464 @@
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 1SCF GRADIENTS GEO-OK
+ LiF, 8 atoms: PM7, Ewald sum by default
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM7 1SCF GRADIENTS GEO-OK
+ LiF, 8 atoms: PM7, Ewald sum by default
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:23 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35078 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -185.96742 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        297.70490          =       105.25458 PER ATOM
+          IONIZATION POTENTIAL    =         11.364202 EV
+          HOMO LUMO ENERGIES (EV) =        -11.364 -1.787
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -62.89 GPa
+           Tv(  10)  Pressure: -59.32 GPa
+           Tv(  11)  Pressure: -62.23 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               61.645    61.450    61.622    -0.090     0.124    -0.137
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.047 SECONDS
+          COMPUTATION TIME        =      0.038 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 175.238     -1.612     -0.127    4.40000    0.00000    0.00000    175.245
+            11      Tv                   0.666     -0.027    173.417    0.00000    0.00000    4.40000    173.418
+            10      Tv                   1.156    165.311      2.012    0.00000    4.40000    0.00000    165.327
+             4      Li                   5.376      8.383     -4.132    2.14439    2.20734   -0.04466     10.782
+             8       F                   7.725     -1.336     -4.189    0.02540    0.04638    2.27093      8.889
+             3      Li                   1.270     -7.781      4.093    2.28359    0.06009    2.25303      8.883
+             2      Li                  -2.831      7.617     -1.920   -0.06901    2.11330    2.18032      8.350
+             5       F                  -6.971      1.390     -1.479    2.13453    2.12124    2.14288      7.260
+             6       F                  -6.641      1.266      2.047    2.28550    0.06578    0.06133      7.064
+             7       F                   1.038     -5.323      2.981    0.06009    2.13869   -0.03803      6.188
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      1.032886  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.216277  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.598963  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.831097  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.616733  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.920010  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.270297  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.780985  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.093058  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.375875  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.382914  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.131734  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -6.970649  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.389904  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -1.478845  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.640953  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.266425  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.047199  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.038255  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.322683  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      2.980585  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.725387  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -1.336032  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -4.189219  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    175.237790  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.611836  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.127183  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.155962  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    165.311070  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      2.012434  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      0.665698  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.027231  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    173.416682  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -39.26865 -31.73507 -31.72341 -31.70282 -11.43242 -11.43157 -11.42554 -11.40594
+ -11.40083 -11.39792 -11.38909 -11.38666 -11.37981 -11.37091 -11.36627 -11.36420
+  -1.78663   6.89246   6.90098   6.90279   8.44837   8.44940   8.45012   8.45085
+   8.45118   8.45231   8.45354   8.45446   8.45495   8.45564   8.45585   8.45744
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.876880        0.1231     0.12309     0.00003
+    2         Li           0.877260        0.1227     0.12271     0.00003
+    3         Li           0.876767        0.1232     0.12320     0.00003
+    4         Li           0.877780        0.1222     0.12219     0.00003
+    5          F          -0.877513        7.8775     1.87916     5.99836
+    6          F          -0.877117        7.8771     1.87891     5.99821
+    7          F          -0.878201        7.8782     1.87910     5.99911
+    8          F          -0.875855        7.8759     1.87841     5.99745
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.12309   0.00001   0.00001   0.00001
+    2 Li   0.12271   0.00001   0.00001   0.00001
+    3 Li   0.12320   0.00001   0.00001   0.00001
+    4 Li   0.12219   0.00001   0.00001   0.00001
+    5  F   1.87916   1.99966   1.99881   1.99989
+    6  F   1.87891   1.99878   1.99959   1.99984
+    7  F   1.87910   1.99937   1.99990   1.99983
+    8  F   1.87841   1.99921   1.99887   1.99936
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 EWALD 1SCF GRADIENTS GEO-OK
+ The same with EWALD: the same heat
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM7 EWALD 1SCF GRADIENTS GEO-OK
+ The same with EWALD: the same heat
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:23 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35078 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -185.96742 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        297.70490          =       105.25458 PER ATOM
+          IONIZATION POTENTIAL    =         11.364202 EV
+          HOMO LUMO ENERGIES (EV) =        -11.364 -1.787
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -62.89 GPa
+           Tv(  10)  Pressure: -59.32 GPa
+           Tv(  11)  Pressure: -62.23 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               61.645    61.450    61.622    -0.090     0.124    -0.137
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.082 SECONDS
+          COMPUTATION TIME        =      0.073 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 175.238     -1.612     -0.127    4.40000    0.00000    0.00000    175.245
+            11      Tv                   0.666     -0.027    173.417    0.00000    0.00000    4.40000    173.418
+            10      Tv                   1.156    165.311      2.012    0.00000    4.40000    0.00000    165.327
+             4      Li                   5.376      8.383     -4.132    2.14439    2.20734   -0.04466     10.782
+             8       F                   7.725     -1.336     -4.189    0.02540    0.04638    2.27093      8.889
+             3      Li                   1.270     -7.781      4.093    2.28359    0.06009    2.25303      8.883
+             2      Li                  -2.831      7.617     -1.920   -0.06901    2.11330    2.18032      8.350
+             5       F                  -6.971      1.390     -1.479    2.13453    2.12124    2.14288      7.260
+             6       F                  -6.641      1.266      2.047    2.28550    0.06578    0.06133      7.064
+             7       F                   1.038     -5.323      2.981    0.06009    2.13869   -0.03803      6.188
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      1.032886  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.216277  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.598963  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.831097  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.616733  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.920010  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.270297  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.780985  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.093058  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.375875  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.382914  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.131734  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -6.970649  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.389904  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -1.478845  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.640953  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.266425  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.047199  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.038255  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.322683  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      2.980585  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.725387  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -1.336032  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -4.189219  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    175.237790  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.611836  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.127183  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.155962  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    165.311070  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      2.012434  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      0.665698  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.027231  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    173.416682  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -39.26865 -31.73507 -31.72341 -31.70282 -11.43242 -11.43157 -11.42554 -11.40594
+ -11.40083 -11.39792 -11.38909 -11.38666 -11.37981 -11.37091 -11.36627 -11.36420
+  -1.78663   6.89246   6.90098   6.90279   8.44837   8.44940   8.45012   8.45085
+   8.45118   8.45231   8.45354   8.45446   8.45495   8.45564   8.45585   8.45744
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.876880        0.1231     0.12309     0.00003
+    2         Li           0.877260        0.1227     0.12271     0.00003
+    3         Li           0.876767        0.1232     0.12320     0.00003
+    4         Li           0.877780        0.1222     0.12219     0.00003
+    5          F          -0.877513        7.8775     1.87916     5.99836
+    6          F          -0.877117        7.8771     1.87891     5.99821
+    7          F          -0.878201        7.8782     1.87910     5.99911
+    8          F          -0.875855        7.8759     1.87841     5.99745
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.12309   0.00001   0.00001   0.00001
+    2 Li   0.12271   0.00001   0.00001   0.00001
+    3 Li   0.12320   0.00001   0.00001   0.00001
+    4 Li   0.12219   0.00001   0.00001   0.00001
+    5  F   1.87916   1.99966   1.99881   1.99989
+    6  F   1.87891   1.99878   1.99959   1.99984
+    7  F   1.87910   1.99937   1.99990   1.99983
+    8  F   1.87841   1.99921   1.99887   1.99936
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  NOEWALD    - TRUNCATE THE LONG-RANGE ELECTROSTATICS OF SOLIDS (NO EWALD SUM)
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 NOEWALD 1SCF GRADIENTS GEO-OK
+ Truncated electrostatics: a different heat
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
+ Truncated electrostatics: a different heat
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:23 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -743.99347 KCAL/MOL =   -3112.86866 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -185.99837 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        295.92869          =       104.62660 PER ATOM
+          IONIZATION POTENTIAL    =         11.361426 EV
+          HOMO LUMO ENERGIES (EV) =        -11.361 -1.823
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -62.51 GPa
+           Tv(  10)  Pressure: -58.93 GPa
+           Tv(  11)  Pressure: -61.89 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               61.271    61.024    61.293    -0.111     0.082    -0.160
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.207 SECONDS
+          COMPUTATION TIME        =      0.201 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 174.200     -1.727     -0.243    4.40000    0.00000    0.00000    174.209
+            11      Tv                   0.547     -0.115    172.464    0.00000    0.00000    4.40000    172.465
+            10      Tv                   1.165    164.217      2.052    0.00000    4.40000    0.00000    164.234
+             4      Li                   5.355      8.330     -4.187    2.14439    2.20734   -0.04466     10.751
+             8       F                   7.741     -1.336     -4.121    0.02540    0.04638    2.27093      8.871
+             3      Li                   1.273     -7.678      4.161    2.28359    0.06009    2.25303      8.825
+             2      Li                  -2.815      7.566     -1.965   -0.06901    2.11330    2.18032      8.309
+             5       F                  -7.005      1.392     -1.502    2.13453    2.12124    2.14288      7.298
+             6       F                  -6.597      1.312      2.053    2.28550    0.06578    0.06133      7.033
+             7       F                   0.929     -5.413      2.905    0.06009    2.13869   -0.03803      6.213
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      1.118911  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.173078  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.656551  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.815350  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.566116  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.965036  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.273158  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.677531  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.160535  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.354564  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.329627  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.186822  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.004513  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.392461  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -1.501791  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.597161  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.311571  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.052689  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      0.928924  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.413024  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      2.904612  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.741469  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -1.336140  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -4.120736  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    174.200183  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.727356  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.243449  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.165347  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    164.216701  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      2.051537  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      0.546571  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.115458  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    172.463952  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -39.28015 -31.73003 -31.71815 -31.69758 -11.42967 -11.42878 -11.42271 -11.40302
+ -11.39797 -11.39495 -11.38626 -11.38383 -11.37701 -11.36811 -11.36346 -11.36143
+  -1.82312   6.88702   6.89564   6.89704   8.44411   8.44427   8.44569   8.44589
+   8.44693   8.44715   8.44876   8.44968   8.45017   8.45044   8.45065   8.45224
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.876517        0.1235     0.12345     0.00003
+    2         Li           0.876890        0.1231     0.12308     0.00003
+    3         Li           0.876394        0.1236     0.12357     0.00003
+    4         Li           0.877421        0.1226     0.12255     0.00003
+    5          F          -0.877149        7.8771     1.87881     5.99834
+    6          F          -0.876751        7.8768     1.87856     5.99819
+    7          F          -0.877848        7.8778     1.87875     5.99910
+    8          F          -0.875474        7.8755     1.87806     5.99742
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.12345   0.00001   0.00001   0.00001
+    2 Li   0.12308   0.00001   0.00001   0.00001
+    3 Li   0.12357   0.00001   0.00001   0.00001
+    4 Li   0.12255   0.00001   0.00001   0.00001
+    5  F   1.87881   1.99965   1.99880   1.99988
+    6  F   1.87856   1.99877   1.99959   1.99984
+    7  F   1.87875   1.99937   1.99990   1.99983
+    8  F   1.87806   1.99920   1.99886   1.99936
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 MOZYME 1SCF GRADIENTS GEO-OK
+ MOZYME: Ewald sum by default
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+          All other ions
+
+   Ion Atom No.  Type    Charge
+    1       1     Li       +1
+    2       2     Li       +1
+    3       3     Li       +1
+    4       4     Li       +1
+
+    1       5      F       -1
+    2       6      F       -1
+    3       7      F       -1
+    4       8      F       -1
+
+          COMPUTED CHARGE ON SYSTEM: +0
+
+          Cutoffs: none for NDDO and dipolar integrals (fewer than 30 atoms); overlaps within  7.00 A (CUTOFS)
+                   long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM7 MOZYME 1SCF GRADIENTS GEO-OK
+ MOZYME: Ewald sum by default
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:23 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -734.01101 KCAL/MOL =   -3071.10207 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -183.50275 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        272.75076          =       96.43196 PER ATOM
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -57.22 GPa
+           Tv(  10)  Pressure: -54.74 GPa
+           Tv(  11)  Pressure: -57.09 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               56.455    56.233    56.541    -0.152     0.018    -0.189
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.238 SECONDS
+          COMPUTATION TIME        =      0.233 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 159.433     -2.013     -0.217    4.40000    0.00000    0.00000    159.446
+            11      Tv                   0.658     -0.344    159.090    0.00000    0.00000    4.40000    159.092
+            10      Tv                   1.414    152.525      2.120    0.00000    4.40000    0.00000    152.546
+             4      Li                   4.001      6.970     -3.111    2.14439    2.20734   -0.04466      8.618
+             2      Li                  -4.470      6.094     -0.518   -0.06901    2.11330    2.18032      7.575
+             3      Li                   2.485     -6.325      2.944    2.28359    0.06009    2.25303      7.406
+             8       F                   6.704      0.372     -2.485    0.02540    0.04638    2.27093      7.159
+             5       F                  -6.151     -0.172     -3.213    2.13453    2.12124    2.14288      6.942
+             6       F                  -4.844      2.990      3.485    2.28550    0.06578    0.06133      6.675
+             1      Li                  -0.039     -5.346      1.322   -0.05279   -0.07937   -0.02079      5.507
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+             Cartesian Gradients         Cartesian Coordinates          |Gradient|
+  Atom       X        Y        Z        X          Y          Z
+
+    1 Li   -0.039   -5.346    1.322   -0.05279   -0.07937   -0.02079       5.507
+    2 Li   -4.470    6.094   -0.518   -0.06901    2.11330    2.18032       7.575
+    3 Li    2.485   -6.325    2.944    2.28359    0.06009    2.25303       7.406
+    4 Li    4.001    6.970   -3.111    2.14439    2.20734   -0.04466       8.618
+    5  F   -6.151   -0.172   -3.213    2.13453    2.12124    2.14288       6.942
+    6  F   -4.844    2.990    3.485    2.28550    0.06578    0.06133       6.675
+    7  F    2.315   -4.582    1.575    0.06009    2.13869   -0.03803       5.370
+    8  F    6.704    0.372   -2.485    0.02540    0.04638    2.27093       7.159
+    9 Tv  159.433   -2.013   -0.217    4.40000    0.00000    0.00000     159.446
+   10 Tv    1.414  152.525    2.120    0.00000    4.40000    0.00000     152.546
+   11 Tv    0.658   -0.344  159.090    0.00000    0.00000    4.40000     159.092
+
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.881001        0.1190     0.11897     0.00003
+    2         Li           0.881132        0.1189     0.11884     0.00003
+    3         Li           0.881543        0.1185     0.11843     0.00003
+    4         Li           0.881830        0.1182     0.11814     0.00003
+    5          F          -0.882109        7.8821     1.88326     5.99884
+    6          F          -0.881569        7.8816     1.88303     5.99854
+    7          F          -0.882165        7.8822     1.88299     5.99917
+    8          F          -0.879663        7.8797     1.88243     5.99723
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.11897   0.00001   0.00001   0.00001
+    2 Li   0.11884   0.00001   0.00001   0.00001
+    3 Li   0.11843   0.00001   0.00001   0.00001
+    4 Li   0.11814   0.00001   0.00001   0.00001
+    5  F   1.88326   1.99986   1.99915   1.99984
+    6  F   1.88303   1.99914   1.99953   1.99988
+    7  F   1.88299   1.99939   1.99985   1.99993
+    8  F   1.88243   1.99904   1.99886   1.99933
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  NOEWALD    - TRUNCATE THE LONG-RANGE ELECTROSTATICS OF SOLIDS (NO EWALD SUM)
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
+ MOZYME, truncated electrostatics
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+          All other ions
+
+   Ion Atom No.  Type    Charge
+    1       1     Li       +1
+    2       2     Li       +1
+    3       3     Li       +1
+    4       4     Li       +1
+
+    1       5      F       -1
+    2       6      F       -1
+    3       7      F       -1
+    4       8      F       -1
+
+          COMPUTED CHARGE ON SYSTEM: +0
+
+          Cutoffs: none for NDDO and dipolar integrals (fewer than 30 atoms); overlaps within  7.00 A (CUTOFS)
+                   long-range electrostatics truncated at 30.00 A (CUTOFP)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
+ MOZYME, truncated electrostatics
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:23 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -733.49431 KCAL/MOL =   -3068.94020 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -183.37358 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        269.45887          =       95.26810 PER ATOM
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -56.52 GPa
+           Tv(  10)  Pressure: -54.04 GPa
+           Tv(  11)  Pressure: -56.43 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               55.767    55.494    55.900    -0.173    -0.024    -0.212
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.352 SECONDS
+          COMPUTATION TIME        =      0.346 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 157.503     -2.139     -0.333    4.40000    0.00000    0.00000    157.518
+            11      Tv                   0.536     -0.435    157.253    0.00000    0.00000    4.40000    157.255
+            10      Tv                   1.429    150.576      2.163    0.00000    4.40000    0.00000    150.599
+             4      Li                   3.980      6.909     -3.174    2.14439    2.20734   -0.04466      8.582
+             2      Li                  -4.474      6.020     -0.554   -0.06901    2.11330    2.18032      7.521
+             3      Li                   2.516     -6.196      3.022    2.28359    0.06009    2.25303      7.338
+             8       F                   6.716      0.383     -2.408    0.02540    0.04638    2.27093      7.145
+             5       F                  -6.184     -0.180     -3.240    2.13453    2.12124    2.14288      6.984
+             6       F                  -4.793      3.044      3.494    2.28550    0.06578    0.06133      6.667
+             1      Li                   0.030     -5.304      1.366   -0.05279   -0.07937   -0.02079      5.477
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+             Cartesian Gradients         Cartesian Coordinates          |Gradient|
+  Atom       X        Y        Z        X          Y          Z
+
+    1 Li    0.030   -5.304    1.366   -0.05279   -0.07937   -0.02079       5.477
+    2 Li   -4.474    6.020   -0.554   -0.06901    2.11330    2.18032       7.521
+    3 Li    2.516   -6.196    3.022    2.28359    0.06009    2.25303       7.338
+    4 Li    3.980    6.909   -3.174    2.14439    2.20734   -0.04466       8.582
+    5  F   -6.184   -0.180   -3.240    2.13453    2.12124    2.14288       6.984
+    6  F   -4.793    3.044    3.494    2.28550    0.06578    0.06133       6.667
+    7  F    2.209   -4.677    1.493    0.06009    2.13869   -0.03803       5.383
+    8  F    6.716    0.383   -2.408    0.02540    0.04638    2.27093       7.145
+    9 Tv  157.503   -2.139   -0.333    4.40000    0.00000    0.00000     157.518
+   10 Tv    1.429  150.576    2.163    0.00000    4.40000    0.00000     150.599
+   11 Tv    0.536   -0.435  157.253    0.00000    0.00000    4.40000     157.255
+
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.880929        0.1191     0.11904     0.00003
+    2         Li           0.881054        0.1189     0.11892     0.00003
+    3         Li           0.881466        0.1185     0.11850     0.00003
+    4         Li           0.881756        0.1182     0.11821     0.00003
+    5          F          -0.882037        7.8820     1.88319     5.99884
+    6          F          -0.881493        7.8815     1.88295     5.99854
+    7          F          -0.882092        7.8821     1.88292     5.99917
+    8          F          -0.879583        7.8796     1.88236     5.99722
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.11904   0.00001   0.00001   0.00001
+    2 Li   0.11892   0.00001   0.00001   0.00001
+    3 Li   0.11850   0.00001   0.00001   0.00001
+    4 Li   0.11821   0.00001   0.00001   0.00001
+    5  F   1.88319   1.99986   1.99915   1.99984
+    6  F   1.88295   1.99914   1.99953   1.99988
+    7  F   1.88292   1.99939   1.99985   1.99993
+    8  F   1.88236   1.99904   1.99886   1.99932
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  PM6        - The PM6 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM6 1SCF GRADIENTS GEO-OK
+ PM6: truncated electrostatics by default
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM6:
+ "Optimization of Parameters for Semiempirical Methods V: Modification of NDDO Approximations
+ and Application to 70 Elements", J. J. P. Stewart, J. Mol. Mod., 13, 1173-1213 (2007)
+ URL: https://link.springer.com/article/10.1007/s00894-007-0233-4
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM6 1SCF GRADIENTS GEO-OK
+ PM6: truncated electrostatics by default
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:24 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -539.27166 KCAL/MOL =   -2256.31262 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -134.81791 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        108.77272          =       38.45696 PER ATOM
+          IONIZATION POTENTIAL    =         12.172721 EV
+          HOMO LUMO ENERGIES (EV) =        -12.173  0.124
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -22.91 GPa
+           Tv(  10)  Pressure: -21.16 GPa
+           Tv(  11)  Pressure: -22.37 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               21.917    21.696    22.123    -0.196     0.058    -0.190
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.500 SECONDS
+          COMPUTATION TIME        =      0.491 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                  63.839     -1.671     -0.060    4.40000    0.00000    0.00000     63.861
+            11      Tv                   1.009     -0.494     62.344    0.00000    0.00000    4.40000     62.354
+            10      Tv                   1.165     58.962      2.085    0.00000    4.40000    0.00000     59.010
+             4      Li                   4.643      6.370     -3.981    2.14439    2.20734   -0.04466      8.831
+             5       F                  -7.579     -1.927     -2.134    2.13453    2.12124    2.14288      8.106
+             7       F                   1.686     -6.992      1.881    0.06009    2.13869   -0.03803      7.434
+             8       F                   6.412      1.796     -2.322    0.02540    0.04638    2.27093      7.052
+             3      Li                   1.779     -5.388      4.034    2.28359    0.06009    2.25303      6.962
+             6       F                  -4.568      3.661      2.105    2.28550    0.06578    0.06133      6.221
+             2      Li                  -2.522      5.363     -1.151   -0.06901    2.11330    2.18032      6.037
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      0.149182  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.883438  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      1.569113  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.522255  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.362751  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.151250  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.778758  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.387855  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.033615  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      4.643136  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      6.369859  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -3.981285  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.578788  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.927417  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -2.134019  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -4.568055  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      3.661468  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.104938  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.685843  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -6.991765  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      1.881269  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      6.412180  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      1.796398  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -2.322379  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     63.838866  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.671162  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.060357  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.164778  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     58.961666  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      2.084802  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.009112  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.493514  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     62.343866  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -36.24663 -33.03279 -33.01226 -32.99470 -12.26215 -12.26088 -12.25247 -12.22362
+ -12.21877 -12.21298 -12.20506 -12.20137 -12.19423 -12.18174 -12.17446 -12.17272
+   0.12377   6.12529   6.12751   6.13875   7.26193   7.26624   7.26840   7.26853
+   7.26989   7.27138   7.27223   7.27530   7.27905   7.28181   7.28426   7.28501
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.934863        0.0651     0.06085     0.00429
+    2         Li           0.936072        0.0639     0.05984     0.00409
+    3         Li           0.935197        0.0648     0.06058     0.00423
+    4         Li           0.936555        0.0634     0.05939     0.00405
+    5          F          -0.936080        7.9361     1.94269     5.99339
+    6          F          -0.935618        7.9356     1.94258     5.99304
+    7          F          -0.937053        7.9371     1.94269     5.99436
+    8          F          -0.933936        7.9339     1.94210     5.99183
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.06085   0.00165   0.00123   0.00141
+    2 Li   0.05984   0.00124   0.00163   0.00122
+    3 Li   0.06058   0.00136   0.00162   0.00124
+    4 Li   0.05939   0.00157   0.00126   0.00122
+    5  F   1.94269   1.99838   1.99641   1.99860
+    6  F   1.94258   1.99634   1.99816   1.99854
+    7  F   1.94269   1.99709   1.99862   1.99865
+    8  F   1.94210   1.99771   1.99649   1.99763
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  PM6        - The PM6 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM6 EWALD 1SCF GRADIENTS GEO-OK
+ PM6 with the Ewald sum
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM6:
+ "Optimization of Parameters for Semiempirical Methods V: Modification of NDDO Approximations
+ and Application to 70 Elements", J. J. P. Stewart, J. Mol. Mod., 13, 1173-1213 (2007)
+ URL: https://link.springer.com/article/10.1007/s00894-007-0233-4
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ PM6 EWALD 1SCF GRADIENTS GEO-OK
+ PM6 with the Ewald sum
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:24 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -537.64734 KCAL/MOL =   -2249.51645 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -134.41183 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        116.16396          =       41.07016 PER ATOM
+          IONIZATION POTENTIAL    =         12.458688 EV
+          HOMO LUMO ENERGIES (EV) =        -12.459 -0.191
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -24.51 GPa
+           Tv(  10)  Pressure: -22.68 GPa
+           Tv(  11)  Pressure: -23.90 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               23.481    23.350    23.590    -0.161     0.101    -0.153
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.531 SECONDS
+          COMPUTATION TIME        =      0.523 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                  68.311     -1.316      0.072    4.40000    0.00000    0.00000     68.324
+            11      Tv                   1.087     -0.332     66.608    0.00000    0.00000    4.40000     66.617
+            10      Tv                   1.010     63.190      1.860    0.00000    4.40000    0.00000     63.226
+             4      Li                   4.796      6.530     -3.764    2.14439    2.20734   -0.04466      8.933
+             5       F                  -7.509     -1.900     -2.063    2.13453    2.12124    2.14288      8.015
+             7       F                   1.882     -6.745      2.141    0.06009    2.13869   -0.03803      7.323
+             8       F                   6.431      1.744     -2.606    0.02540    0.04638    2.27093      7.155
+             3      Li                   1.674     -5.822      3.800    2.28359    0.06009    2.25303      7.151
+             6       F                  -4.897      3.439      2.042    2.28550    0.06578    0.06133      6.323
+             2      Li                  -2.404      5.724     -1.028   -0.06901    2.11330    2.18032      6.293
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      0.025549  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.970115  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      1.477469  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.404377  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.723662  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.027860  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.674414  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.821681  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      3.799558  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      4.796028  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      6.529604  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -3.763510  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.508601  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.899643  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -2.062670  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -4.896551  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      3.439248  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.041929  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.882328  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -6.745193  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      2.141392  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      6.431211  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      1.744120  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -2.606308  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     68.310970  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.316245  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000      0.072478  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.009926  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     63.190170  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      1.859681  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.087450  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.331644  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     66.607768  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -36.53586 -33.31811 -33.29774 -33.27980 -12.54851 -12.54704 -12.53870 -12.51023
+ -12.50513 -12.49934 -12.49126 -12.48738 -12.48001 -12.46783 -12.46049 -12.45869
+  -0.19116   5.80517   5.80743   5.81645   6.94184   6.94573   6.94779   6.94869
+   6.94919   6.94997   6.95131   6.95443   6.95697   6.96004   6.96256   6.96351
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.934665        0.0653     0.06102     0.00431
+    2         Li           0.935908        0.0641     0.05998     0.00411
+    3         Li           0.935028        0.0650     0.06072     0.00425
+    4         Li           0.936394        0.0636     0.05953     0.00408
+    5          F          -0.935913        7.9359     1.94256     5.99335
+    6          F          -0.935442        7.9354     1.94245     5.99299
+    7          F          -0.936886        7.9369     1.94256     5.99432
+    8          F          -0.933754        7.9338     1.94197     5.99178
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.06102   0.00166   0.00124   0.00142
+    2 Li   0.05998   0.00125   0.00164   0.00122
+    3 Li   0.06072   0.00137   0.00164   0.00124
+    4 Li   0.05953   0.00158   0.00127   0.00123
+    5  F   1.94256   1.99837   1.99639   1.99859
+    6  F   1.94245   1.99631   1.99815   1.99854
+    7  F   1.94256   1.99707   1.99861   1.99864
+    8  F   1.94197   1.99770   1.99648   1.99761
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              AM1 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  AM1        - The AM1 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+AM1 1SCF GRADIENTS GEO-OK
+ AM1 has no EWALD: truncated electrostatics
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ Li: (AM1): J. J. P. STEWART, J. MOL. MOD., 10, 155-164 (2004)
+  F: (AM1): M.J.S. DEWAR AND E. G. ZOEBISCH, THEOCHEM, 180, 1 (1988).
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+ -------------------------------------------------------------------------------
+ AM1 1SCF GRADIENTS GEO-OK
+ AM1 has no EWALD: truncated electrostatics
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              AM1 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:24 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -731.09628 KCAL/MOL =   -3058.90682 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -182.77407 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =        157.91718          =       55.83215 PER ATOM
+          IONIZATION POTENTIAL    =          7.953302 EV
+          HOMO LUMO ENERGIES (EV) =         -7.953  9.017
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         85.184 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.023 GRAMS/CC
+                              A   =          4.400 ANGSTROMS
+                              B   =          4.400 ANGSTROMS
+                              C   =          4.400 ANGSTROMS
+                            ALPHA =         90.000 DEGREES
+                            BETA  =         90.000 DEGREES
+                            GAMMA =         90.000 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure: -33.44 GPa
+           Tv(  10)  Pressure: -30.26 GPa
+           Tv(  11)  Pressure: -29.37 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               30.219    30.005    30.615    -0.144     0.151    -0.208
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.672 SECONDS
+          COMPUTATION TIME        =      0.666 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                  93.184     -3.965     -0.849    4.40000    0.00000    0.00000     93.273
+            10      Tv                   3.091     84.320      5.726    0.00000    4.40000    0.00000     84.571
+            11      Tv                   1.224     -0.028     81.836    0.00000    0.00000    4.40000     81.845
+             4      Li                   6.350     14.577    -17.749    2.14439    2.20734   -0.04466     23.829
+             7       F                  -0.431    -18.820     10.819    0.06009    2.13869   -0.03803     21.712
+             5       F                 -18.431     -1.058      8.142    2.13453    2.12124    2.14288     20.177
+             3      Li                  -3.139     -4.006     17.682    2.28359    0.06009    2.25303     18.400
+             8       F                  14.832      0.684     -5.687    0.02540    0.04638    2.27093     15.900
+             2      Li                   4.488      3.785    -13.262   -0.06901    2.11330    2.18032     14.504
+             1      Li                  -0.739      6.260      6.696   -0.05279   -0.07937   -0.02079      9.196
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790     -0.738533  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367      6.260057  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      6.695740  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006      4.487637  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      3.784985  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318    -13.262325  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591     -3.138698  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -4.006432  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033     17.681797  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      6.349624  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336     14.577066  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663    -17.748763  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533    -18.430734  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.058285  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880      8.141931  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -2.930181  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784     -1.421328  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330     -6.640010  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090     -0.431153  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687    -18.819711  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030     10.818552  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395     14.832038  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      0.683648  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -5.686922  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     93.184443  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -3.965230  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.848714  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      3.091351  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     84.319871  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      5.725579  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.223527  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.028390  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     81.835640  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -54.71551 -38.07327 -38.03517 -37.95870 -11.68711 -11.67723 -11.65977  -8.78844
+  -8.75429  -8.74529  -8.71691  -8.69959  -8.69631  -7.99101  -7.96615  -7.95330
+   9.01722   9.03358   9.06718  10.94906  10.96954  10.99681  11.18968  11.30814
+  11.32398  11.35111  11.35711  11.36582  12.04880  12.25885  12.30421  14.63862
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.379051        0.6209     0.15053     0.47042
+    2         Li           0.380807        0.6192     0.14837     0.47082
+    3         Li           0.377383        0.6226     0.14940     0.47321
+    4         Li           0.379935        0.6201     0.14909     0.47097
+    5          F          -0.380167        7.3802     1.85342     5.52675
+    6          F          -0.381088        7.3811     1.85229     5.52880
+    7          F          -0.380520        7.3805     1.85376     5.52676
+    8          F          -0.375402        7.3754     1.85100     5.52440
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.15053   0.15776   0.15601   0.15665
+    2 Li   0.14837   0.15688   0.15852   0.15542
+    3 Li   0.14940   0.15835   0.15782   0.15704
+    4 Li   0.14909   0.15942   0.15510   0.15646
+    5  F   1.85342   1.84228   1.84208   1.84239
+    6  F   1.85229   1.84267   1.84409   1.84204
+    7  F   1.85376   1.84073   1.84253   1.84350
+    8  F   1.85100   1.84087   1.84125   1.84228
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 1SCF GRADIENTS GEO-OK
+ A layer has no EWALD: truncated electrostatics
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+
+
+                   THE SYSTEM IS A LAYER STRUCTURE
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          WARNING: The unit cell is small: its narrowest width is 4.40 Angstroms.
+          MOPAC uses only the Gamma point, so in cells this small the heat of
+          formation per cell can change substantially when the cell is enlarged.
+          To check, repeat the cell 2x2, run again, and compare the heat per original cell.
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+                   THE SYSTEM IS A LAYER STRUCTURE
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+
+ -------------------------------------------------------------------------------
+ PM7 1SCF GRADIENTS GEO-OK
+ A layer has no EWALD: truncated electrostatics
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.2.6 MacOS
+                                                       Fri Dec 25 13:44:24 2026
+
+
+
+
+          FINAL HEAT OF FORMATION =       -592.90480 KCAL/MOL =   -2480.71367 KJ/MOL
+          NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
+
+
+
+          GRADIENT NORM           =        184.82261          =       65.34466 PER ATOM
+          IONIZATION POTENTIAL    =         11.068259 EV
+          HOMO LUMO ENERGIES (EV) =        -11.068  0.400
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.699 SECONDS
+          COMPUTATION TIME        =      0.693 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                 124.017     -2.944     -0.906    4.40000    0.00000    0.00000    124.055
+            10      Tv                   2.278    115.718      1.589    0.00000    4.40000    0.00000    115.751
+             4      Li                   4.260      7.114    -37.154    2.14439    2.20734   -0.04466     38.068
+             1      Li                   2.471     -2.958    -34.401   -0.05279   -0.07937   -0.02079     34.616
+             3      Li                   1.475     -5.834     33.651    2.28359    0.06009    2.25303     34.185
+             2      Li                  -2.882      5.967     30.521   -0.06901    2.11330    2.18032     31.232
+             8       F                   7.391     -2.987     12.532    0.02540    0.04638    2.27093     14.852
+             5       F                  -6.315      2.493     11.004    2.13453    2.12124    2.14288     12.930
+             7       F                  -1.201     -5.380     -8.984    0.06009    2.13869   -0.03803     10.540
+             6       F                  -5.200      1.585     -7.170    2.28550    0.06578    0.06133      8.998
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X    -0.052790      2.471119  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.958316  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788    -34.400710  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.881512  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.967099  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     30.521173  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.474689  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.833943  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033     33.651490  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      4.259865  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      7.114107  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663    -37.153785  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -6.314632  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      2.492606  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     11.004162  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -5.199703  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.584541  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330     -7.170272  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090     -1.200859  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.379512  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030     -8.983760  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.391035  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -2.986583  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     12.531701  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    124.016969  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -2.944143  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.905945  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      2.277927  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    115.718008  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      1.588604  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li       -0.052790000    -0.079367000    -0.020788000
+   2   Li       -0.069006000     2.113303000     2.180318000
+   3   Li        2.283591000     0.060090000     2.253033000
+   4   Li        2.144386000     2.207336000    -0.044663000
+   5    F        2.134533000     2.121237000     2.142880000
+   6    F        2.285495000     0.065784000     0.061330000
+   7    F        0.060090000     2.138687000    -0.038030000
+   8    F        0.025395000     0.046379000     2.270930000
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -35.85835 -32.66169 -32.16667 -31.98434 -11.48989 -11.48408 -11.47388 -11.43678
+ -11.43317 -11.29417 -11.27696 -11.27180 -11.24945 -11.24559 -11.23325 -11.06826
+   0.40031   4.74173   6.16890   6.38048   7.45616   7.47845   7.48051   7.55276
+   7.57074   7.57133   7.69799   7.71807   7.71994   7.72020   7.73723   7.73990
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.903768        0.0962     0.09620     0.00003
+    2         Li           0.902532        0.0975     0.09743     0.00004
+    3         Li           0.902964        0.0970     0.09700     0.00004
+    4         Li           0.901196        0.0988     0.09877     0.00004
+    5          F          -0.900058        7.9001     1.93192     5.96814
+    6          F          -0.902703        7.9027     1.93180     5.97090
+    7          F          -0.904639        7.9046     1.93327     5.97137
+    8          F          -0.903060        7.9031     1.93393     5.96913
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.09620   0.00001   0.00001   0.00001
+    2 Li   0.09743   0.00001   0.00001   0.00001
+    3 Li   0.09700   0.00001   0.00001   0.00001
+    4 Li   0.09877   0.00001   0.00001   0.00001
+    5  F   1.93192   1.99975   1.99903   1.96936
+    6  F   1.93180   1.99907   1.99969   1.97215
+    7  F   1.93327   1.99938   1.99989   1.97211
+    8  F   1.93393   1.99956   1.99906   1.97051
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.2.6                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  NOEWALD    - TRUNCATE THE LONG-RANGE ELECTROSTATICS OF SOLIDS (NO EWALD SUM)
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 EWALD NOEWALD 1SCF GRADIENTS GEO-OK
+ Refused
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li         -0.05279000  *  -0.07936700  *  -0.02078800  *
+     2      Li         -0.06900600  *   2.11330300  *   2.18031800  *
+     3      Li          2.28359100  *   0.06009000  *   2.25303300  *
+     4      Li          2.14438600  *   2.20733600  *  -0.04466300  *
+     5       F          2.13453300  *   2.12123700  *   2.14288000  *
+     6       F          2.28549500  *   0.06578400  *   0.06133000  *
+     7       F          0.06009000  *   2.13868700  *  -0.03803000  *
+     8       F          0.02539500  *   0.04637900  *   2.27093000  *
+     9      Tv          4.40000000  *   0.00000000  *   0.00000000  *
+    10      Tv          0.00000000  *   4.40000000  *   0.00000000  *
+    11      Tv          0.00000000  *   0.00000000  *   4.40000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.4000000      0.0000000      0.0000000
+    T2 =     0.0000000      4.4000000      0.0000000
+    T3 =     0.0000000      0.0000000      4.4000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li         -0.0528     -0.0794     -0.0208
+     2        Li         -0.0690      2.1133      2.1803
+     3        Li          2.2836      0.0601      2.2530
+     4        Li          2.1444      2.2073     -0.0447
+     5         F          2.1345      2.1212      2.1429
+     6         F          2.2855      0.0658      0.0613
+     7         F          0.0601      2.1387     -0.0380
+     8         F          0.0254      0.0464      2.2709
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+          EWALD and NOEWALD cannot be used together
+
+ ******************************************************************************
+ *                                                                            *
+ *     Error and normal termination messages reported in this calculation     *
+ *                                                                            *
+ * EWALD and NOEWALD cannot be used together                                  *
+ * JOB ENDED NORMALLY                                                         *
+ *                                                                            *
+ ******************************************************************************
+
+
+
+ TOTAL JOB TIME:             2.08 SECONDS
+
+ == MOPAC DONE ==

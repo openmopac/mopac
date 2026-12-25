@@ -2645,7 +2645,7 @@ subroutine test_crystal1(nfail)
     test_in%lattice(7) = 0.0d0
     test_in%lattice(8) = 5.385d0
     test_in%lattice(9) = 5.385d0
-    test_target%heat = -4588.63517d0
+    test_target%heat = -4578.266300d0
     allocate(test_target%coord_update(3*54))
     test_target%coord_update = test_in%coord
     allocate(test_target%coord_deriv(3*54))
@@ -2814,15 +2814,15 @@ subroutine test_crystal1(nfail)
     allocate(test_target%lattice_update(3*3))
     test_target%lattice_update = test_in%lattice
     allocate(test_target%lattice_deriv(3*3))
-    test_target%lattice_deriv(1) = 0.936388d0
-    test_target%lattice_deriv(2) = 0.953483d0
-    test_target%lattice_deriv(3) = -0.994023d0
-    test_target%lattice_deriv(4) = 1.044000d0
-    test_target%lattice_deriv(5) = -1.043599d0
-    test_target%lattice_deriv(6) = 1.033445d0
-    test_target%lattice_deriv(7) = -1.111259d0
-    test_target%lattice_deriv(8) = 1.104572d0
-    test_target%lattice_deriv(9) = 1.156978d0
+    test_target%lattice_deriv(1) = 5.716689d0
+    test_target%lattice_deriv(2) = 5.733169d0
+    test_target%lattice_deriv(3) = -5.743231d0
+    test_target%lattice_deriv(4) = 5.824071d0
+    test_target%lattice_deriv(5) = -5.810760d0
+    test_target%lattice_deriv(6) = 5.790571d0
+    test_target%lattice_deriv(7) = -5.892884d0
+    test_target%lattice_deriv(8) = 5.867403d0
+    test_target%lattice_deriv(9) = 5.912747d0
     allocate(test_target%charge(54))
     test_target%charge(1) = 0.855660d0
     test_target%charge(2) = -0.855642d0
@@ -2879,9 +2879,9 @@ subroutine test_crystal1(nfail)
     test_target%charge(53) = 0.855636d0
     test_target%charge(54) = -0.855641d0
     test_target%dipole(:) = 0.0d0
-    test_target%stress(1) = 0.282d0
-    test_target%stress(2) = 0.266d0
-    test_target%stress(3) = 0.265d0
+    test_target%stress(1) = 1.426169d0
+    test_target%stress(2) = 1.411820d0
+    test_target%stress(3) = 1.411926d0
     test_target%stress(4) = 0.008d0
     test_target%stress(5) = 0.004d0
     test_target%stress(6) = 0.013d0
