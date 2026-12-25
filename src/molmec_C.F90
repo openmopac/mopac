@@ -14,7 +14,7 @@
 ! limitations under the License.
 
       module molmec_C
-      integer, dimension(4,6000) :: nhco = 0
+      integer, dimension(:,:), allocatable :: nhco   ! nhco(4,*), made larger as needed in setup_nhco
       integer :: nnhco = 0
       double precision :: htype = 0.d0
       end module molmec_C

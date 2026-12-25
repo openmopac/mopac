@@ -1627,10 +1627,11 @@ subroutine setup_nhco(ii)
 !  Local
 !
   integer :: j, jlast, nc
-  integer, allocatable :: all_atoms(:), cand(:), cand2(:), cand3(:)
+  integer, allocatable :: all_atoms(:), cand(:), cand2(:), cand3(:), more(:,:)
   double precision, external :: distance
 
   nnhco = 0
+  if (.not. allocated(nhco)) allocate (nhco(4,1000))
   !
   !   SET UP MOLECULAR-MECHANICS CORRECTION TO -(C=O)-(NH)- LINKAGE
   !   THIS WILL BE USED IF NOMM HAS NOT BEEN SPECIFIED.
@@ -1727,6 +1728,11 @@ subroutine setup_nhco(ii)
               if (nhco(3,jj) /= k) cycle
               cycle  l190
             end do
+            if (nnhco + 2 > size(nhco, 2)) then
+              allocate (more(4, 2*size(nhco, 2)))
+              more(:, 1:nnhco) = nhco(:, 1:nnhco)
+              call move_alloc (more, nhco)
+            end if
             nnhco = nnhco + 1
             nhco(1,nnhco) = i
             nhco(2,nnhco) = jc
