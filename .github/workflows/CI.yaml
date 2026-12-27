@@ -649,8 +649,31 @@ jobs:
           make install
           cpack -G ZIP
 
+      # The packages are not signed here (see packaging/windows/README.md for releases), but the steps are tested
+      - name: Sign with a test certificate, install, run and uninstall
+        shell: pwsh
+        run: |
+          $sign = 'packaging/windows/sign_release.ps1'
+          $work = "$env:RUNNER_TEMP\sign"
+          & $sign unpack -Work $work -Zip (Get-Item build/mopac-*-win.zip) -Parts build/_CPack_Packages/win/IFW
+          & $sign testsign -Work $work
+          & $sign pack -Work $work
+          & $sign testsign -Work $work
+          & $sign check -Work $work -Test
+
       - name: Save executable as an artifact
         uses: actions/upload-artifact@v7
         with:
           name: windows-dist
           path: build/mopac-*-win.*
+
+      # The unpacked installer, to make it again with signed programs
+      - name: Save the parts of the installer as an artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer-parts
+          path: |
+            build/_CPack_Packages/win/IFW/*/config
+            build/_CPack_Packages/win/IFW/*/packages
+          include-hidden-files: true
+          if-no-files-found: error
