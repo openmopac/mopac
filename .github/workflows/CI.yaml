@@ -655,7 +655,7 @@ jobs:
         run: |
           $sign = 'packaging/windows/sign_release.ps1'
           $work = "$env:RUNNER_TEMP\sign"
-          & $sign unpack -Work $work -Zip (Get-Item build/mopac-*-win.zip) -Parts build/_CPack_Packages/win64/IFW
+          & $sign unpack -Work $work -Zip (Get-Item build/mopac-*-win.zip) -Parts build/_CPack_Packages/win/IFW
           & $sign testsign -Work $work
           & $sign pack -Work $work
           & $sign testsign -Work $work
@@ -673,7 +673,7 @@ jobs:
         with:
           name: windows-installer-parts
           path: |
-            build/_CPack_Packages/win64/IFW/*/config
-            build/_CPack_Packages/win64/IFW/*/packages
+            build/_CPack_Packages/win/IFW/*/config
+            build/_CPack_Packages/win/IFW/*/packages
           include-hidden-files: true
           if-no-files-found: error

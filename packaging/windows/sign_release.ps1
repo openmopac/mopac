@@ -59,6 +59,7 @@ if ($Action -eq 'unpack') {
   $name = [IO.Path]::GetFileNameWithoutExtension((Get-Item $Zip).Name)
   Set-Content (Join-Path $Work 'name.txt') $name
   Expand-Archive -Path $Zip -DestinationPath (Join-Path $Work 'zip')
+  if (-not (Test-Path $Parts)) { throw "there is no folder $Parts" }
   $config = @(Get-ChildItem -Path $Parts -Recurse -File -Filter 'config.xml' | Where-Object { $_.Directory.Name -eq 'config' })
   if ($config.Count -ne 1) { throw "$Parts has $($config.Count) files config\config.xml instead of 1" }
   Copy-Item -Recurse -Path $config[0].Directory.Parent.FullName -Destination (Join-Path $Work 'parts')
@@ -84,8 +85,13 @@ $name = Get-Content (Join-Path $Work 'name.txt')
 $installer = Join-Path $out "$name.exe"
 
 if ($Action -eq 'testsign') {
-  $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq "CN=$TestName" } | Select-Object -First 1
-  if (-not $cert) { $cert = New-SelfSignedCertificate -Subject "CN=$TestName" -Type CodeSigningCert -CertStoreLocation Cert:\CurrentUser\My }
+  $mine = { Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq "CN=$TestName" } | Select-Object -First 1 }
+  if (-not (& $mine)) {
+    New-SelfSignedCertificate -Subject "CN=$TestName" -Type CodeSigningCert -CertStoreLocation Cert:\CurrentUser\My | Out-Null
+  }
+  # Read it from the store, in case PowerShell 7 made it in a separate process and returned only a copy
+  $cert = & $mine
+  if (-not $cert) { throw 'the test certificate was not made' }
   $files = if (Test-Path $installer) { @($installer) } else { @(Get-Content $list) }
   foreach ($f in $files) { Set-AuthenticodeSignature -LiteralPath $f -Certificate $cert -HashAlgorithm SHA256 | Out-Null }
 }
