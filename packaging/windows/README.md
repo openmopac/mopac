@@ -38,14 +38,18 @@ In the [Azure portal](https://portal.azure.com):
    as they are on the identity document.
 2. In *Subscriptions* > (the subscription) > *Resource providers*, register `Microsoft.CodeSigning`.
 3. Under *Artifact Signing Accounts*, create an account with the pricing tier *Basic*. Billing starts here. Note the name
-   of the account and its region.
+   of the account and its region. Give its resource group a different name: the steps below are in the menu of the
+   account, not in that of the resource group, and with the same name the two are easy to mix up.
 4. In the account, *Access control (IAM)*, give yourself the role *Artifact Signing Identity Verifier*.
-5. In the account, *Identity validations*, choose *Individual* (or *Organization*), then *New identity* > *Public*, and
-   follow the link of the verification when its status is *Action Required*.
+5. In the account, *Identity validations*, choose *Individual* (or *Organization*) in the list at the top first, then
+   *New identity* > *Public*, and follow the link of the verification when its status is *Action Required*.
 6. When the status is *Completed*, make a certificate profile of the type *Public Trust* under *Certificate profiles*.
 7. Under *Microsoft Entra ID* > *App registrations*, register an application, for example `mopac-signing`. It needs no
    password. In its *Certificates & secrets* > *Federated credentials*, add one for GitHub Actions with the organization
-   `openmopac`, the repository `mopac`, the entity type *Environment* and the environment `windows-signing`.
+   `openmopac`, the repository `mopac`, the entity type *Environment* and the environment `windows-signing`. If the form
+   also asks for the numeric IDs, they are 83091952 for the organization and 177640376 for the repository. The *subject
+   identifier* must be exactly `repo:openmopac/mopac:environment:windows-signing`: edit it if the form puts the numbers
+   in it, since GitHub sends the names.
 8. In the signing account, *Access control (IAM)*, give this application the role *Artifact Signing Certificate Profile
    Signer*.
 
@@ -63,7 +67,7 @@ In the GitHub repository, *Settings* > *Environments*:
 | `SIGNING_ENDPOINT` | the address for the region of the account, such as `https://eus.codesigning.azure.net/` for East US |
 | `SIGNING_ACCOUNT` | the name of the signing account |
 | `SIGNING_PROFILE` | the name of the certificate profile |
-| `SIGNING_PUBLISHER` | the name in the certificate, exactly as in the profile |
+| `SIGNING_PUBLISHER` | the name after `CN=` in the certificate profile, without the rest of the line |
 
 The certificates of the service are valid for three days and are renewed by themselves. The time stamp in each
 signature keeps it valid after that. The identity validation has to be renewed when Microsoft asks for it.
