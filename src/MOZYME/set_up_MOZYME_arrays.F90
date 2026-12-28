@@ -22,7 +22,6 @@
 !
     use molkst_C, only : n2elec, mpack, numat, nelecs, norbs, l123, &
     keywrd, id, moperr
-    use chanel_C, only : iw
 !
     use common_arrays_C, only : h, w, wk, p, f, ifact, q, &
     dxyz, eigs, nfirst, nlast, errfn
@@ -59,12 +58,8 @@
 !  The LMO arrays below, and the 1.6 times larger ones iter_for_MOZYME may need later, must
 !  have fewer than 2,147,483,647 elements.
 !
-  if (1.6d0**2*(dble(max(ipad2, ipad4))*max(noccupied, nvirtual) + 1000) > dble(huge(1))) then
-    write (iw, '(/10x,a,i0,a)') "The system, ", numat, " atoms, is too large for MOZYME:"
-    write (iw, '(10x,a)') "the LMO coefficients need an array of more than 2,147,483,647 elements."
-    call mopend ("System too large for MOZYME")
-    return
-  end if
+  call check_lmo_size (1.6d0**2*(dble(max(ipad2, ipad4))*max(noccupied, nvirtual) + 1000))
+  if (moperr) return
   icocc_dim = ipad2*noccupied + 1000
   icvir_dim = ipad2*nvirtual + 1000
   cocc_dim = ipad4*noccupied + 1000 !  100 is a safety factor, in case no Lewis structure is possible
@@ -160,6 +155,20 @@
   nelred = nelecs
 
   end subroutine set_up_MOZYME_arrays
+!
+!  Stop the calculation if an LMO array of n elements would be too long for a default integer.
+!
+  subroutine check_lmo_size (n)
+    use molkst_C, only : numat
+    use chanel_C, only : iw
+    implicit none
+    double precision, intent (in) :: n
+    if (n > dble(huge(1))) then
+      write (iw, '(/10x,a,i0,a)') "The system, ", numat, " atoms, is too large for MOZYME:"
+      write (iw, '(10x,a)') "the LMO coefficients need an array of more than 2,147,483,647 elements."
+      call mopend ("System too large for MOZYME")
+    end if
+  end subroutine check_lmo_size
   subroutine delete_MOZYME_arrays()
     use molkst_C, only : numat
     use MOZYME_C, only : jopt, ncocc, ncvir, nncf, nnce, icocc, icvir, kopt, &
