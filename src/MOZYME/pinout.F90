@@ -24,7 +24,7 @@ subroutine pinout (mode, l_use_disk)
    !  l_use_disk = .false. - Use a scratch disk
    !
    !**********************************************************************
-    use molkst_C, only: numat, keywrd, nelecs, norbs, line
+    use molkst_C, only: numat, keywrd, nelecs, norbs, line, moperr
     use MOZYME_C, only : icocc_dim, iorbs, &
     nce, ncf, ncvir, nncf, nnce, ncocc, &
        & icvir_dim, cocc_dim, cvir_dim, icocc, icvir, cocc, cvir
@@ -128,7 +128,12 @@ subroutine pinout (mode, l_use_disk)
 !
 !  Use a safety marging of 60%
 !
-        if ((l*8)/5 > icocc_dim) then
+        if ((l*8_8)/5 > icocc_dim) then
+!
+!  Is the new storage too long for a default integer?
+!
+          call check_lmo_size (1.6d0*l*max(1.d0, dble(cocc_dim)/icocc_dim))
+          if (moperr) return
 !
 !  Delete old memory
 !
@@ -136,15 +141,20 @@ subroutine pinout (mode, l_use_disk)
 !
 !  Re-allocate more memory
 !
-          cocc_dim = Nint(cocc_dim*(l*1.6/icocc_dim))
-          icocc_dim = (l*8)/5
+          cocc_dim = Nint(cocc_dim*(l*1.6d0/icocc_dim))
+          icocc_dim = int((l*8_8)/5)
           allocate (icocc(icocc_dim), cocc(cocc_dim))
         end if
         l = 0
         do i = 1,nvir
           l = l + nce(i)
         end do
-        if ((l*8)/5 > icvir_dim) then
+        if ((l*8_8)/5 > icvir_dim) then
+!
+!  Is the new storage too long for a default integer?
+!
+          call check_lmo_size (1.6d0*l*max(1.d0, dble(cvir_dim)/icvir_dim))
+          if (moperr) return
 !
 !  Delete old memory
 !
@@ -152,8 +162,8 @@ subroutine pinout (mode, l_use_disk)
 !
 !  Re-allocate more memory
 !
-          cvir_dim = Nint(cvir_dim*(l*1.6/icvir_dim))
-          icvir_dim = (l*8)/5
+          cvir_dim = Nint(cvir_dim*(l*1.6d0/icvir_dim))
+          icvir_dim = int((l*8_8)/5)
           allocate (icvir(icvir_dim), cvir(cvir_dim))
         end if
       !
