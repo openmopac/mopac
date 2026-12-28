@@ -31,7 +31,7 @@
       use common_arrays_C, only : nat, loc, geo, na, nb, nc, geoa, &
       & coord, xparef, aicorr, tvec, labels, pa, p, pdiag, f, nlast, h, nfirst, c, eigs
 !
-      USE molkst_C, ONLY: numat, norbs, nelecs, nclose, nopen, fract, natoms, numcal, &
+      USE molkst_C, ONLY: numat, norbs, nelecs, nclose, nopen, fract, natoms, numcal, numcal_silent, &
       & ndep, nvar, elect, enuclr, keywrd, moperr, emin, mozyme, method_PM7, lxfac, &
       atheat, id, pressure, method_pm6, density, stress, N_3_present, Si_O_H_present, &
       use_ref_geo, hpress, nsp2_corr, Si_O_H_corr, sum_dihed, method_PM6_D3H4X, method_PM6_D3H4, &
@@ -113,8 +113,12 @@
           return
         end if
       end if
-      if (icalcn /= numcal) then
-        icalcn = numcal
+!
+!  A silent restart of a MOZYME SCF (PLS_faulty in iter_for_MOZYME) raises numcal, but it is not a
+!  new calculation: emin must be kept, or the fast exit in isitsc is turned off for the next geometry.
+!
+      if (icalcn /= numcal - numcal_silent) then
+        icalcn = numcal - numcal_silent
         hpress = 0.d0
         nsp2_corr = 0.d0
         Si_O_H_corr = 0.d0
