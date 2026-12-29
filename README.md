@@ -25,6 +25,24 @@ simplified models fit to experimental data rather than more complicated and comp
 The speed and ease-of-use of MOPAC make it a good teaching tool, either to teach physical chemistry concepts to students or to prepare for the use
 of more expensive quantum chemistry software. It can also be useful for high-throughput calculations in screening and informatics applications.
 
+## Performance and system size
+
+- **Threads:** MOPAC uses one thread by default, which is best for small molecules. For large systems, add the keyword
+  [`THREADS=n`](https://openmopac.net/Manual/threads.html) to use `n` processor cores, or set the environment variable `OMP_NUM_THREADS`.
+- **Large systems:** beyond a few hundred atoms, use the linear-scaling solver by adding the keyword
+  [`MOZYME`](https://openmopac.net/Manual/mozyme.html). It works for closed-shell systems, such as most proteins and solvated molecules.
+- **How large:** with MOZYME, 10,000 atoms is practical on a laptop, and 100,000 or more on a large server.
+
+For example, geometry optimizations with version 23.3.0, using PM6-ORG and `MOZYME`:
+
+| System | Atoms | Computer | First step | Each later step | Memory |
+|---|---|---|---|---|---|
+| Water sphere | 9,999 | Laptop (Apple M3 Pro), `THREADS=5` | 61 s | 15 s | 1.6 GB |
+| The same, with `CUTOFF=6` | 9,999 | Laptop (Apple M3 Pro), `THREADS=5` | 25 s | 8 s | 1.0 GB |
+| Protein in water, periodic, with `CUTOFF=6` | 100,868 | Server (AMD EPYC 7702), `THREADS=64` | 19 min | 1.6 min | 17 GB |
+
+[`CUTOFF=6`](https://openmopac.net/Manual/cutoff.html) is a faster, more approximate setting, meant for the early part of an optimization.
+
 ## Building
 
 Pre-built versions of MOPAC on Linux, Mac, and Windows are available with every [GitHub Release](https://github.com/openmopac/mopac/releases)
