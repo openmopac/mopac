@@ -104,6 +104,22 @@ if(THREADS_KEYWORD AND OpenMP_FOUND)
            ${CMAKE_BINARY_DIR}/mopac${CMAKE_EXECUTABLE_SUFFIX})
 endif()
 
+# The same for OpenBLAS, which may have threads of its own (see src/utilities/openblas_threads.F90)
+if(TARGET openblas-threads-test)
+  target_sources(openblas-threads-test PRIVATE openblas_threads_test.F90)
+  foreach(_threads 1 2)
+    # not in the tests directory, which thread_invariance.py empties before each run
+    set(_file "${CMAKE_BINARY_DIR}/openblas-threads/openblas_threads_${_threads}.mop")
+    set(_keyword "")
+    if(_threads GREATER 1)
+      set(_keyword "THREADS=${_threads}")
+    endif()
+    file(WRITE "${_file}" "PM7 1SCF ${_keyword}\nWater\n\nO 0.00 0 0.00 0 0.00 0\nH 0.96 0 0.00 0 0.00 0\nH -0.24 0 0.93 0 0.00 0\n")
+    add_test(NAME "openblas-threads-${_threads}" COMMAND ${CMAKE_COMMAND} -E env --unset=OPENBLAS_NUM_THREADS
+             --unset=OMP_NUM_THREADS EXPECTED_THREADS=${_threads} $<TARGET_FILE:openblas-threads-test> "${_file}")
+  endforeach()
+endif()
+
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
 add_test(NAME "ewald-core-test" COMMAND ewald-core-test)
 

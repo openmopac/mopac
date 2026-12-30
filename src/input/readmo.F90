@@ -813,6 +813,7 @@
         num_threads = default_num_threads
       end if
       call omp_set_num_threads(num_threads)
+      call openblas_threads(num_threads)
       write (iw,'(" *  CALCULATION DONE: (MAX THREADS = ",I0, 1a, T54,2a)') num_threads, ")", idate,"  *"
 #else
       write (iw,'(" *  CALCULATION DONE: ",31x,2a)') idate,"  *"
