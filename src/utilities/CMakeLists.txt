@@ -17,7 +17,7 @@
 # Create a list of source files (src_list) with the .F90 extension
 set(src_list 
     vecprt prttim wrttxt timer ijbo prtgra seconds
-    upcase reada
+    upcase reada openblas_threads
    )
 #-----------------------------------------------
 # Add a list of source files to the target
