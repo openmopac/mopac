@@ -191,10 +191,18 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
 !$omp do schedule(dynamic, 4)
       do j = 1, numat
         nj = iorbs(j)
+        if (cnt(j+1) == cnt(j)) cycle
         if (lijbo) then
+          !  Only the atoms k <= j: the others stay at -1 and are skipped
           do r = nf_ptr(j), nf_ptr(j+1) - 1
-            off_t(nf_j(r)) = nf_ij(r)
+            if (nf_j(r) <= j) off_t(nf_j(r)) = nf_ij(r)
           end do
+          call density_atom (j, nj, cnt(j+1) - cnt(j), elmo(cnt(j)+1), eoff(cnt(j)+1), off_t, p, mpack, &
+            nncf, ncf, ncocc, icocc, iorbs, cocc)
+          do r = nf_ptr(j), nf_ptr(j+1) - 1
+            off_t(nf_j(r)) = -1
+          end do
+          cycle
         end if
         do ie = cnt(j) + 1, cnt(j+1)
           i = elmo(ie)
@@ -203,11 +211,7 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
           ka = loop
           do kk = nncf(i) + 1, nncf(i) + ncf(i)
             k = icocc(kk)
-            if (lijbo) then
-              l = off_t(k)
-            else
-              l = ijbo (j, k)
-            end if
+            l = ijbo (j, k)
             if (j == k) then
               do j1 = 1, nj
                 sum = cocc(ja+j1+loop)
@@ -230,11 +234,6 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
             ka = ka + iorbs(k)
           end do
         end do
-        if (lijbo) then
-          do r = nf_ptr(j), nf_ptr(j+1) - 1
-            off_t(nf_j(r)) = -1
-          end do
-        end if
       end do
 !$omp end do
       if (lijbo) deallocate (off_t)
@@ -288,3 +287,69 @@ subroutine density_for_MOZYME (p, mode, nclose_loc, partp)
       write (iw,*) " COMPUTED NUMBER OF ELECTRONS:", sum
     end if
 end subroutine density_for_MOZYME
+
+subroutine density_atom (j, nj, nlmo, elmo, eoff, off, p, np, nncf, ncf, ncocc, icocc, iorbs, cocc)
+   !***********************************************************************
+   !
+   !   Adds to P the blocks (j, k<=j) of atom j from the nlmo LMOs that
+   !   contain it: elmo holds the LMOs, eoff the offsets of atom j in them,
+   !   off(k) the start of block (j, k) in P, or -1 if there is none or k > j.
+   !
+   !   The arrays are arguments so that the compiler knows that P does not
+   !   overlap them; inside the OpenMP region it has to assume that it may.
+   !
+   !***********************************************************************
+    implicit none
+    integer, intent (in) :: j, nj, nlmo, np
+    integer, intent (in) :: elmo(nlmo), eoff(nlmo), off(*), nncf(*), ncf(*), ncocc(*), icocc(*), iorbs(*)
+    double precision, intent (in) :: cocc(*)
+    double precision, intent (inout) :: p(np)
+    integer :: i, ie, j1, k, k1, ka, kk, l, loop, nk
+    double precision :: c(9), c1, c2, c3, c4
+    do ie = 1, nlmo
+      i = elmo(ie)
+      loop = ncocc(i)
+      c(1:nj) = cocc(loop+eoff(ie)+1:loop+eoff(ie)+nj)
+      ka = loop
+      do kk = nncf(i) + 1, nncf(i) + ncf(i)
+        k = icocc(kk)
+        nk = iorbs(k)
+        l = off(k)
+        if (l >= 0) then
+          if (k == j) then
+            do j1 = 1, nj
+              do k1 = 1, j1
+                p(l+k1) = p(l+k1) + cocc(ka+k1) * c(j1)
+              end do
+              l = l + j1
+            end do
+          else if (nk == 4) then
+            c1 = cocc(ka+1)
+            c2 = cocc(ka+2)
+            c3 = cocc(ka+3)
+            c4 = cocc(ka+4)
+            do j1 = 1, nj
+              p(l+1) = p(l+1) + c1 * c(j1)
+              p(l+2) = p(l+2) + c2 * c(j1)
+              p(l+3) = p(l+3) + c3 * c(j1)
+              p(l+4) = p(l+4) + c4 * c(j1)
+              l = l + 4
+            end do
+          else if (nk == 1) then
+            c1 = cocc(ka+1)
+            do j1 = 1, nj
+              p(l+j1) = p(l+j1) + c1 * c(j1)
+            end do
+          else
+            do j1 = 1, nj
+              do k1 = 1, nk
+                p(l+k1) = p(l+k1) + cocc(ka+k1) * c(j1)
+              end do
+              l = l + nk
+            end do
+          end if
+        end if
+        ka = ka + nk
+      end do
+    end do
+end subroutine density_atom
