@@ -198,7 +198,12 @@
     nthr = 1
 !$  nthr = omp_get_max_threads()
     sumb_r = 0.d0
-    if (.not. omp_paths .or. nact < 2) then
+    if (.not. omp_paths .or. nact < 2 .or. nthr == 1) then
+      !
+      !  One thread: the serial order, which keeps the rotations of a virtual LMO together and so
+      !  uses the cache better than the levels.  Each LMO receives the same rotations in the same
+      !  order either way, so the LMOs are identical.
+      !
       do kk = 1, nact
         call rot_pair (act(kk), iused, latoms, storei, storej, sumb_r, nrej)
       end do
@@ -271,8 +276,9 @@ contains
     double precision, dimension (norbs), intent (inout) :: storei, storej
     double precision, intent (inout) :: sumb_l
     integer, intent (inout) :: nrej_l
-    integer :: i, ii, jur, l, j, ilr, incv, iur, jlr, jncf, k, le, lf, loopi, loopj, &
-      mie, mle, mlee, mlf, mlff, ncei, ncfj
+    integer :: i, ii, jur, j, ilr, incv, iur, jlr, jncf, le, lf, loopi, loopj, &
+      mie, mle, mlee, mlf, mlff, ncei, ncfj, nui, nuj
+    logical :: backup
     double precision :: a, alpha, b, beta, c, d, e, sum
     i = ifmo(1, ij)
     j = ifmo(2, ij)
@@ -301,16 +307,23 @@ contains
             incv = icvir_dim
           end if
           iur = Min (ilr+norbs-1, iur)
-          l = 0
-          do k = jlr, jur
-            l = l + 1
-            storej(l) = cocc(k)
+          !  Only the coefficients in use: the free space behind them holds nothing
+          nuj = 0
+          do lf = nncf(j) + 1, nncf(j) + ncfj
+            nuj = nuj + iorbs(icocc(lf))
           end do
-          l = 0
-          do k = ilr, iur
-            l = l + 1
-            storei(l) = cvir(k)
+          nui = 0
+          do le = nnce(i) + 1, nnce(i) + ncei
+            nui = nui + iorbs(icvir(le))
           end do
+          !  In the worst case each LMO gains all the atoms of the other.  If there is room
+          !  for that, then the rotation cannot be rejected and no copy is needed.
+          backup = (ncfj + ncei > Min (jncf - nncf(j), incv - nnce(i)) .or. &
+                    nuj + nui > Min (jur - ncocc(j), iur - ncvir(i)))
+          if (backup) then
+            storej(1:nuj) = cocc(jlr:jlr+nuj-1)
+            storei(1:nui) = cvir(ilr:ilr+nui-1)
+          end if
           !
           !   STORAGE DONE.
           !
@@ -431,16 +444,8 @@ contains
               !   THE ARRAY BOUNDS WERE GOING TO BE EXCEEDED.
               !   TO PREVENT THIS, RESET THE LMOS.
               !
-            l = 0
-            do k = jlr, jur
-              l = l + 1
-              cocc(k) = storej(l)
-            end do
-            l = 0
-            do k = ilr, iur
-              l = l + 1
-              cvir(k) = storei(l)
-            end do
+            cocc(jlr:jlr+nuj-1) = storej(1:nuj)
+            cvir(ilr:ilr+nui-1) = storei(1:nui)
             !
             !  Every iused and latoms entry is -1 and .false. on entry; only those
             !  of the atoms now in LMOs j and i were set, so reset just those

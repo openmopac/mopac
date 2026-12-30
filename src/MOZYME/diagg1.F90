@@ -71,7 +71,6 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
     double precision, allocatable :: tinyi(:), sumti(:), &
       tv(:), tt(:), ts(:)
     double precision, allocatable :: ws_t(:), aov_t(:), avir_t(:)
-    logical, allocatable :: latoms_t(:)
     !  Occupied LMOs indexed by their first two atoms (lo_ptr, lo_j), and per-thread
     !  work arrays to collect, for a virtual LMO, the occupied LMOs that pass the
     !  nijbo test (stamp_t, cand_t)
@@ -198,12 +197,11 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       end do
       deallocate (lo_fill)
     end if
-!$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, latoms_t, nmy, nb, myi, mys, &
+!$omp parallel default(shared) private(it, nt, i, ws_t, aov_t, avir_t, nmy, nb, myi, mys, &
 !$omp   m, n_i, s_i, stamp_t, cand_t, off_t, off2_t)
-    allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), latoms_t(numat), myi(nvir), mys(nvir))
-    !  vir_row sets latoms_t and aov_t only on the atoms of its LMO, and resets them
+    allocate (ws_t(norbs), aov_t(numat), avir_t(norbs), myi(nvir), mys(nvir))
+    !  vir_row sets aov_t only on the atoms of its LMO, and resets them
     aov_t = 0.d0
-    latoms_t = .false.
     if (use_lists) then
       allocate (stamp_t(nocc), cand_t(1024))
       stamp_t = 0
@@ -225,7 +223,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
       nmy = nmy + 1
       myi(nmy) = i
       mys(nmy) = nb
-      call vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
+      call vir_row (i, ws_t, aov_t, avir_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
     end do
 !$omp end do
 !$omp single
@@ -256,7 +254,7 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
         end if
       end do
     end if
-    deallocate (ws_t, aov_t, avir_t, latoms_t, myi, mys, stamp_t, cand_t, off_t, off2_t)
+    deallocate (ws_t, aov_t, avir_t, myi, mys, stamp_t, cand_t, off_t, off2_t)
 !$omp end parallel
     if (use_lists) deallocate (lo_ptr, lo_j)
     !
@@ -373,64 +371,11 @@ subroutine diagg1 (fao, nocc, nvir, eigv, ws, latoms, ifmo, fmo, fmo_dim, nij, i
           if (lijbo) then
             do j = nncf(i) + 1, nncf(i) + ncf(i)
               j1 = icocc(j)
-              kl = loopi
               do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
                 off_t(nf_j(ir)) = nf_ij(ir)
               end do
-              do k = nncf(i) + 1, nncf(i) + ncf(i)
-                k1 = icocc(k)
-                k1j1 = off_t(k1)
-                if (k1j1 >= 0) then
-                  if (avir_t(k1)*p(k1j1+1)*aocc(k) >= cutoff) then
-                    !
-                    !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
-                    !
-                    if (k1 > j1) then
-                      !
-                      !   LOWER TRIANGLE
-                      !
-                      do jx = 1, iorbs(j1)
-                        sum1 = 0.d0
-                        do i4 = 1, iorbs(k1)
-                          ii = k1j1 + (i4-1) * iorbs(j1) + jx
-                          sum1 = sum1 + fao(ii) * cocc(kl+i4)
-                        end do
-                        sum = sum + cocc(jl+jx) * sum1
-                      end do
-                    else if (k1 < j1) then
-                      !
-                      !   UPPER TRIANGLE
-                      !
-                      do jx = 1, iorbs(j1)
-                        sum1 = 0.d0
-                        do i4 = 1, iorbs(k1)
-                          ii = k1j1 + (jx-1) * iorbs(k1) + i4
-                          sum1 = sum1 + fao(ii) * cocc(kl+i4)
-                        end do
-                        sum = sum + cocc(jl+jx) * sum1
-                      end do
-                    else
-                      !
-                      !   DIAGONAL TERM
-                      !
-                      do jx = 1, iorbs(j1)
-                        sum1 = 0.d0
-                        do j4 = 1, jx
-                          ii = k1j1 + (jx*(jx-1)) / 2 + j4
-                          sum1 = sum1 + fao(ii) * cocc(kl+j4)
-                        end do
-                        ii = k1j1 + (jx*(jx+1)) / 2
-                        do i4 = jx + 1, iorbs(k1)
-                          ii = k1j1 + (i4*(i4-1)) / 2 + jx
-                          sum1 = sum1 + fao(ii) * cocc(kl+i4)
-                        end do
-                        sum = sum + cocc(jl+jx) * sum1
-                      end do
-                    end if
-                  end if
-                end if
-                kl = kl + iorbs(k1)
-              end do
+              call lmo_energy_atom (j1, iorbs(j1), ncf(i), icocc(nncf(i)+1), iorbs, off_t, avir_t, &
+                aocc(nncf(i)+1), cutoff, p, fao, mpack, cocc(loopi+1), cocc(jl+1), sum)
               do ir = nf_ptr(j1), nf_ptr(j1+1) - 1
                 off_t(nf_j(ir)) = -1
               end do
@@ -531,14 +476,13 @@ contains
     allocate (td(2*n)); td(1:n) = bsumt; call move_alloc (td, bsumt)
   end subroutine grow_buf
 
-  subroutine vir_row (i, ws_t, aov_t, avir_t, latoms_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
+  subroutine vir_row (i, ws_t, aov_t, avir_t, nb, bj, bv, btiny, bsumt, stamp_t, cand_t, off_t, off2_t)
     !
     !  The work of the serial loop for one virtual LMO i (unchanged
     !  arithmetic), with thread-private work arrays and output buffers.
     !
     integer, intent (in) :: i
     double precision, intent (inout) :: ws_t(norbs), aov_t(numat), avir_t(norbs)
-    logical, intent (inout) :: latoms_t(numat)
     integer, intent (inout) :: nb
     integer, allocatable, intent (inout) :: bj(:)
     double precision, allocatable, intent (inout) :: bv(:), btiny(:), bsumt(:)
@@ -554,7 +498,7 @@ contains
       sumt_l = 0.d0
       !
       loopi = ncvir(i)
-      !  latoms_t is .false. and aov_t is zero on entry (see the reset at the end)
+      !  aov_t is zero on entry (see the reset at the end)
       l = 0
       do j = nnce(i) + 1, nnce(i) + nce(i)
         j1 = icvir(j)
@@ -568,68 +512,17 @@ contains
         !   IN THE VIRTUAL LMO 'I'.
         !
         avir_t(j1) = sum
-        latoms_t(icvir(j)) = .true.
       end do
       !
       if (lijbo) then
         do jj = nnce(i) + 1, nnce(i) + nce(i)
           j1 = icvir(jj)
-          do jx = 1, iorbs(j1)
-            ws_t(nfirst(j1)+jx-1) = 0.0d00
-          end do
-          !
-          kl = loopi
           !  nijbo(k1, j1) for every atom k1 (see MOZYME_C)
           do r = nf_ptr(j1), nf_ptr(j1+1) - 1
             off_t(nf_j(r)) = nf_ij(r)
           end do
-          do kk = nnce(i) + 1, nnce(i) + nce(i)
-            k1 = icvir(kk)
-            kj = off_t(k1)
-            if (kj >= 0) then
-              if (avir_t(k1)*p(kj+1) > cutoff) then
-                !
-                !  EXTRACT THE ATOM-ATOM INTERSECTION OF FAO
-                !
-                if (iorbs(k1) .eq. 1 .and. iorbs(j1) .eq. 1) then
-                  ws_t(nfirst(j1)) = ws_t(nfirst(j1)) + fao(kj+1) * cvir(kl+1)
-                else
-                  if (k1 > j1) then
-                    ii = kj
-                    do i4 = 1, iorbs(k1)
-                      do jx = 1, iorbs(j1)
-                        ii = ii + 1
-                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else if (k1 < j1) then
-                    ii = kj
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(k1)
-                        ii = ii + 1
-                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  else
-                    do jx = 1, iorbs(j1)
-                      do i4 = 1, iorbs(j1)
-                        if (i4 > jx) then
-                          ii = kj + (i4*(i4-1)) / 2 + jx
-                        else
-                          ii = kj + (jx*(jx-1)) / 2 + i4
-                        end if
-                        ws_t(nfirst(j1)+jx-1) = ws_t(nfirst(j1)+jx-1) + fao(ii) &
-                             & * cvir(kl+i4)
-                      end do
-                    end do
-                  end if
-                end if
-              end if
-            end if
-            kl = kl + iorbs(k1)
-          end do
+          call fock_times_lmo (j1, iorbs(j1), nce(i), icvir(nnce(i)+1), iorbs, off_t, avir_t, cutoff, &
+            p, fao, mpack, cvir(loopi+1), ws_t(nfirst(j1)))
           do r = nf_ptr(j1), nf_ptr(j1+1) - 1
             off_t(nf_j(r)) = -1
           end do
@@ -692,7 +585,7 @@ contains
         end do
       end if
       !
-      !  Only the atoms of LMO i (latoms_t); aov_t stays zero on all other atoms
+      !  Only the atoms of LMO i; aov_t stays zero on all other atoms
       do jj = nnce(i) + 1, nnce(i) + nce(i)
         j = icvir(jj)
           sum = 0.d0
@@ -804,21 +697,8 @@ contains
                 end if
                 if (sum >= flim) then
                   loopj = ncocc(j)
-                  lij = .false.
-                  sum = 0.d0
-                  kl = 0
-                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
-                    k1 = icocc(kk)
-                    if (aocc(kk)*aov_t(k1) < cutoff .or. .not. latoms_t(k1)) then
-                      kl = kl + iorbs(k1)
-                    else
-                      lij = .true.
-                      do k = nfirst(k1), nlast(k1)
-                        kl = kl + 1
-                        sum = sum + ws_t(k) * cocc(kl+loopj)
-                      end do
-                    end if
-                  end do
+                  call lmo_dot (ncf(j), icocc(nncf(j)+1), aocc(nncf(j)+1), cocc(loopj+1), iorbs, nfirst, &
+                    aov_t, ws_t, cutoff, sum, lij)
                   sumt_l = sumt_l + Abs (sum)
                   tiny_l = Max (tiny_l, Abs (sum))
                   if (lij) then
@@ -877,21 +757,8 @@ contains
                 end if
                 if (sum >= flim) then
                   loopj = ncocc(j)
-                  lij = .false.
-                  sum = 0.d0
-                  kl = 0
-                  do kk = nncf(j) + 1, nncf(j) + ncf(j)
-                    k1 = icocc(kk)
-                    if (aocc(kk)*aov_t(k1) < cutoff .or. .not. latoms_t(k1)) then
-                      kl = kl + iorbs(k1)
-                    else
-                      lij = .true.
-                      do k = nfirst(k1), nlast(k1)
-                        kl = kl + 1
-                        sum = sum + ws_t(k) * cocc(kl+loopj)
-                      end do
-                    end if
-                  end do
+                  call lmo_dot (ncf(j), icocc(nncf(j)+1), aocc(nncf(j)+1), cocc(loopj+1), iorbs, nfirst, &
+                    aov_t, ws_t, cutoff, sum, lij)
                   sumt_l = sumt_l + Abs (sum)
                   tiny_l = Max (tiny_l, Abs (sum))
                   if (lij) then
@@ -917,19 +784,8 @@ contains
           if (ij0+jj > nij) exit
           j = ifmo(2, ij0+jj)
           loopj = ncocc(j)
-          sum = 0.d0
-          kl = 0
-          do kk = nncf(j) + 1, nncf(j) + ncf(j)
-            k1 = icocc(kk)
-            if (aov_t(k1)*aocc(kk) < cutoff .or. .not. latoms_t(k1)) then
-              kl = kl + iorbs(k1)
-            else
-              do k = nfirst(k1), nlast(k1)
-                kl = kl + 1
-                sum = sum + ws_t(k) * cocc(kl+loopj)
-              end do
-            end if
-          end do
+          call lmo_dot (ncf(j), icocc(nncf(j)+1), aocc(nncf(j)+1), cocc(loopj+1), iorbs, nfirst, &
+            aov_t, ws_t, cutoff, sum, lij)
           sumt_l = sumt_l + Abs (sum)
           tiny_l = Max (tiny_l, Abs (sum))
           fmo(ij0+jj) = sum
@@ -938,7 +794,6 @@ contains
       tinyi(i) = tiny_l
       sumti(i) = sumt_l
       do jj = nnce(i) + 1, nnce(i) + nce(i)
-        latoms_t(icvir(jj)) = .false.
         aov_t(icvir(jj)) = 0.d0
       end do
   end subroutine vir_row
@@ -976,3 +831,167 @@ contains
     end do
   end subroutine sift
 end subroutine diagg1
+
+!***********************************************************************
+!
+!  Inner loops of DIAGG1.  Their arrays are arguments so that the compiler
+!  knows that the results do not overlap the data; inside the OpenMP regions
+!  of DIAGG1 it has to assume that they may.  Atoms with four orbitals, the
+!  most common case, are written out.  The order of the additions is that of
+!  the general loops, so the results are the same.
+!
+!***********************************************************************
+subroutine fock_times_lmo (j1, nj, n, atoms, iorbs, off, c2, cutoff, p, fao, np, c, ws)
+   !
+   !  WS(1:nj) = the elements of F*C on atom j1, for the LMO C on the n atoms ATOMS.
+   !  off(k): start of block (k, j1) in the packed matrices, or -1.  c2(k): square of C on atom k.
+   !
+    implicit none
+    integer, intent (in) :: j1, nj, n, np, atoms(n), iorbs(*), off(*)
+    double precision, intent (in) :: c2(*), cutoff, p(np), fao(np), c(*)
+    double precision, intent (out) :: ws(nj)
+    integer :: i4, ii, jx, k1, kj, kk, kl, nk
+    double precision :: w(9)
+    w(1:nj) = 0.d0
+    kl = 0
+    do kk = 1, n
+      k1 = atoms(kk)
+      nk = iorbs(k1)
+      kj = off(k1)
+      if (kj >= 0) then
+        if (c2(k1)*p(kj+1) > cutoff) then
+          if (k1 == j1) then
+            do i4 = 1, nj
+              do jx = 1, nj
+                if (i4 > jx) then
+                  ii = kj + (i4*(i4-1)) / 2 + jx
+                else
+                  ii = kj + (jx*(jx-1)) / 2 + i4
+                end if
+                w(jx) = w(jx) + fao(ii) * c(kl+i4)
+              end do
+            end do
+          else if (nk == 1) then
+            do jx = 1, nj
+              w(jx) = w(jx) + fao(kj+jx) * c(kl+1)
+            end do
+          else if (nk == 4 .and. nj == 4) then
+            if (k1 > j1) then
+              do i4 = 1, 4
+                do jx = 1, 4
+                  w(jx) = w(jx) + fao(kj+4*i4-4+jx) * c(kl+i4)
+                end do
+              end do
+            else
+              do i4 = 1, 4
+                do jx = 1, 4
+                  w(jx) = w(jx) + fao(kj+4*jx-4+i4) * c(kl+i4)
+                end do
+              end do
+            end if
+          else if (k1 > j1) then
+            ii = kj
+            do i4 = 1, nk
+              do jx = 1, nj
+                w(jx) = w(jx) + fao(ii+jx) * c(kl+i4)
+              end do
+              ii = ii + nj
+            end do
+          else
+            ii = kj
+            do jx = 1, nj
+              do i4 = 1, nk
+                w(jx) = w(jx) + fao(ii+i4) * c(kl+i4)
+              end do
+              ii = ii + nk
+            end do
+          end if
+        end if
+      end if
+      kl = kl + nk
+    end do
+    ws(1:nj) = w(1:nj)
+end subroutine fock_times_lmo
+
+subroutine lmo_dot (n, atoms, a2, c, iorbs, nfirst, aov, ws, cutoff, sum, used)
+   !
+   !  SUM = C . WS for the occupied LMO C on the n atoms ATOMS, leaving out the atoms whose
+   !  contribution is below the cutoff.  AOV is zero on atoms that WS does not contain.
+   !  USED: at least one atom contributed.
+   !
+    implicit none
+    integer, intent (in) :: n, atoms(n), iorbs(*), nfirst(*)
+    double precision, intent (in) :: a2(n), c(*), aov(*), ws(*), cutoff
+    double precision, intent (out) :: sum
+    logical, intent (out) :: used
+    integer :: k, k1, kk, kl, kw, nk
+    used = .false.
+    sum = 0.d0
+    kl = 0
+    do kk = 1, n
+      k1 = atoms(kk)
+      nk = iorbs(k1)
+      if (a2(kk)*aov(k1) >= cutoff) then
+        used = .true.
+        kw = nfirst(k1) - 1
+        do k = 1, nk
+          sum = sum + ws(kw+k) * c(kl+k)
+        end do
+      end if
+      kl = kl + nk
+    end do
+end subroutine lmo_dot
+
+subroutine lmo_energy_atom (j1, nj, n, atoms, iorbs, off, c2, a2, cutoff, p, fao, np, c, cj, sum)
+   !
+   !  Adds to SUM the contribution of atom j1 to the energy C.F.C of the LMO C on the n atoms
+   !  ATOMS.  CJ: the coefficients of atom j1; the other arguments as in FOCK_TIMES_LMO.
+   !
+    implicit none
+    integer, intent (in) :: j1, nj, n, np, atoms(n), iorbs(*), off(*)
+    double precision, intent (in) :: c2(*), a2(n), cutoff, p(np), fao(np), c(*), cj(nj)
+    double precision, intent (inout) :: sum
+    integer :: i4, ii, jx, k1, kj, kk, kl, nk
+    double precision :: sum1
+    kl = 0
+    do kk = 1, n
+      k1 = atoms(kk)
+      nk = iorbs(k1)
+      kj = off(k1)
+      if (kj >= 0) then
+        if (c2(k1)*p(kj+1)*a2(kk) >= cutoff) then
+          if (k1 == j1) then
+            do jx = 1, nj
+              sum1 = 0.d0
+              do i4 = 1, nj
+                if (i4 > jx) then
+                  ii = kj + (i4*(i4-1)) / 2 + jx
+                else
+                  ii = kj + (jx*(jx-1)) / 2 + i4
+                end if
+                sum1 = sum1 + fao(ii) * c(kl+i4)
+              end do
+              sum = sum + cj(jx) * sum1
+            end do
+          else if (k1 > j1) then
+            do jx = 1, nj
+              sum1 = 0.d0
+              do i4 = 1, nk
+                sum1 = sum1 + fao(kj+(i4-1)*nj+jx) * c(kl+i4)
+              end do
+              sum = sum + cj(jx) * sum1
+            end do
+          else
+            do jx = 1, nj
+              sum1 = 0.d0
+              do i4 = 1, nk
+                sum1 = sum1 + fao(kj+(jx-1)*nk+i4) * c(kl+i4)
+              end do
+              sum = sum + cj(jx) * sum1
+            end do
+          end if
+        end if
+      end if
+      kl = kl + nk
+    end do
+end subroutine lmo_energy_atom

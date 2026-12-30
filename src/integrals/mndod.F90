@@ -1094,11 +1094,27 @@
 
 
       subroutine rotatd(ni, nj, ci, cj, w, kr, enuc)
+!
+!  The rotation matrices and core terms (mndod_C) are kept for elenuc.  They are threadprivate, and
+!  every reference to a threadprivate array can cost a run-time call: refer to them once, here, and
+!  pass them on as arguments.
+!
+      use mndod_C, only : sp, sd, pp, dp, d_d, cored
+      implicit none
+      integer, intent(in) :: ni, nj
+      integer  :: kr
+      double precision  :: ci(3), cj(3), enuc
+      double precision, dimension(*)  :: w
+      call rotatd_work (ni, nj, ci, cj, w, kr, enuc, sp, sd, pp, dp, d_d, cored)
+      end subroutine rotatd
+
+
+      subroutine rotatd_work(ni, nj, ci, cj, w, kr, enuc, sp, sd, pp, dp, d_d, cored)
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
       use funcon_C, only : a0, ev
-      use mndod_C, only : indx, indexd, sp, sd, pp, dp, d_d, cored, inddd
+      use mndod_C, only : indx, indexd, inddd
       use parameters_C, only : natorb, iod, tore
       use molkst_C, only : numcal, l_feather, method_PM7, l_ewald
 !     *
@@ -1122,13 +1138,14 @@
       double precision  :: cj(3)
       double precision, dimension(*)  :: w
       double precision  :: enuc
-      double precision, dimension(171) :: en
+      double precision, intent (inout) :: sp(3,3), sd(5,5), pp(6,3,3), dp(15,5,3), d_d(15,5,5)
+      double precision, intent (inout) :: cored(10,2)
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
       integer , dimension(45) :: met
       integer :: limkl, kl, ii, kk, limij, istep, i, i1, j1, ij, jj, mm, k, l, &
-        iw, iminus, j, ij1, jw, icalcn = 0, li, lj
+        iw, iminus, j, ij1, jw, icalcn = 0
       double precision, dimension(45,45) :: v
       double precision, dimension(22) :: ri
       double precision, dimension(491) :: rep
@@ -1144,7 +1161,7 @@
         icalcn = numcal
       end if
 !
-      call rotmat (nj, ni, ci, cj, r)
+      call rotmat (nj, ni, ci, cj, r, sp, sd, pp, dp, d_d)
 !
       call reppd (ni, nj, r, ri, gab) ! Work out the 22 s-p terms
       rij = r
@@ -1183,14 +1200,14 @@
 !
       ii = natorb(ni)
       kk = natorb(nj)
-      ww = 0
+      if (iod(ni) > 0 .or. iod(nj) > 0) ww = 0.d0  !  the PM7 "d" correction can address all of ww
       if (ii*kk > 0) then
         limij = indx(ii,ii)
         limkl = indx(kk,kk)
         istep = limkl*limij
         ww(:istep) = 0.0D0
   !
-        call tx (ii, kk, rep, logv, v)
+        call tx (ii, kk, rep, logv, v, sp, sd, pp, dp, d_d)
   !
         do i1 = 1, ii
           do j1 = 1, i1
@@ -1352,18 +1369,6 @@
       iw = (ii*(ii + 1))/2
       jw = (kk*(kk + 1))/2
       call w2mat (ww, w, kr, iw, jw)
-      sum = 0.d0
-      do i = 1,9
-        do j = 1,9
-          ii = 45*((i*(i+1))/2 - 1)
-          jj = (j*(j+1))/2
-          sum = sum + ww(ii+jj)
-        end do
-      end do
-      en(:) = 0.d0
-      li = natorb(ni)
-      lj = natorb(nj)
-      call elenuc (1, li, li + 1, li + lj, en)
 ! *** CORE-CORE REPULSIONS FOR MNDO.
       call ccrep (ni, nj, r, enuc, gab)
       return
@@ -1376,15 +1381,14 @@
       indw = (indx(i,j)-1)*limkl + kl
       return
       end function indw
-      end subroutine rotatd
+      end subroutine rotatd_work
 
 
-      subroutine rotmat(nj, ni, coordi, coordj, r)
+      subroutine rotmat(nj, ni, coordi, coordj, r, sp, sd, pp, dp, d_d)
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
       use parameters_C, only : dorbs
-      use mndod_C, only : sp, pp, sd, dp, d_d
 !     *
 !     ROTATION MATRIX FOR A GIVEN ATOM PAIR I-J (I.GT.J).
 !     *
@@ -1397,6 +1401,7 @@
       double precision , intent(out) :: r
       double precision , intent(in) :: coordi(3)
       double precision , intent(in) :: coordj(3)
+      double precision, intent (inout) :: sp(3,3), sd(5,5), pp(6,3,3), dp(15,5,3), d_d(15,5,5)
 !-----------------------------------------------
 !   L o c a l   P a r a m e t e r s
 !-----------------------------------------------
@@ -1867,11 +1872,11 @@
       end subroutine eiscor
 
 
-      subroutine tx(ii, kk, rep, logv, v)
+      subroutine tx(ii, kk, rep, logv, v, sp, sd, pp, dp, d_d)
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
-      use mndod_C, only : indexd, indx, ind2, sp, sd, pp, dp, d_d
+      use mndod_C, only : indexd, indx, ind2
 !     *
 !     ROTATION OF TWO-ELECTRON TWO-CENTER INTEGRALS IN SPD BASIS
 !     FIRST STEP
@@ -1885,6 +1890,7 @@
       double precision , intent(in) :: rep(491)
       double precision , intent(out) :: v(45,45)
       logical , intent(out) :: logv(45,45)
+      double precision, intent (in) :: sp(3,3), sd(5,5), pp(6,3,3), dp(15,5,3), d_d(15,5,5)
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
@@ -2365,11 +2371,24 @@ end subroutine wstore
 
 
       subroutine elenuc(ia, ib, ja, jb, h)
+!
+!  Passes the threadprivate arrays of mndod_C on as arguments (see rotatd)
+!
+      use molkst_C, only : mpack
+      use mndod_C, only : sp, sd, pp, dp, d_d, cored
+      implicit none
+      integer , intent(in) :: ia, ib, ja, jb
+      double precision , intent(inout) :: h(mpack)
+      call elenuc_work (ia, ib, ja, jb, h, sp, sd, pp, dp, d_d, cored)
+      end subroutine elenuc
+
+
+      subroutine elenuc_work(ia, ib, ja, jb, h, sp, sd, pp, dp, d_d, cored)
 !-----------------------------------------------
 !   M o d u l e s
 !-----------------------------------------------
       use molkst_C, only : mpack
-      use mndod_C, only : sp, sd, pp, dp, d_d, cored, inddd, inddp, indpp
+      use mndod_C, only : inddd, inddp, indpp
 !***********************************************************************
 !
 !   ELENUC - Nuclear stabilization terms added to one-electron matrix
@@ -2384,6 +2403,8 @@ end subroutine wstore
       integer , intent(in) :: ja
       integer , intent(in) :: jb
       double precision , intent(inout) :: h(mpack)
+      double precision, intent (in) :: sp(3,3), sd(5,5), pp(6,3,3), dp(15,5,3), d_d(15,5,5)
+      double precision, intent (in) :: cored(10,2)
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
 !-----------------------------------------------
@@ -2485,7 +2506,7 @@ end subroutine wstore
       go to 10
    30 continue
       return
-      end subroutine elenuc
+      end subroutine elenuc_work
 
 
       subroutine fbx
