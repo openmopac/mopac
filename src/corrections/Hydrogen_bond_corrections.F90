@@ -227,8 +227,15 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
   return
   end function Hydrogen_bond_corrections
   subroutine setup_DH_Plus(nrpairs, nrbondsa, nrbondsb, l_h_bonds, covrad)
-  use molkst_C, only : numat, id
-  use common_arrays_C, only: hblist, cell_ijk, coord
+!
+!  Find the atoms that define the geometry of each H-bond: the atoms covalently bonded to its
+!  donor and acceptor, and where needed the atoms bonded to those.  The bonds of every atom
+!  are found once, from a neighbour list, so the time is proportional to the number of atoms
+!  plus the number of H-bonds.
+!
+  use molkst_C, only : numat
+  use common_arrays_C, only: hblist, coord, nat
+  use hb4_neighbours_C, only : nbr_list_build
   use hb_images_C, only : hb_acc_cell
   implicit none
   integer :: nrpairs, nrbondsa(nrpairs), nrbondsb(nrpairs)
@@ -237,88 +244,32 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
 !
 !   Local variables
 !
-  integer :: i, j, i1, k, l, bondlist(10,3), nrbondsc, bondcell(3,10,2), cell_a(3), cell_b(3)
-  double precision :: xa_dist, xb_dist, xh_dist, xc_dist, sum, sum1, old_dist, &
-    x_x(3), x_h(3), x_y(3), x_c(3)
+  integer :: i, j, k, bondlist(5,2), bondcell(3,5,2)
+  double precision :: xh_dist, old_dist, x_x(3), x_h(3), x_y(3), x_c(3)
   integer :: cell(3)
-  double precision, external :: distance, bonding, hb_r
+!
+!  The bonds of atom a are bond_start(a) to bond_start(a + 1) - 1: bond_atom = the atom bonded
+!  to a, in ascending order, bond_cell = its image nearest a, bond_dist = the bond length
+!
+  integer, allocatable :: bond_start(:), bond_atom(:), bond_cell(:,:)
+  double precision, allocatable :: bond_dist(:)
+  double precision, external :: bonding, hb_r
   logical :: hbs1_ok, hbs2_ok
   hbs1_ok = .false.
   hbs2_ok = .false.
 !
 !  Identify atoms associated with the hydrogen bonds
 !
+  call find_bonds
   do i = 1, nrpairs
-    nrbondsa(i) = 0
-    nrbondsb(i) = 0
-    bondlist(:,  :) = 0
-    do j = 1, numat
 !
-!  cell_a, cell_b: the image of j nearest X (central) and nearest Y (in image hb_acc_cell),
-!  for the 1-3 and 1-4 tests below
+!  The atoms bonded to X (in the central cell) and to Y (in image hb_acc_cell), with their
+!  images, for the 1-3 and 1-4 tests below
 !
-      cell_a = 0
-      cell_b = 0
-      xa_dist = distance(j, hblist(i, 1))
-      if (id /= 0) cell_a = cell_ijk
-      xb_dist = distance(j, hblist(i, 5))
-      if (id /= 0) cell_b = cell_ijk + hb_acc_cell(:, i)
-      if (xa_dist < bonding(j, hblist(i, 1), covrad) .and. hblist(i, 1) /= j) then
-!
-!  Atom j is covalently bonded to atom hblist(i,1) (either the H bond donor or accepter)
-!
-        nrbondsa(i) = nrbondsa(i) + 1
-        bondlist(nrbondsa(i), 1) = j
-        bondcell(:, nrbondsa(i), 1) = cell_a
-        if (nrbondsa(i) == 5) then
-!
-!  Too many bonds - eliminate the longest bond
-!
-          i1 = hblist(i, 1)
-          sum = 0.d0
-          l = 0
-          do k = 1, 5
-            sum1 = distance(i1, bondlist(k,1))
-            if (sum < sum1) then
-              sum = sum1
-              l = k
-            end if
-          end do
-          do k = l, 4
-            bondlist(k,1) = bondlist(k + 1,1)
-            bondcell(:,k,1) = bondcell(:,k + 1,1)
-          end do
-          nrbondsa(i) = 4
-        end if
-      end if
-      if (xb_dist < bonding(j, hblist(i, 5), covrad) .and. hblist(i, 5) /= j) then
-!
-!  Atom j is covalently bonded to atom hblist(i,5) (either the H bond donor or accepter)
-!
-        nrbondsb(i) = nrbondsb(i) + 1
-        bondlist(nrbondsb(i), 2) = j
-        bondcell(:, nrbondsb(i), 2) = cell_b
-        if (nrbondsb(i) == 5) then
-!
-!  Too many bonds - eliminate the longest bond
-!
-          i1 = hblist(i, 5)
-          sum = 0.d0
-          l = 0
-          do k = 1, 5
-            sum1 = distance(i1, bondlist(k,2))
-            if (sum < sum1) then
-              sum = sum1
-              l = k
-            end if
-          end do
-          do k = l, 4
-            bondlist(k,2) = bondlist(k + 1,2)
-            bondcell(:,k,2) = bondcell(:,k + 1,2)
-          end do
-          nrbondsb(i) = 4
-        end if
-      end if
+    call bonded_to(hblist(i, 1), nrbondsa(i), bondlist(:, 1), bondcell(:, :, 1))
+    call bonded_to(hblist(i, 5), nrbondsb(i), bondlist(:, 2), bondcell(:, :, 2))
+    do j = 1, nrbondsb(i)
+      bondcell(:, j, 2) = bondcell(:, j, 2) + hb_acc_cell(:, i)
     end do
 ! check for 1-3 and 1-4 case - very seldom needed,  but ...
 !
@@ -400,22 +351,14 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end if
     else if (nrbondsa(i) == 1) then
       hblist(i, 2) = bondlist(1, 1)
-! need bonds on first bonded atom here
-      nrbondsc = 0
-      do k = 1, numat
-        xc_dist = distance(k, hblist(i, 2))
-        if (xc_dist < bonding(k, hblist(i, 2), covrad) .and. hblist(i, 2) /= k) then
-          nrbondsc = nrbondsc + 1
-          bondlist(nrbondsc, 3) = k
-        end if
-      end do
+!  Use the bonds of that atom
       call hb_image(coord, hblist(i, 2), x_x, cell, x_c)
       old_dist = -1
-      do k = 1, nrbondsc
-        xh_dist = dist_h(bondlist(k, 3), x_c)
+      do k = bond_start(hblist(i, 2)), bond_start(hblist(i, 2) + 1) - 1
+        xh_dist = dist_h(bond_atom(k), x_c)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
-          hblist(i, 3) = bondlist(k, 3)
+          hblist(i, 3) = bond_atom(k)
         end if
       end do
       if (hb_r(x_x, x_h) < bonding(hblist(i, 1), hblist(i, 9), covrad)) then ! not needed
@@ -484,28 +427,14 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
       end if
     else if (nrbondsb(i) == 1) then
       hblist(i, 6) = bondlist(1, 2)
-! need bonds on first bonded atom here
-      nrbondsc = 0
-      do k = 1, numat
-!
-! Check only H, N, and DO DO NOT USE!
-!
-      !   select case (nat(k))
-      !   case (1, 7, 8)
-          xc_dist = distance(k, hblist(i, 6))
-          if (xc_dist < bonding(k, hblist(i, 6), covrad) .and. hblist(i, 6) /= k) then
-            nrbondsc = nrbondsc + 1
-            bondlist(nrbondsc, 3) = k
-          end if
-      !  end select
-      end do
+!  Use the bonds of that atom
       call hb_image(coord, hblist(i, 6), x_y, cell, x_c)
       old_dist = -1
-      do k = 1, nrbondsc
-        xh_dist = dist_h(bondlist(k, 3), x_c)
+      do k = bond_start(hblist(i, 6)), bond_start(hblist(i, 6) + 1) - 1
+        xh_dist = dist_h(bond_atom(k), x_c)
         if (xh_dist > old_dist) then
           old_dist = xh_dist
-          hblist(i, 7) = bondlist(k, 3)
+          hblist(i, 7) = bond_atom(k)
         end if
       end do
       if (hb_r(x_y, x_h) < bonding(hblist(i, 5), hblist(i, 9), covrad)) then ! not needed
@@ -546,6 +475,68 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     call hb_image(coord, k, ref, c, pos)
     dist_h = hb_r(pos, x_h)
   end function dist_h
+  subroutine find_bonds
+!
+!  Fill bond_start, bond_atom, bond_cell and bond_dist: two atoms are bonded if they are
+!  closer than "bonding".  Atoms with no covalent radius in covrad have no bonds.
+!
+    integer :: a, b, l, n, c(3)
+    integer, allocatable :: nbs(:), nbl(:)
+    double precision :: r, v(3), rmax
+    logical :: has_radius(numat)
+    has_radius = (nat(1:numat) <= size(covrad))
+    rmax = 0.d0
+    do a = 1, numat
+      if (has_radius(a)) rmax = max(rmax, covrad(nat(a)))
+    end do
+    call nbr_list_build(2.d0*rmax, has_radius, has_radius, nbs, nbl)
+    n = nbs(numat + 1) - 1
+    allocate (bond_start(numat + 1), bond_atom(n), bond_cell(3, n), bond_dist(n))
+    n = 0
+    do a = 1, numat
+      bond_start(a) = n + 1
+      do l = nbs(a), nbs(a + 1) - 1
+        b = nbl(l)
+        if (b == a) cycle
+        call distance_v(coord, b, a, r, v, c)
+        if (r < bonding(b, a, covrad)) then
+          n = n + 1
+          bond_atom(n) = b
+          bond_cell(:, n) = c
+          bond_dist(n) = r
+        end if
+      end do
+    end do
+    bond_start(numat + 1) = n + 1
+  end subroutine find_bonds
+  subroutine bonded_to(a, n, list, cells)
+!
+!  The atoms bonded to atom a, and their images.  If there are more than four, the longest
+!  bond is dropped each time a fifth is found.
+!
+    integer, intent(in) :: a
+    integer, intent(out) :: n, list(5), cells(3,5)
+    integer :: k, l, m
+    double precision :: r(5)
+    n = 0
+    list = 0
+    cells = 0
+    do l = bond_start(a), bond_start(a + 1) - 1
+      n = n + 1
+      list(n) = bond_atom(l)
+      cells(:, n) = bond_cell(:, l)
+      r(n) = bond_dist(l)
+      if (n == 5) then
+        m = maxloc(r, 1)
+        do k = m, 4
+          list(k) = list(k + 1)
+          cells(:, k) = cells(:, k + 1)
+          r(k) = r(k + 1)
+        end do
+        n = 4
+      end if
+    end do
+  end subroutine bonded_to
 end subroutine setup_DH_Plus
   subroutine H4_threaded(nrpairs, l_grad, delta, E_hb_out)
 !
