@@ -13,6 +13,56 @@
 ! See the License for the specific language governing permissions and
 ! limitations under the License.
 
+module pm6_dh_params_C
+!
+!  Parameters of the PM7 and PM6-DH dispersion term, for H to Rn (0: no parameters)
+!
+  implicit none
+  double precision, save :: C(86), R(86), N(86)
+
+! C6 parameters (J.nm^6/mol)
+  data C/ &
+    0.16D0, 0.084D0,0.00D0, 0.00D0, 5.79D0, 1.65D0, 1.11D0, 0.70D0,   &  !  H He Li Be  B  C  N  O
+    0.57D0, 0.45D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 3.25D0, 5.79D0,   &  !  F Ne Na Mg Al Si  P  S
+    5.97D0, 3.71D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
+    0.00D0, 0.00D0, 0.04D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
+    0.00D0, 0.00D0,11.60D0, 4.47D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! As Se Br Kr Rb Sr  Y Zr
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
+    0.00D0, 0.00D0, 0.00D0, 0.00D0,25.80D0,16.50D0, 0.00D0, 0.00D0,   &  ! In Sn Sb Te  I Xe Cs Ba
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Ta  W Re Os Ir Pt Au Hg
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0/                      ! Tl Pb Bi Po At Rn
+
+! R0 parameters (pm)
+  data R/ &
+    156.d0,  140.d0,  000.d0,  000.d0,  180.d0,  170.d0,  155.d0,  152.d0,   &  !  H He Li Be  B  C  N  O
+    147.d0,  154.d0,  000.d0,  000.d0,  000.d0,  000.d0,  180.d0,  180.d0,   &  !  F Ne Na Mg Al Si  P  S
+    175.d0,  188.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
+    000.d0,  000.d0,  140.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
+    000.d0,  000.d0,  185.d0,  202.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! As Se Br Kr Rb Sr  Y Zr
+    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
+    000.d0,  000.d0,  000.d0,  000.d0,  198.d0,  216.d0,  000.d0,  000.d0,   &  ! In Sn Sb Te  I Xe Cs Ba
+    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
+    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
+    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Ta  W Re Os Ir Pt Au Hg
+    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0/                        ! Tl Pb Bi Po At Rn
+
+! Neff (electrons) - Slater-Kirkwood effective number of electrons
+  data N/ &
+    0.80D0, 1.42D0, 0.00D0, 0.00D0, 2.16D0, 2.50D0, 2.82D0, 3.15D0,   &  !  H He Li Be  B  C  N  O
+    3.48D0, 3.81D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 4.50D0, 4.80D0,   &  !  F Ne Na Mg Al Si  P  S
+    5.10D0, 5.40D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
+    0.00D0, 0.00D0, 2.90D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
+    0.00D0, 0.00D0, 6.00D0, 6.30D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! As Se Br Kr Rb Sr  Y Zr
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 6.95D0, 7.25D0, 0.00D0, 0.00D0,   &  ! In Sn Sb Te  I Xe Cs Ba
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Ta  W Re Os Ir Pt Au Hg
+    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0/                      ! Tl Pb Bi Po At Rn
+end module pm6_dh_params_C
+
 double precision function PM6_DH_Dispersion(l_grad)
 !$ use omp_lib
   use molkst_C, only : numat, E_disp, method_PM7, l123, id
@@ -37,13 +87,18 @@ double precision function PM6_DH_Dispersion(l_grad)
   integer :: i, k
   nt = 1
 !$ nt = omp_get_max_threads()
+  if (id /= 0 .and. method_PM7) then
+    call PM7_disp_solid(l_grad, E_disp)
+    PM6_DH_Dispersion = E_disp
+    return
+  end if
 !
 !  In solids, the gradient is analytic and is added to dxyz, atom by atom and image by image,
 !  while the energy is evaluated.  That gives the derivatives with respect to the translation vectors.
 !
   if (l_grad .and. id /= 0) then
     E_disp = PM6_DH_Disp(0, numat, .true.)
-  else if (omp_paths .and. method_PM7) then
+  else if (omp_paths .and. method_PM7) then     ! molecules only
 !
 !  OpenMP: row ii holds the pairs (ii, j > ii); rows are added in atom order, so
 !  the result does not depend on the number of threads.  (PM7 only: there the
@@ -116,6 +171,131 @@ double precision function PM6_DH_Dispersion(l_grad)
   return
 end function PM6_DH_Dispersion
 
+subroutine PM7_disp_solid(l_grad, E_disp)
+!
+!  PM7 dispersion energy of a solid, layer or polymer and, if l_grad, its gradient, added to dxyz.
+!
+!  In these systems only distances below disp_limit count, so the atoms near each atom are taken from a
+!  grid and the time is proportional to the number of atoms.  Each thread works out everything that belongs
+!  to the atom it has: the energy of the pairs (a, b > a), and the gradient in the slots of dxyz of atom a.
+!  Every pair is therefore done twice for the gradient, but no two threads write to the same place, and the
+!  terms of each slot are added in the order of the double loop over atoms, b = 1, 2, ...  The result
+!  does not depend on the number of threads.
+!
+  use molkst_C, only : numat, l11, l21, l31
+  use atom_grid_C, only : grid_init, grid_near_ts, grid_free
+  implicit none
+  logical, intent (in) :: l_grad
+  double precision, intent (out) :: E_disp
+  double precision, parameter :: disp_limit = 6.5d0
+  integer :: a, k, nc, first
+  integer, allocatable :: cand(:), mk(:)
+  double precision, allocatable :: erow(:)
+  double precision, external :: PM7_disp_pair
+!
+!  A margin, as the grid adds the translations in a different order
+!
+  call grid_init (disp_limit + 1.d-6, l11, l21, l31)
+  allocate (erow(numat))
+!$omp parallel private(a, k, nc, first, cand, mk)
+  allocate (cand(numat), mk(numat))
+  mk = 0
+!$omp do schedule(dynamic, 16)
+  do a = 1, numat
+    erow(a) = 0.d0
+    first = a + 1
+    if (l_grad) first = 1
+    call grid_near_ts (a, first, numat, cand, nc, mk)
+    do k = 1, nc
+      if (cand(k) < a) then
+        erow(a) = erow(a) + PM7_disp_pair(cand(k), a, 2, disp_limit)
+      else if (cand(k) > a) then
+        if (l_grad) then
+          erow(a) = erow(a) - PM7_disp_pair(a, cand(k), 1, disp_limit)
+        else
+          erow(a) = erow(a) - PM7_disp_pair(a, cand(k), 0, disp_limit)
+        end if
+      end if
+    end do
+  end do
+!$omp end do
+  deallocate (cand, mk)
+!$omp end parallel
+  call grid_free ()
+  E_disp = 0.d0
+  do a = 1, numat
+    E_disp = E_disp + erow(a)
+  end do
+  deallocate (erow)
+end subroutine PM7_disp_solid
+
+double precision function PM7_disp_pair(i, j, side, disp_limit)
+!
+!  PM7 dispersion between atom i and atom j > i and its images, in a solid: minus the energy, in kcal/mol.
+!  side = 0: energy only.  side = 1: also add the gradient of atom i, in the central cell, to dxyz.
+!  side = 2: only add the gradient of atom j, in the images, to dxyz (the function is then 0).
+!
+  use common_arrays_C, only : nat, nbonds, tvec, coord, dxyz
+  use molkst_C, only : l11, l21, l31, l1u, l2u, l3u, l123
+  use pm6_dh_params_C, only : C, R, N
+  implicit none
+  integer, intent (in) :: i, j, side
+  double precision, intent (in) :: disp_limit
+  double precision, parameter :: alpha = 15.450118D0, s = 1.226593D0, cscale = 2.286419D0
+  double precision :: C6i, C6j, C6, R0, V_ab(3), Rij, damp, fcut, dfcut, ddamp, dE_dR, g(3), sum
+  integer :: ni, nj, i1, j1, k1, slot
+  PM7_disp_pair = 0.d0
+  ni = nat(i)
+  nj = nat(j)
+  if (ni > 86 .or. nj > 86) return
+  if (R(ni) == 0.d0 .or. C(ni) == 0.d0 .or. N(ni) == 0.d0) return
+  if (R(nj) == 0.d0 .or. C(nj) == 0.d0 .or. N(nj) == 0.d0) return
+  C6i = C(ni)
+  if (ni == 6 .and. nbonds(i) == 4) C6i = 0.95d0
+  C6j = C(nj)
+  if (nj == 6 .and. nbonds(j) == 4) C6j = 0.95d0
+  C6 = 2.d0*(C6i**2*C6j**2*N(ni)*N(nj))**(1.d0/3.d0)/((C6i*N(nj)**2)**(1.d0/3.d0) + &
+    (C6j*N(ni)**2)**(1.d0/3.d0))
+  R0 = (R(ni)**3+R(nj)**3)/(R(ni)**2+R(nj)**2) /1000.d0*2.d0    ! pm to nm
+  sum = 0.d0
+  do i1 = -l11, l11
+    do j1 = -l21, l21
+      do k1 = -l31, l31
+        V_ab = coord(:,i) - coord(:,j) + tvec(:,1)*i1 + tvec(:,2)*j1 + tvec(:,3)*k1
+        Rij = sqrt(V_ab(1)**2 + V_ab(2)**2 + V_ab(3)**2)*0.1d0
+        if (Rij*10.d0 >= disp_limit) cycle
+        damp = 1.d0 / (1.d0 + exp(-alpha * (Rij/(s*R0) - 1.d0)))
+!
+!  The damping function *(1.d0 - exp(-(Rij*10.d0 - disp_limit)**2)) is used in solids because the number
+!  of atoms increases as Rij**2.  This makes long-range interactions (6 Angstroms to infinity) more important.
+!  In molecules, there is no equivalent increase.
+!
+        fcut = 1.d0 - exp(-(Rij*10.d0 - disp_limit)**2)
+        sum = sum + C6/Rij**6*damp/(1000.d0*4.184d0)*fcut
+        if (side == 0) cycle
+!
+!  Gradient of -cscale*(the term above).  V_ab = (atom i) - (atom j) + T, with T the translation
+!  (i1, j1, k1), so atom i is in the central cell and atom j is in image -(i1, j1, k1).
+!  Rij is in nm and V_ab in Angstroms, so dRij/dV_ab = 0.01*V_ab/Rij.
+!
+        dfcut = 20.d0*(Rij*10.d0 - disp_limit)*exp(-(Rij*10.d0 - disp_limit)**2)
+        ddamp = damp*(1.d0 - damp)*alpha/(s*R0)
+        dE_dR = C6/(1000.d0*4.184d0)*(-6.d0/Rij**7*damp*fcut + ddamp*fcut/Rij**6 + &
+          damp*dfcut/Rij**6)
+        g = -cscale*dE_dR*0.01d0*V_ab/Rij
+        if (side == 1) then
+          slot = (i - 1)*l123 + (l123 + 1)/2
+          dxyz((slot - 1)*3 + 1:(slot - 1)*3 + 3) = dxyz((slot - 1)*3 + 1:(slot - 1)*3 + 3) + g
+        else
+          slot = (j - 1)*l123 + (l3u - k1) + (2*l3u + 1)*(l2u - j1 + (2*l2u + 1)*(l1u - i1)) + 1
+          dxyz((slot - 1)*3 + 1:(slot - 1)*3 + 3) = dxyz((slot - 1)*3 + 1:(slot - 1)*3 + 3) - g
+        end if
+      end do
+    end do
+  end do
+  if (side /= 2) PM7_disp_pair = sum*cscale
+end function PM7_disp_pair
+
 double precision function PM6_DH_Disp(set_a, nsa, l_grad_solid, xk, cp)
 !
 !  Based on materials provided by Jan Rezak, as described in:
@@ -130,6 +310,7 @@ double precision function PM6_DH_Disp(set_a, nsa, l_grad_solid, xk, cp)
     l1u, l2u, l3u, l123
   use chanel_C, only : iw
   use elemts_C, only : atom_names
+  use pm6_dh_params_C, only : C, R, N
   implicit none
   integer :: nsa
   integer :: set_a
@@ -148,54 +329,12 @@ double precision function PM6_DH_Disp(set_a, nsa, l_grad_solid, xk, cp)
   logical :: first_1 = .true., l_eles(110), first_2 = .true.
   double precision :: alpha, s, cscale, C6i, C6j, V_ab(3)   ! set on every call (no initial values, so not SAVEd)
   integer :: ii, i, j, ni, nj, j_start, icalcn = 0, i1, j1, k1
-  double precision :: C(86),R(86),N(86)
   double precision :: C6, R0, E_disp_tmp, damp, disp_limit = 6.5d0, sum, E_disp
   double precision :: fcut, dfcut, ddamp, dE_dR, g(3)
   integer :: ii_cell, jj_cell
   logical, external :: connected
   save :: icalcn, first_1, first_2
 
-! C6 parameters (J.nm^6/mol)
-  data C/ &
-    0.16D0, 0.084D0,0.00D0, 0.00D0, 5.79D0, 1.65D0, 1.11D0, 0.70D0,   &  !  H He Li Be  B  C  N  O
-    0.57D0, 0.45D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 3.25D0, 5.79D0,   &  !  F Ne Na Mg Al Si  P  S
-    5.97D0, 3.71D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
-    0.00D0, 0.00D0, 0.04D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
-    0.00D0, 0.00D0,11.60D0, 4.47D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! As Se Br Kr Rb Sr  Y Zr
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
-    0.00D0, 0.00D0, 0.00D0, 0.00D0,25.80D0,16.50D0, 0.00D0, 0.00D0,   &  ! In Sn Sb Te  I Xe Cs Ba
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Ta  W Re Os Ir Pt Au Hg
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0/                      ! Tl Pb Bi Po At Rn
-
-! R0 parameters (pm)
-  data R/ &
-    156.d0,  140.d0,  000.d0,  000.d0,  180.d0,  170.d0,  155.d0,  152.d0,   &  !  H He Li Be  B  C  N  O
-    147.d0,  154.d0,  000.d0,  000.d0,  000.d0,  000.d0,  180.d0,  180.d0,   &  !  F Ne Na Mg Al Si  P  S
-    175.d0,  188.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
-    000.d0,  000.d0,  140.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
-    000.d0,  000.d0,  185.d0,  202.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! As Se Br Kr Rb Sr  Y Zr
-    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
-    000.d0,  000.d0,  000.d0,  000.d0,  198.d0,  216.d0,  000.d0,  000.d0,   &  ! In Sn Sb Te  I Xe Cs Ba
-    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
-    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
-    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0,   &  ! Ta  W Re Os Ir Pt Au Hg
-    000.d0,  000.d0,  000.d0,  000.d0,  000.d0,  000.d0/                        ! Tl Pb Bi Po At Rn
-
-! Neff (electrons) - Slater-Kirkwood effective number of electrons
-  data N/ &
-    0.80D0, 1.42D0, 0.00D0, 0.00D0, 2.16D0, 2.50D0, 2.82D0, 3.15D0,   &  !  H He Li Be  B  C  N  O
-    3.48D0, 3.81D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 4.50D0, 4.80D0,   &  !  F Ne Na Mg Al Si  P  S
-    5.10D0, 5.40D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Cl Ar  K Ca Sc Ti  V Cr
-    0.00D0, 0.00D0, 2.90D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Mn Fe Co Ni Cu Zn Ga Ge
-    0.00D0, 0.00D0, 6.00D0, 6.30D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! As Se Br Kr Rb Sr  Y Zr
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Nb Mo Tc Ru Rh Pd Ag Cd
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 6.95D0, 7.25D0, 0.00D0, 0.00D0,   &  ! In Sn Sb Te  I Xe Cs Ba
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! La Ce Pr Nd Pm Sm Eu Gd
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Tb Dy Ho Er Tm Yb Lu Hf
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0,   &  ! Ta  W Re Os Ir Pt Au Hg
-    0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0, 0.00D0/                      ! Tl Pb Bi Po At Rn
 !
 ! dispersion energy
 !
