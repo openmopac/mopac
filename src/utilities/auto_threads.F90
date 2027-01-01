@@ -37,13 +37,14 @@ contains
   integer function threads_for(norbs, mozyme, accelerate)
 !
 !  Fitted to timings of water clusters, periodic water, crystals and a protein, 96 to 12,288 atoms, on a
-!  64-core AMD EPYC 7763 (December 2026).
+!  64-core AMD EPYC 7763 (December 2026), with the MKL library and each thread tied to a core.
 !
 !  - Below 100 orbitals a calculation takes too little time to be worth sharing out.
 !  - MOZYME: the useful number of threads grows slowly, about as the cube root of the size.
 !  - Conventional SCF: the time goes into dense matrices.  Below about 2,000 orbitals more than 8 threads
-!    make it slower.  Apple's Accelerate library uses the matrix units of the processor, which the cores
-!    share, so there more than 2 threads hardly help.
+!    hardly make it faster.  OpenBLAS gains less from threads than MKL: 8 threads are about 2 to 2.6 times
+!    as fast as one, MKL about 3 to 3.6 times.  Apple's Accelerate library uses the matrix units of the
+!    processor, which the cores share, so there more than 2 threads hardly help.
 !
     integer, intent (in) :: norbs
     logical, intent (in) :: mozyme, accelerate
