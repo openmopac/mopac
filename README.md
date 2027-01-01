@@ -28,7 +28,8 @@ of more expensive quantum chemistry software. It can also be useful for high-thr
 ## Performance and system size
 
 - **Threads:** MOPAC uses one thread by default, which is best for small molecules. For large systems, add the keyword
-  [`THREADS=n`](https://openmopac.net/Manual/threads.html) to use `n` processor cores, or set the environment variable `OMP_NUM_THREADS`.
+  [`THREADS=n`](https://openmopac.net/Manual/threads.html) to use `n` processor cores,
+  or `THREADS=AUTO` to let MOPAC choose the number from the size and kind of the calculation. The environment variable `OMP_NUM_THREADS` also works.
 - **Large systems:** beyond a few hundred atoms, use the linear-scaling solver by adding the keyword
   [`MOZYME`](https://openmopac.net/Manual/mozyme.html). It works for closed-shell systems, such as most proteins and solvated molecules.
 - **How large:** with MOZYME, 10,000 atoms is practical on a laptop, and 100,000 or more on a large server.
