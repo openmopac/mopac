@@ -27,14 +27,13 @@ module auto_threads_C
   integer, save :: env_limit = huge(1)
   integer, save :: ncores = 0
   integer, parameter :: max_cpu = 8192
-#ifdef MOPAC_ACCELERATE
-  logical, parameter, public :: use_accelerate = .true.
-#else
-  logical, parameter, public :: use_accelerate = .false.
-#endif
+!
+!  The matrix library: its speed on several threads matters for a conventional SCF
+!
+  integer, parameter, public :: lib_mkl = 1, lib_openblas = 2, lib_accelerate = 3
 contains
 
-  integer function threads_for(norbs, mozyme, accelerate)
+  integer function threads_for(norbs, mozyme, library)
 !
 !  Fitted to timings of water clusters, periodic water, crystals and a protein, 96 to 12,288 atoms, on a
 !  64-core AMD EPYC 7763 (December 2026), with the MKL library and each thread tied to a core.
@@ -42,22 +41,27 @@ contains
 !  - Below 100 orbitals a calculation takes too little time to be worth sharing out.
 !  - MOZYME: the useful number of threads grows slowly, about as the cube root of the size.
 !  - Conventional SCF: the time goes into dense matrices.  Below about 2,000 orbitals more than 8 threads
-!    hardly make it faster.  OpenBLAS gains less from threads than MKL: 8 threads are about 2 to 2.6 times
-!    as fast as one, MKL about 3 to 3.6 times.  Apple's Accelerate library uses the matrix units of the
-!    processor, which the cores share, so there more than 2 threads hardly help.
+!    hardly make it faster.  With MKL, 8 threads are about 3 to 3.6 times as fast as one.  OpenBLAS gains
+!    less: 8 threads are 1.9 to 2.6 times as fast as one, and 14 to 32% faster than 4 threads, so it gets 4.
+!    At 6,144 orbitals its 16 threads are 3.9 times as fast as one and 1.7 times as fast as 4.
+!    Apple's Accelerate library uses the matrix units of the processor, which the cores share, so there
+!    more than 2 threads hardly help.
 !
-    integer, intent (in) :: norbs
-    logical, intent (in) :: mozyme, accelerate
+!  A library that is not known is treated as MKL.
+!
+    integer, intent (in) :: norbs, library
+    logical, intent (in) :: mozyme
     if (norbs < 100) then
       threads_for = 1
     else if (mozyme) then
       threads_for = min(64, nint(1.7d0*dble(norbs)**(1.d0/3.d0)))
-    else if (accelerate) then
+    else if (library == lib_accelerate) then
       threads_for = 2
     else if (norbs < 500) then
       threads_for = 4
     else if (norbs < 5000) then
       threads_for = 8
+      if (library == lib_openblas) threads_for = 4
     else
       threads_for = 16
     end if

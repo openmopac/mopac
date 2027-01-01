@@ -19,11 +19,17 @@ subroutine set_auto_threads
 !
   use molkst_C, only : norbs, mozyme
   use chanel_C, only : iw
-  use auto_threads_C, only : threads_for, cores_available, env_limit, use_accelerate
+  use auto_threads_C, only : threads_for, cores_available, env_limit, lib_mkl, lib_openblas, lib_accelerate
   implicit none
 #ifdef _OPENMP
-  integer :: n
-  n = min(threads_for(norbs, mozyme, use_accelerate), cores_available(), env_limit)
+  logical, external :: openblas_found
+  integer :: n, library
+  library = lib_mkl
+#ifdef MOPAC_ACCELERATE
+  library = lib_accelerate
+#endif
+  if (openblas_found()) library = lib_openblas
+  n = min(threads_for(norbs, mozyme, library), cores_available(), env_limit)
   call omp_set_num_threads(n)
   call openblas_threads(n)
 #ifdef MKL

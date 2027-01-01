@@ -17,7 +17,7 @@ program auto_threads_test
 !
 !  The number of threads that THREADS=AUTO chooses, and the number of cores it finds
 !
-  use auto_threads_C, only : threads_for, cores_available
+  use auto_threads_C, only : threads_for, cores_available, lib_mkl, lib_openblas, lib_accelerate
   implicit none
   integer, external :: omp_get_num_procs
   integer :: i, n, last, bad
@@ -25,20 +25,23 @@ program auto_threads_test
   integer, parameter :: norbs(12)     = [   6,  99, 100, 192, 499, 500, 768, 2048, 4999, 5000, 24576, 1000000]
   integer, parameter :: mozyme(12)    = [   1,   1,   8,  10,  13,  13,  16,   22,   29,   29,    49,      64]
   integer, parameter :: dense(12)     = [   1,   1,   4,   4,   4,   8,   8,    8,    8,   16,    16,      16]
+  integer, parameter :: openblas(12)  = [   1,   1,   4,   4,   4,   4,   4,    4,    4,   16,    16,      16]
   integer, parameter :: accelerate(12)= [   1,   1,   2,   2,   2,   2,   2,    2,    2,    2,     2,       2]
   bad = 0
   do i = 1, size(norbs)
-    call check ("MOZYME", norbs(i), threads_for(norbs(i), .true., .false.), mozyme(i))
-    call check ("MOZYME, Accelerate", norbs(i), threads_for(norbs(i), .true., .true.), mozyme(i))
-    call check ("conventional", norbs(i), threads_for(norbs(i), .false., .false.), dense(i))
-    call check ("conventional, Accelerate", norbs(i), threads_for(norbs(i), .false., .true.), accelerate(i))
+    call check ("MOZYME", norbs(i), threads_for(norbs(i), .true., lib_mkl), mozyme(i))
+    call check ("MOZYME, Accelerate", norbs(i), threads_for(norbs(i), .true., lib_accelerate), mozyme(i))
+    call check ("conventional", norbs(i), threads_for(norbs(i), .false., lib_mkl), dense(i))
+    call check ("MOZYME, OpenBLAS", norbs(i), threads_for(norbs(i), .true., lib_openblas), mozyme(i))
+    call check ("conventional, OpenBLAS", norbs(i), threads_for(norbs(i), .false., lib_openblas), openblas(i))
+    call check ("conventional, Accelerate", norbs(i), threads_for(norbs(i), .false., lib_accelerate), accelerate(i))
   end do
 !
 !  A larger system never gets fewer threads
 !
   last = 1
   do i = 1, 200000, 7
-    n = threads_for(i, .true., .false.)
+    n = threads_for(i, .true., lib_mkl)
     if (n < last) bad = bad + 1
     last = n
   end do
