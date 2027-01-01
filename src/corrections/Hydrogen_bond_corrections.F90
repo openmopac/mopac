@@ -136,6 +136,11 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     Hydrogen_bond_corrections = E_hb
     return
   end if
+  if (omp_paths .and. nrpairs > 16 .and. .not. prt .and. (method_pm6_dh_plus .or. method_pm7)) then
+    call EH_plus_threaded(nrpairs, max_h_bonds, nrbondsa, nrbondsb, l_grad, delta, E_hb)
+    Hydrogen_bond_corrections = E_hb
+    return
+  end if
   do ii = 1, nrpairs
     if (method_pm6_dh_plus .or. method_pm7) then
       H = hblist(ii,9)
@@ -538,6 +543,80 @@ double precision function Hydrogen_bond_corrections(l_grad, prt)
     end do
   end subroutine bonded_to
 end subroutine setup_DH_Plus
+  subroutine EH_plus_threaded(nrpairs, max_h_bonds, nrbondsa, nrbondsb, l_grad, delta, E_hb_out)
+!
+!  The loop over hydrogen bonds of Hydrogen_bond_corrections for PM7 and PM6-DH+, shared out between threads.
+!
+!  EH_plus depends only on its arguments, so the H-bonds are independent.  Their energies and gradient terms
+!  are kept and added afterwards in the order of the H-bonds, a block at a time to limit the memory, so the
+!  result is that of the serial loop.
+!
+  use molkst_C, only : N_Hbonds
+  use common_arrays_C, only: hblist, dxyz
+  use hb_images_C, only : hb_acc_cell
+  implicit none
+  integer, intent(in) :: nrpairs, max_h_bonds, nrbondsa(max_h_bonds), nrbondsb(max_h_bonds)
+  logical, intent(in) :: l_grad
+  double precision, intent(in) :: delta
+  double precision, intent(out) :: E_hb_out
+  integer, parameter :: block = 16384
+  integer :: ii, i, k, l, m, n, first, last, i_cell, cells9(3,9)
+  double precision :: sum1, sum2, x9(3,9), xd(3,9)
+  integer, allocatable :: ng(:), gidx(:,:)
+  double precision, allocatable :: e_pair(:), gval(:,:)
+  double precision, external :: EH_plus
+  integer, external :: hb_slot
+  n = min(block, nrpairs)
+  allocate (ng(n), gidx(27, n), e_pair(n), gval(27, n))
+  E_hb_out = 0.d0
+  N_Hbonds = 0
+  do first = 1, nrpairs, block
+    last = min(nrpairs, first + block - 1)
+!$omp parallel do schedule(dynamic, 32) private(ii, i, k, l, m, n, i_cell, cells9, sum1, sum2, x9, xd)
+    do ii = first, last
+      n = ii - first + 1
+      ng(n) = 0
+      call eh_plus_sites(ii, hblist, max_h_bonds, nrbondsa, nrbondsb, hb_acc_cell(:,ii), x9, cells9)
+      e_pair(n) = EH_plus(ii, hblist, max_h_bonds, nrbondsa, nrbondsb, x9)
+      if (.not. l_grad .or. e_pair(n) == 0.d0) cycle
+!
+!  The gradient, as in the serial loop: an atom can be in more than one column, move all of them together
+!
+      do m = 1, 9
+        k = hblist(ii,m)
+        if (k <= 0) cycle
+        do l = 1, m - 1
+          if (hblist(ii,l) == k .and. all(cells9(:,l) == cells9(:,m))) exit
+        end do
+        if (l < m) cycle
+        i_cell = hb_slot(k, cells9(:,m))
+        do i = 1, 3
+          xd = x9
+          do l = m, 9
+            if (hblist(ii,l) == k .and. all(cells9(:,l) == cells9(:,m))) xd(i,l) = x9(i,l) + delta
+          end do
+          sum1 = EH_plus(ii, hblist, max_h_bonds, nrbondsa, nrbondsb, xd)
+          do l = m, 9
+            if (hblist(ii,l) == k .and. all(cells9(:,l) == cells9(:,m))) xd(i,l) = x9(i,l) - delta
+          end do
+          sum2 = EH_plus(ii, hblist, max_h_bonds, nrbondsa, nrbondsb, xd)
+          ng(n) = ng(n) + 1
+          gidx(ng(n), n) = i_cell*3 + i
+          gval(ng(n), n) = (sum1 - sum2)/(2.d0*delta)
+        end do
+      end do
+    end do
+!$omp end parallel do
+    do n = 1, last - first + 1
+      E_hb_out = E_hb_out + e_pair(n)
+      if (e_pair(n) < -1.d0) N_Hbonds = N_Hbonds + 1
+      do m = 1, ng(n)
+        dxyz(gidx(m, n)) = dxyz(gidx(m, n)) + gval(m, n)
+      end do
+    end do
+  end do
+  deallocate (ng, gidx, e_pair, gval)
+  end subroutine EH_plus_threaded
   subroutine H4_threaded(nrpairs, l_grad, delta, E_hb_out)
 !
 !  The loop over hydrogen bonds of Hydrogen_bond_corrections for the H4 methods

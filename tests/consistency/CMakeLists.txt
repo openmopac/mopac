@@ -59,6 +59,8 @@ add_fd_test(fd-fast-water_box-PM6-ORG-moz-ewald consistency-fast water_box PM6-O
 # EWALD in conventional solids
 add_fd_test(fd-fast-lif-PM6-ewald consistency-fast lif PM6 --extra EWALD --n-atom-coords 6)
 add_fd_test(fd-fast-water_box-PM6-ORG-ewald consistency-fast water_box PM6-ORG --n-atom-coords 6)
+# PM7's dispersion and H-bond gradients in solids, taken from a neighbour grid and threaded
+add_fd_test(fd-fast-water_box-PM7 consistency-fast water_box PM7 --n-atom-coords 6)
 # The stretched H-bond O25-H27...O37 (H 1.25 A from its donor) is inside the H4 bond switch of #357;
 # its atoms are always checked (FOCUS_ATOMS in fdcheck.py).
 add_fd_test(fd-fast-oh_stretch-PM6-D3H4 consistency-fast oh_stretch PM6-D3H4 --n-atom-coords 3)
