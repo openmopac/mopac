@@ -55,6 +55,9 @@
 !-----------------------------------------------
 !   I n t e r f a c e   B l o c k s
 !-----------------------------------------------
+#ifdef _OPENMP
+      use auto_threads_C, only : cores_available, env_limit
+#endif
       implicit none
 !-----------------------------------------------
 !   L o c a l   V a r i a b l e s
@@ -798,12 +801,16 @@
 ! environment variable OMP_NUM_THREADS, or one thread if it is not set: most calculations are small, and
 ! more threads would not make them faster.  The default is worked out only once, before the first call of
 ! omp_set_num_threads, so that THREADS=n in one job does not change the default of the jobs after it.
+! With THREADS=AUTO, the number is chosen in set_auto_threads, when the number of orbitals is known.
 !
 #ifdef _OPENMP
       if (default_num_threads == 0) then
         call get_environment_variable("OMP_NUM_THREADS", length=i)
         default_num_threads = 1
-        if (i > 0) default_num_threads = omp_get_max_threads()
+        if (i > 0) then
+          default_num_threads = omp_get_max_threads()
+          env_limit = default_num_threads
+        end if
       end if
       i = index(keywrd, " THREADS")
       if (i > 0) then
@@ -812,9 +819,14 @@
       else
         num_threads = default_num_threads
       end if
+      if (index(keywrd, " THREADS=AUTO") > 0) i = cores_available()   ! before the first parallel region
       call omp_set_num_threads(num_threads)
       call openblas_threads(num_threads)
-      write (iw,'(" *  CALCULATION DONE: (MAX THREADS = ",I0, 1a, T54,2a)') num_threads, ")", idate,"  *"
+      if (index(keywrd, " THREADS=AUTO") > 0) then
+        write (iw,'(" *  CALCULATION DONE: (MAX THREADS = AUTO)", T54,2a)') idate,"  *"
+      else
+        write (iw,'(" *  CALCULATION DONE: (MAX THREADS = ",I0, 1a, T54,2a)') num_threads, ")", idate,"  *"
+      end if
 #else
       write (iw,'(" *  CALCULATION DONE: ",31x,2a)') idate,"  *"
 #endif

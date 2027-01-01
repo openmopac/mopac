@@ -104,6 +104,12 @@ if(THREADS_KEYWORD AND OpenMP_FOUND)
            ${CMAKE_BINARY_DIR}/mopac${CMAKE_EXECUTABLE_SUFFIX})
 endif()
 
+# THREADS=AUTO: the rule for the number of threads
+if(TARGET auto-threads-test)
+  target_sources(auto-threads-test PRIVATE auto_threads_test.F90 ${CMAKE_SOURCE_DIR}/src/utilities/auto_threads.F90)
+  add_test(NAME "auto-threads-test" COMMAND auto-threads-test)
+endif()
+
 # The same for OpenBLAS, which may have threads of its own (see src/utilities/openblas_threads.F90)
 if(TARGET openblas-threads-test)
   target_sources(openblas-threads-test PRIVATE openblas_threads_test.F90)
