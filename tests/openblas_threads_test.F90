@@ -43,9 +43,14 @@ program openblas_threads_test
   procedure (get_num_threads), pointer :: openblas_get_num_threads
   character (len=20) :: text
   integer :: before, after, expected
+  logical, external :: openblas_found
   call get_environment_variable("EXPECTED_THREADS", text)
   read (text, *) expected
   address = dlsym(rtld_default, "openblas_get_num_threads"//c_null_char)
+  if (openblas_found() .neqv. c_associated(address)) then     ! THREADS=AUTO depends on it
+    write (*,'(a,l2,a,l2)') "openblas_found: ", openblas_found(), ", expected: ", c_associated(address)
+    error stop 1
+  end if
   if (.not. c_associated(address)) then
     write (*,'(a)') "This MOPAC does not use OpenBLAS: nothing to check"
     stop

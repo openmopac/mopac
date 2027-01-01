@@ -411,6 +411,7 @@
 ! Set up all the data for the molecule
 !
       call moldat (0)  ! data dependent on the system
+      if (index(keywrd, " THREADS=AUTO") > 0 .and. .not. moperr) call set_auto_threads
       if (index(keywrd, " 0SCF") /= 0) moperr = .FALSE.
       call calpar      ! Calculate derived parameters
       if (moperr) goto 100

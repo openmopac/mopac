@@ -160,7 +160,7 @@ endif()
 
 # Pass OS information to MOPAC's Fortran source
 if(APPLE)
-  target_compile_definitions(mopac-core PRIVATE MOPAC_OS="MacOS")
+  target_compile_definitions(mopac-core PRIVATE MOPAC_OS="MacOS" MOPAC_MAC)
 elseif(WIN32)
   target_compile_definitions(mopac-core PRIVATE MOPAC_OS="Windows")
   target_compile_definitions(mopac-core PRIVATE WIN32)
@@ -201,6 +201,11 @@ if(AUTO_BLAS)
 
   if((NOT BLAS_FOUND) OR (NOT LAPACK_FOUND))
     message(FATAL_ERROR "find_package failed to find BLAS & LAPACK libraries, adjust environment variables & system paths or set AUTO_BLAS=OFF & manually define a link line with MOPAC_LINK")
+  endif()
+
+  # More than 2 threads hardly help Apple's Accelerate library: THREADS=AUTO takes that into account
+  if("${BLAS_LIBRARIES}" MATCHES "Accelerate")
+    target_compile_definitions(mopac-core PRIVATE MOPAC_ACCELERATE)
   endif()
 
   # Use BLAS/LAPACK information provided by CMake's find_package system
@@ -312,6 +317,18 @@ if(TESTS)
   if(OpenMP_FOUND)
     target_compile_options(ewald-core-test PRIVATE ${OpenMP_Fortran_FLAGS})
     target_link_options(ewald-core-test PRIVATE ${OpenMP_Fortran_FLAGS})
+  endif()
+  # Unit test of the rule of THREADS=AUTO, with its own copy of auto_threads.F90's module for the same reason
+  if(THREADS_KEYWORD AND OpenMP_FOUND)
+    add_executable(auto-threads-test)
+    target_compile_options(auto-threads-test PRIVATE ${OpenMP_Fortran_FLAGS})
+    target_link_options(auto-threads-test PRIVATE ${OpenMP_Fortran_FLAGS})
+    set_target_properties(auto-threads-test PROPERTIES Fortran_MODULE_DIRECTORY ${CMAKE_BINARY_DIR}/auto-threads-test-modules)
+    if(APPLE)
+      target_compile_definitions(auto-threads-test PRIVATE MOPAC_MAC)
+    elseif(WIN32)
+      target_compile_definitions(auto-threads-test PRIVATE WIN32)
+    endif()
   endif()
   # Test that THREADS reaches OpenBLAS
   if(THREADS_KEYWORD AND OpenMP_FOUND AND MOPAC_DLSYM)

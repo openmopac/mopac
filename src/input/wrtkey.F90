@@ -1941,7 +1941,9 @@ subroutine wrtwor (allkey)
     i = nint(reada(keywrd, i))
     i = max(i,1)
 #ifdef _OPENMP
-    if (i == 1) then
+    if (index(keywrd, " THREADS=AUTO") > 0) then
+      write (iw,'(" *  THREADS=AUTO - THE NUMBER OF THREADS DEPENDS ON THE SIZE OF THE SYSTEM")')
+    else if (i == 1) then
       write (iw,'(" *  THREADS=1  - MULTI-THREADING NOT USED")')
     else
       write (iw,'(" *  THREADS    - USE UP TO ", i0, " THREADS")') i
