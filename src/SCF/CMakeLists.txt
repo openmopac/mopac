@@ -17,7 +17,7 @@
 # Create a list of source files (src_list) with the .F90 extension
 set(src_list 
     cnvg resolv fock2 iter_C swap local fock1
-    capcor iter pulay
+    capcor iter pulay kpoints
    )
 #-----------------------------------------------
 # Add a list of source files to the target

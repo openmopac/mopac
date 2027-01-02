@@ -351,7 +351,8 @@
                       f(ij) = f(ij) + aj*ptot(kl)
                     else
                       f(ij) = f(ij) + bb*aj*ptot(kl)
-                      f(kl) = f(kl) + aa*aj*ptot(ij)
+!  An atom and its own images: when KL is IJ, the next line would add the same term again
+                      if (kl /= ij) f(kl) = f(kl) + aa*aj*ptot(ij)
                       a = ak*aa*bb*0.25D0
                       if (jl > 0) f(ik) = f(ik) - a*p(jl)
                       if (jk > 0) f(il) = f(il) - a*p(jk)

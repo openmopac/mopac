@@ -15,8 +15,9 @@
 
 subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode, exchange)
 !
-!  exchange: in solids, .true. if this image of the second atom is the one nearest
-!            the first atom.  SOLROT puts the exchange ("K") integrals of only that
+!  exchange: in solids, 1 if this image of the second atom is the one nearest
+!            the first atom, otherwise 0 (with KPOINTS, 1/n for each of n images at
+!            the same distance, see KPOINTS_WEIGHTS).  SOLROT puts the exchange ("K") integrals of only that
 !            image into the energy, so only that image may contribute them here.
 !            MOZYME keeps the older rule (exchange only where W(1) > 4 eV): with the
 !            nearest-image rule its finite-difference check gets worse, so the
@@ -25,7 +26,7 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode, exchange)
     use molkst_C, only : numcal, cutofp, id, uhf, clower, mozyme
     implicit none
     integer, intent (in) :: if, il, jf, jl, mode
-    logical, intent (in) :: exchange
+    double precision, intent (in) :: exchange
     double precision, intent (out) :: dener
     integer, dimension (2), intent (in) :: nat
     double precision, dimension (*), intent (in) :: p, pa, pb
@@ -135,13 +136,15 @@ subroutine dhc (p, pa, pb, xi, nat, if, il, jf, jl, dener, mode, exchange)
           if (mozyme) then
             cutoff = (w(1) < 4.d0)
           else
-            cutoff = .not. exchange
+            cutoff = (exchange <= 0.d0)
           end if
         end if
         if (cutoff) then
           do i = 1, kr - 1
             wk(i) = 0.d0
           end do
+        else if (.not. mozyme .and. exchange < 1.d0) then
+          wk(:kr - 1) = wk(:kr - 1)*exchange
         end if
       end if
       !

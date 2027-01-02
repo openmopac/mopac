@@ -27,6 +27,7 @@
       use MOZYME_C, only : cutofs
       use overlaps_C, only : cutof1, cutof2
       use ewald_C, only : ew_rsr2
+      use kpoints_C, only : l_kpts
       USE chanel_C, only : iw
 
 !-----------------------------------------------
@@ -224,6 +225,7 @@
           else
             di = 0.D0
             do ii = -l1u, l1u
+              if (l_kpts) exit  ! KPOINTS: resonance integrals are stored by image, see kpoints.F90
               do jj = -l2u, l2u
                 do k = -l3u, l3u
                   xj = coord(:,j) + tvec(:,1)*ii + tvec(:,2)*jj + tvec(:,3)*k
