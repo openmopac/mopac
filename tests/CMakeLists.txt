@@ -87,6 +87,7 @@ add_mopac_test(periodic-mozyme-water "periodic_mozyme_water.mop")
 add_mopac_test(ewald-mozyme-water "ewald_mozyme_water.mop")
 add_mopac_test(ewald-conventional-lif "ewald_conventional_lif.mop")
 add_mopac_test(ewald-default "ewald_default.mop")
+add_mopac_test(kpoints "kpoints.mop")
 add_mopac_test(periodic-mozyme-h2s "periodic_mozyme_h2s.mop")
 add_mopac_test(mozyme-cosmo-water "mozyme_cosmo_water.mop")
 
@@ -128,6 +129,9 @@ endif()
 
 add_test(NAME "mopac-api-test" COMMAND mopac-api-test)
 add_test(NAME "ewald-core-test" COMMAND ewald-core-test)
+# KPOINTS on a unit cell = one k-point on the supercell
+add_test(NAME "kpoints-check" COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/kpoints_check.py
+         ${CMAKE_BINARY_DIR}/mopac${CMAKE_EXECUTABLE_SUFFIX})
 
 # Medium-size systems (1,000-5,000 atoms), too slow for every pull request: see tests/README.md
 option(MEDIUM_TESTS "Add the medium-size regression tests (label 'medium')" OFF)

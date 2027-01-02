@@ -1,6 +1,6 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -14,7 +14,7 @@
                               PM6 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Wed Dec 23 12:49:56 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:37:09 2027  *
  *  PM6        - The PM6 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -171,6 +171,8 @@ PM6 1SCF GRADIENTS GEO-OK EWALD
           formation per cell can change substantially when the cell is enlarged.
           To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
 
+          Or keep this cell, and sample more points with keyword KPOINTS, e.g., KPOINTS=(3,3,3).
+
 
 
       RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 108
@@ -200,8 +202,8 @@ PM6 1SCF GRADIENTS GEO-OK EWALD
 
 
                               PM6 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Wed Dec 23 12:49:56 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:37:09 2027
 
 
 
@@ -239,8 +241,8 @@ PM6 1SCF GRADIENTS GEO-OK EWALD
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.340 SECONDS
-          COMPUTATION TIME        =      0.333 SECONDS
+          WALL-CLOCK TIME         =      0.273 SECONDS
+          COMPUTATION TIME        =      0.270 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -716,6 +718,6 @@ PM6 1SCF GRADIENTS GEO-OK EWALD
 
 
 
- TOTAL JOB TIME:             0.35 SECONDS
+ TOTAL JOB TIME:             0.29 SECONDS
 
  == MOPAC DONE ==

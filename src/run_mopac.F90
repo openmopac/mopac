@@ -52,6 +52,7 @@
       use MOZYME_C, only : rapid, nres, refnuc, uni_res
 !
       use meci_C, only : nmos, lab
+      use kpoints_C, only : kpoints_keywords
 !
       use elemts_C, only : elemnt, atom_names
 !
@@ -808,6 +809,8 @@
         if (moperr) goto 101
         if (index(keywrd, " RAPID") /= 0) call set_up_rapid("ON")
       end if
+      call kpoints_keywords()
+      if (moperr) goto 101
       if (mozyme) then
         call print_mozyme_cutoffs()
       else if (l_ewald) then

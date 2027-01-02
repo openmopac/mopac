@@ -31,6 +31,7 @@
       USE reimers_C, only: dd, ff, tot, cc0, aa, dtmp, nb2
       use cosmo_C, only : useps
       use grow_width_C, only : grow_f
+      use kpoints_C, only : l_kpts, iter_kpoints
 #ifdef GPU
       Use mod_vars_cuda, only: lgpu, real_cuda, prec
       use density_cuda_i
@@ -78,6 +79,10 @@
       data plb/ 0.D0/
       data scorr/ 0.D0/
       data abprt/ '     ', 'ALPHA', ' BETA'/
+      if (l_kpts) then
+        call iter_kpoints(ee)
+        return
+      end if
 !
 !  INITIALIZE
 !

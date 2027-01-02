@@ -42,6 +42,8 @@
 !
       use meci_C, only : rjkab
 !
+      use kpoints_C, only : kpoints_output
+!
       use parameters_C, only : tore, natorb
 !
       use symmetry_C, only : name, state_spin, state_Irred_Rep, state_QN
@@ -749,6 +751,7 @@
         kchrge = nint(sum)
       end if
       if (norbs > 0) then
+        call kpoints_output()
         if (index(keywrd,' FOCK') /= 0) then
           write (iw, '('' FOCK MATRIX '')')
           call vecprt (f, norbs)

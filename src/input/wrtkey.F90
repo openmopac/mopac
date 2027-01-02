@@ -2347,6 +2347,11 @@ subroutine wrtwor (allkey)
       write (iw, '(" *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS")')
     end if
   end if
+  if (myword(allkey, " KPOINTS")) write (iw, '(" *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS")')
+  if (myword(allkey, " KBANDS")) write (iw, '(" *  KBANDS=    - WRITE ENERGY BANDS ALONG A PATH TO <name>.bands")')
+  if (myword(allkey, " KDOS")) write (iw, '(" *  KDOS       - WRITE THE DENSITY OF STATES TO <name>.dos")')
+  if (myword(allkey, " KSMEAR=")) write (iw, '(" *  KSMEAR=    - FERMI-DIRAC WIDTH FOR KPOINTS =", f9.5, " EV")') &
+    reada (keywrd, Index (keywrd, " KSMEAR=") + 8)
   if (myword(allkey, " NOEWALD")) write (iw, '(" *  NOEWALD    - TRUNCATE THE LONG-RANGE ELECTROSTATICS OF SOLIDS (NO EWALD SUM)")')
   if (myword(allkey, " CUTOFS=")) then
     write (iw, '(" *  CUTOFS=    - CUTOFF FOR OVERLAP INTEGRALS IN " &

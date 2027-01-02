@@ -1,0 +1,1972 @@
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:54 2027  *
+ *  PM6        - The PM6 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM6 EWALD 1SCF GRADIENTS GEO-OK SCFCRT=1.D-8 KPOINTS=(2,2,2)
+ LiF, 8 atoms, rattled, 2x2x2 k-points
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Li         -0.03562367  *   1.99481317  *   1.97333414  *
+     3      Li          2.01540574  *   0.05360861  *   1.99331174  *
+     4      Li          1.98818100  *   2.03259368  *   0.01427548  *
+     5       F          2.01721657  *   1.97578128  *   2.01182993  *
+     6       F          2.04081213  *   3.97223142  *   4.00769537  *
+     7       F          3.94995109  *   1.96141849  *   3.95233060  *
+     8       F          4.01659635  *   3.97530214  *   2.02385057  *
+     9      Tv          4.03227004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.02405996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   3.98685924  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.0322700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.0240600      0.0045324
+    T3 =    -0.0612054     -0.0191101      3.9868592
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li          0.0000      0.0119     -0.0110
+     2        Li         -0.0356      1.9948      1.9733
+     3        Li          2.0154      0.0536      1.9933
+     4        Li          1.9882      2.0326      0.0143
+     5         F          2.0172      1.9758      2.0118
+     6         F          2.0408      3.9722      4.0077
+     7         F          3.9500      1.9614      3.9523
+     8         F          4.0166      3.9753      2.0239
+
+ General Reference for PM6:
+ "Optimization of Parameters for Semiempirical Methods V: Modification of NDDO Approximations
+ and Application to 70 Elements", J. J. P. Stewart, J. Mol. Mod., 13, 1173-1213 (2007)
+ URL: https://link.springer.com/article/10.1007/s00894-007-0233-4
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 7.97 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  2 x  2 x  2 =     8 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  10 iterations
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.0322700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.0240600      0.0045324
+    T3 =    -0.0612054     -0.0191101      3.9868592
+
+ -------------------------------------------------------------------------------
+ PM6 EWALD 1SCF GRADIENTS GEO-OK SCFCRT=1.D-8 KPOINTS=(2,2,2)
+ LiF, 8 atoms, rattled, 2x2x2 k-points
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:54 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =       -552.74819 KCAL/MOL =   -2312.69841 KJ/MOL
+          NOTE: Small unit cell (3.98 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -138.18705 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =         38.56467          =       13.63467 PER ATOM
+          IONIZATION POTENTIAL    =         12.735683 EV
+          HOMO LUMO ENERGIES (EV) =        -12.736 -0.223
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         64.666 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.664 GRAMS/CC
+                              A   =          4.034 ANGSTROMS
+                              B   =          4.024 ANGSTROMS
+                              C   =          3.987 ANGSTROMS
+                            ALPHA =         90.205 DEGREES
+                            BETA  =         92.309 DEGREES
+                            GAMMA =         90.415 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure:  -0.48 GPa
+           Tv(  10)  Pressure:  -3.70 GPa
+           Tv(  11)  Pressure:   4.19 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+                0.227    -0.037    -1.679    -0.179    -0.835    -0.263
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.055 SECONDS
+          COMPUTATION TIME        =      0.047 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             9      Tv                   0.645      3.197    -18.850    4.03227   -0.00748   -0.10067     19.130
+            10      Tv                  -7.824      8.526    -11.637   -0.02155    4.02406    0.00453     16.411
+            11      Tv                  -9.073      5.306     -9.888   -0.06121   -0.01911    3.98686     14.430
+             8       F                  -2.520     -2.849     12.807    4.01660    3.97530    2.02385     13.360
+             6       F                  10.959     -4.441     -0.982    2.04081    3.97223    4.00770     11.865
+             1      Li                  -4.800      3.031     -9.060    0.00005    0.01195   -0.01097     10.691
+             2      Li                  -0.694      0.174     -7.778   -0.03562    1.99481    1.97333      7.811
+             3      Li                  -1.396      7.376     -1.829    2.01541    0.05361    1.99331      7.726
+             5       F                   4.653     -4.450      1.657    2.01722    1.97578    2.01183      6.648
+             7       F                  -3.935     -1.282      3.925    3.94995    1.96142    3.95233      5.703
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Li    CARTESIAN X     0.000049     -4.799717  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y     0.011950      3.030715  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.010966     -9.060098  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.035624     -0.694092  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     1.994813      0.173523  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     1.973334     -7.777933  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.015406     -1.395833  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.053609      7.375861  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     1.993312     -1.829331  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     1.988181     -2.267250  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.032594      2.442533  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z     0.014275      1.260693  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.017217      4.652503  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     1.975781     -4.450180  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.011830      1.656671  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.040812     10.958684  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     3.972231     -4.440864  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     4.007695     -0.981534  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     3.949951     -3.934789  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     1.961418     -1.282346  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z     3.952331      3.924618  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     4.016596     -2.519505  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     3.975302     -2.849242  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.023851     12.806915  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.032270      0.644886  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y    -0.007477      3.197475  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z    -0.100670    -18.850295  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X    -0.021548     -7.824438  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.024060      8.526342  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.004532    -11.636609  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X    -0.061205     -9.072602  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y    -0.019110      5.306391  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     3.986859     -9.887628  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Li         -0.03562367  *   1.99481317  *   1.97333414  *
+     3      Li          2.01540574  *   0.05360861  *   1.99331174  *
+     4      Li          1.98818100  *   2.03259368  *   0.01427548  *
+     5       F          2.01721657  *   1.97578128  *   2.01182993  *
+     6       F          2.04081213  *   3.97223142  *   4.00769537  *
+     7       F          3.94995109  *   1.96141849  *   3.95233060  *
+     8       F          4.01659635  *   3.97530214  *   2.02385057  *
+     9      Tv          4.03227004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.02405996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   3.98685924  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li        0.000049210     0.011949820    -0.010965510
+   2   Li       -0.035623670     1.994813170     1.973334140
+   3   Li        2.015405740     0.053608610     1.993311740
+   4   Li        1.988181000     2.032593680     0.014275480
+   5    F        2.017216570     1.975781280     2.011829930
+   6    F        2.040812130     3.972231420     4.007695370
+   7    F        3.949951090     1.961418490     3.952330600
+   8    F        4.016596350     3.975302140     2.023850570
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -40.61567 -34.59370 -34.57817 -34.55738 -12.94237 -12.93441 -12.93226 -12.87526
+ -12.87063 -12.86424 -12.86139 -12.85626 -12.84560 -12.75218 -12.74405 -12.73568
+  -0.22287   6.45296   6.45639   6.51374   8.08546   8.08704   8.09145   8.09535
+   8.09858   8.10566   8.11228   8.11509   8.12468   8.14306   8.14762   8.17916
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.856797        0.1432     0.13249     0.01072
+    2         Li           0.859785        0.1402     0.13103     0.00919
+    3         Li           0.859958        0.1400     0.13097     0.00908
+    4         Li           0.860555        0.1394     0.13071     0.00874
+    5          F          -0.859451        7.8595     1.96769     5.89176
+    6          F          -0.859476        7.8595     1.96770     5.89178
+    7          F          -0.859506        7.8595     1.96769     5.89182
+    8          F          -0.858662        7.8587     1.96754     5.89112
+
+          k-points  2 x  2 x  2: Fermi level  -0.25444 eV, gap on this mesh  12.51281 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.13249   0.00334   0.00288   0.00449
+    2 Li   0.13103   0.00275   0.00272   0.00372
+    3 Li   0.13097   0.00265   0.00332   0.00310
+    4 Li   0.13071   0.00272   0.00290   0.00312
+    5  F   1.96769   1.96515   1.96351   1.96311
+    6  F   1.96770   1.96400   1.96447   1.96331
+    7  F   1.96769   1.96500   1.96498   1.96184
+    8  F   1.96754   1.96542   1.96512   1.96058
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:54 2027  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *******************************************************************************
+PM7 1SCF GRADIENTS GEO-OK SCFCRT=1.D-8 KPOINTS=(3,2,1)
+ SiC, 8 atoms, rattled, uneven mesh
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Si          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Si         -0.03562367  *   2.16181317  *   2.14033414  *
+     3      Si          2.18240574  *   0.05360861  *   2.16031174  *
+     4      Si          2.15518100  *   2.19959368  *   0.01427548  *
+     5       C          1.09421657  *   1.05278128  *   1.08882993  *
+     6       C          1.11781213  *   3.21623142  *   3.25169537  *
+     7       C          3.19395109  *   1.03841849  *   3.19633060  *
+     8       C          3.26059635  *   3.21930214  *   1.10085057  *
+     9      Tv          4.36627004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.35805996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   4.32085924  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.3662700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.3580600      0.0045324
+    T3 =    -0.0612054     -0.0191101      4.3208592
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Si          0.0000      0.0119     -0.0110
+     2        Si         -0.0356      2.1618      2.1403
+     3        Si          2.1824      0.0536      2.1603
+     4        Si          2.1552      2.1996      0.0143
+     5         C          1.0942      1.0528      1.0888
+     6         C          1.1178      3.2162      3.2517
+     7         C          3.1940      1.0384      3.1963
+     8         C          3.2606      3.2193      1.1009
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: C4 Si4  =     8 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 4.32 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  3 x  2 x  1 =     6 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  15 iterations
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.3662700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.3580600      0.0045324
+    T3 =    -0.0612054     -0.0191101      4.3208592
+
+ -------------------------------------------------------------------------------
+ PM7 1SCF GRADIENTS GEO-OK SCFCRT=1.D-8 KPOINTS=(3,2,1)
+ SiC, 8 atoms, rattled, uneven mesh
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:54 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =        -50.62096 KCAL/MOL =    -211.79810 KJ/MOL
+          NOTE: Small unit cell (4.32 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =        -12.65524 KCAL, for 4 unit cells, unit cell = C1 Si1
+
+
+
+          GRADIENT NORM           =        230.32507          =       81.43221 PER ATOM
+          IONIZATION POTENTIAL    =          7.542595 EV
+          HOMO LUMO ENERGIES (EV) =         -7.543 -0.696
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        160.3860         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =         82.192 CUBIC ANGSTROMS
+
+          DENSITY                 =          3.240 GRAMS/CC
+                              A   =          4.367 ANGSTROMS
+                              B   =          4.358 ANGSTROMS
+                              C   =          4.321 ANGSTROMS
+                            ALPHA =         90.190 DEGREES
+                            BETA  =         92.132 DEGREES
+                            GAMMA =         90.383 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure:  25.14 GPa
+           Tv(  10)  Pressure:   7.50 GPa
+           Tv(  11)  Pressure:  42.24 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+              -27.774   -26.136   -39.631     1.053   -14.588     0.691
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.242 SECONDS
+          COMPUTATION TIME        =      0.232 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+            11      Tv                 -57.119     41.979   -116.264   -0.06121   -0.01911    4.32086    136.169
+             9      Tv                 -69.689     42.024    -70.914    4.36627   -0.00748   -0.10067    107.941
+             3      Si                  13.027     63.783     21.717    2.18241    0.05361    2.16031     68.626
+             7       C                 -30.253    -50.996    -15.180    3.19395    1.03842    3.19633     61.206
+             8       C                   7.361    -48.134     35.625    3.26060    3.21930    1.10085     60.334
+             6       C                  46.302    -32.826     15.172    1.11781    3.21623    3.25170     58.751
+             1      Si                  -8.815     37.549    -27.111    0.00005    0.01195   -0.01097     47.145
+             2      Si                 -17.942     20.072    -34.194   -0.03562    2.16181    2.14033     43.520
+             4      Si                 -24.203     31.376     -7.498    2.15518    2.19959    0.01428     40.330
+            10      Tv                 -13.422    -20.408    -13.886   -0.02155    4.35806    0.00453     28.097
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1 Si    CARTESIAN X     0.000049     -8.814548  KCAL/ANGSTROM
+      2          1 Si    CARTESIAN Y     0.011950     37.548505  KCAL/ANGSTROM
+      3          1 Si    CARTESIAN Z    -0.010966    -27.111304  KCAL/ANGSTROM
+      4          2 Si    CARTESIAN X    -0.035624    -17.941759  KCAL/ANGSTROM
+      5          2 Si    CARTESIAN Y     2.161813     20.072119  KCAL/ANGSTROM
+      6          2 Si    CARTESIAN Z     2.140334    -34.193643  KCAL/ANGSTROM
+      7          3 Si    CARTESIAN X     2.182406     13.027159  KCAL/ANGSTROM
+      8          3 Si    CARTESIAN Y     0.053609     63.782542  KCAL/ANGSTROM
+      9          3 Si    CARTESIAN Z     2.160312     21.717053  KCAL/ANGSTROM
+     10          4 Si    CARTESIAN X     2.155181    -24.202938  KCAL/ANGSTROM
+     11          4 Si    CARTESIAN Y     2.199594     31.376250  KCAL/ANGSTROM
+     12          4 Si    CARTESIAN Z     0.014275     -7.498152  KCAL/ANGSTROM
+     13          5  C    CARTESIAN X     1.094217     14.521557  KCAL/ANGSTROM
+     14          5  C    CARTESIAN Y     1.052781    -20.823674  KCAL/ANGSTROM
+     15          5  C    CARTESIAN Z     1.088830     11.469258  KCAL/ANGSTROM
+     16          6  C    CARTESIAN X     1.117812     46.302117  KCAL/ANGSTROM
+     17          6  C    CARTESIAN Y     3.216231    -32.826197  KCAL/ANGSTROM
+     18          6  C    CARTESIAN Z     3.251695     15.172033  KCAL/ANGSTROM
+     19          7  C    CARTESIAN X     3.193951    -30.253020  KCAL/ANGSTROM
+     20          7  C    CARTESIAN Y     1.038418    -50.995624  KCAL/ANGSTROM
+     21          7  C    CARTESIAN Z     3.196331    -15.179975  KCAL/ANGSTROM
+     22          8  C    CARTESIAN X     3.260596      7.361433  KCAL/ANGSTROM
+     23          8  C    CARTESIAN Y     3.219302    -48.133922  KCAL/ANGSTROM
+     24          8  C    CARTESIAN Z     1.100851     35.624731  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.366270    -69.689312  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y    -0.007477     42.023822  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z    -0.100670    -70.913707  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X    -0.021548    -13.422059  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.358060    -20.408144  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.004532    -13.885513  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X    -0.061205    -57.118844  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y    -0.019110     41.979221  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.320859   -116.263835  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Si          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Si         -0.03562367  *   2.16181317  *   2.14033414  *
+     3      Si          2.18240574  *   0.05360861  *   2.16031174  *
+     4      Si          2.15518100  *   2.19959368  *   0.01427548  *
+     5       C          1.09421657  *   1.05278128  *   1.08882993  *
+     6       C          1.11781213  *   3.21623142  *   3.25169537  *
+     7       C          3.19395109  *   1.03841849  *   3.19633060  *
+     8       C          3.26059635  *   3.21930214  *   1.10085057  *
+     9      Tv          4.36627004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.35805996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   4.32085924  *
+
+                             CARTESIAN COORDINATES
+
+   1   Si        0.000049210     0.011949820    -0.010965510
+   2   Si       -0.035623670     2.161813170     2.140334140
+   3   Si        2.182405740     0.053608610     2.160311740
+   4   Si        2.155181000     2.199593680     0.014275480
+   5    C        1.094216570     1.052781280     1.088829930
+   6    C        1.117812130     3.216231420     3.251695370
+   7    C        3.193951090     1.038418490     3.196330600
+   8    C        3.260596350     3.219302140     1.100850570
+
+
+           Empirical Formula: C4 Si4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -42.86984 -20.68834 -20.58593 -20.36001 -16.44866 -16.39331 -16.33562 -11.86362
+ -11.73237 -11.57102 -11.52031 -11.42107 -11.24869  -8.28647  -7.77162  -7.54260
+  -0.69602  -0.07538   0.42127   0.71141   0.92574   1.10194   2.75377   2.79812
+   2.87823   2.93222   3.02166   3.03023   5.95235   8.88504   9.11058   9.18984
+  17.73049  18.11388  18.28971  21.65941  21.91782  21.97133  24.62952  24.99947
+  25.17610  25.72854  25.80529  26.57936  26.61329  26.72834  26.84503  26.96177
+  27.00105  27.07613  27.08841  27.15384
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       d-Pop       
+    1         Si           0.280522        3.7195     0.73632     2.69552     0.28764
+    2         Si           0.284677        3.7153     0.73384     2.68867     0.29281
+    3         Si           0.293900        3.7061     0.73062     2.67481     0.30067
+    4         Si           0.290604        3.7094     0.73264     2.67914     0.29762
+    5          C          -0.299103        4.2991     1.03495     3.26415
+    6          C          -0.268817        4.2688     1.06383     3.20499
+    7          C          -0.295834        4.2958     1.04455     3.25129
+    8          C          -0.285949        4.2859     1.04801     3.23794
+
+          k-points  3 x  2 x  1: Fermi level  -0.72837 eV, gap on this mesh   6.84658 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz      x^2-y^2     xz        z^2       yz        xy
+    1 Si   0.73632   0.88250   0.88475   0.92827   0.05853   0.04602   0.07002   0.04430   0.06877
+    2 Si   0.73384   0.88183   0.88166   0.92519   0.06041   0.04687   0.07040   0.04449   0.07064
+    3 Si   0.73062   0.87424   0.88183   0.91874   0.06111   0.04669   0.07328   0.04840   0.07119
+    4 Si   0.73264   0.87508   0.88385   0.92020   0.05975   0.04686   0.07317   0.04844   0.06940
+    5  C   1.03495   1.04830   1.05873   1.15711
+    6  C   1.06383   1.04359   1.03712   1.12428
+    7  C   1.04455   1.05933   1.05095   1.14100
+    8  C   1.04801   1.04337   1.04693   1.14764
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6-ORG CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:54 2027  *
+ *  PM6-ORG    - The PM6-ORG Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  PRECISE    - TIGHTER CRITERIA TO BE USED
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *  DISP       - PRINT DISPERSION AND HYDROGEN BOND ENERGIES
+ *******************************************************************************
+PM6-ORG 1SCF GRADIENTS PRECISE GEO-OK DISP SCFCRT=1.D-8 KPOINTS=(1,1,2)
+ Urea, 16 atoms, rattled: dispersion and hydrogen-bond corrections
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C          0.00002460  *   2.78847491  *   1.52150124  *
+     2       C          2.76468816  *  -0.00909342  *   3.13718307  *
+     3       O          0.00120287  *   2.80930430  *   2.77854107  *
+     4       O          2.77009050  *   0.00979684  *   1.90275254  *
+     5       N          0.81404178  *   3.57582414  *   0.82660936  *
+     6       N          4.76697256  *   1.94368221  *   0.81804208  *
+     7       N          3.55640905  *   4.72727575  *   3.81997090  *
+     8       N          1.96586468  *   0.78658457  *   3.86223089  *
+     9       H          1.43612252  *   4.21174888  *   1.27383161  *
+    10       H          4.12123864  *   1.34854248  *   1.32643298  *
+    11       H          4.18488478  *   4.12245743  *   3.34026282  *
+    12       H          1.33333576  *   1.45420547  *   3.34368251  *
+    13       H          0.80126607  *   3.60210430  *   4.49433599  *
+    14       H          4.76084946  *   1.98279278  *   4.50728364  *
+    15       H          3.55991538  *   4.76460630  *   0.20516847  *
+    16       H          1.94964061  *   0.81910415  *   0.18037908  *
+    17      Tv          5.55217059  *   0.04000833  *   0.01524519  *
+    18      Tv         -0.02398578  *   5.56649032  *   0.01153379  *
+    19      Tv         -0.00377564  *   0.01365821  *   4.68266965  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.5521706      0.0400083      0.0152452
+    T2 =    -0.0239858      5.5664903      0.0115338
+    T3 =    -0.0037756      0.0136582      4.6826697
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1         C          0.0000      2.7885      1.5215
+     2         C          2.7647     -0.0091      3.1372
+     3         O          0.0012      2.8093      2.7785
+     4         O          2.7701      0.0098      1.9028
+     5         N          0.8140      3.5758      0.8266
+     6         N          4.7670      1.9437      0.8180
+     7         N          3.5564      4.7273      3.8200
+     8         N          1.9659      0.7866      3.8622
+     9         H          1.4361      4.2117      1.2738
+    10         H          4.1212      1.3485      1.3264
+    11         H          4.1849      4.1225      3.3403
+    12         H          1.3333      1.4542      3.3437
+    13         H          0.8013      3.6021      4.4943
+    14         H          4.7608      1.9828      4.5073
+    15         H          3.5599      4.7646      0.2052
+    16         H          1.9496      0.8191      0.1804
+
+ General Reference for PM6-ORG:
+ "A semiempirical method optimized for modeling proteins", J. J. P. Stewart and A. C. Stewart
+ Journal of Molecular Modeling (2023) 29:284 [https://doi.org/10.1007/s00894-023-05695-1]
+
+           Empirical Formula: C2 H8 N4 O2  =    16 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 24
+
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 5.55 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  1 x  1 x  2 =     2 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  13 iterations
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.5521706      0.0400083      0.0152452
+    T2 =    -0.0239858      5.5664903      0.0115338
+    T3 =    -0.0037756      0.0136582      4.6826697
+
+ -------------------------------------------------------------------------------
+ PM6-ORG 1SCF GRADIENTS PRECISE GEO-OK DISP SCFCRT=1.D-8 KPOINTS=(1,1,2)
+ Urea, 16 atoms, rattled: dispersion and hydrogen-bond corrections
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6-ORG CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:55 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =       -138.07103 KCAL/MOL =    -577.68920 KJ/MOL
+          NOTE: Small unit cell (4.68 Angstroms): the heat may change in a larger cell
+
+          TOTAL ENERGY            =     -38326.90206 KCAL/MOL = ELECTRONIC ENERGY + CORE-CORE REPULSION
+          ENERGY OF ATOMS         =      38232.22408 KCAL/MOL
+                              SUM =        -94.67798 KCAL/MOL
+          DISPERSION ENERGY       =        -38.02826 KCAL/MOL
+          H-BOND ENERGY           =        -14.57806 KCAL/MOL
+          H - H CORRECTION ENERGY =          9.21327 KCAL/MOL
+                              SUM =       -138.07103 KCAL/MOL = FINAL HEAT OF FORMATION
+
+          H.o.F. per unit cell    =        -69.03552 KCAL, for 2 unit cells, unit cell = C1 H4 N2 O1
+
+
+          TOTAL ENERGY            =      -1662.01178 EV
+          ELECTRONIC ENERGY       =        828.55387 EV 
+          CORE-CORE REPULSION     =      -2490.56565 EV
+
+          GRADIENT NORM           =        282.96184          =       70.74046 PER ATOM
+          IONIZATION POTENTIAL    =          9.981221 EV
+          HOMO LUMO ENERGIES (EV) =         -9.981 -0.487
+          NO. OF FILLED LEVELS    =         24
+          MOLECULAR WEIGHT        =        120.1108         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =        144.727 CUBIC ANGSTROMS
+
+          DENSITY                 =          1.378 GRAMS/CC
+                              A   =          5.552 ANGSTROMS
+                              B   =          5.567 ANGSTROMS
+                              C   =          4.683 ANGSTROMS
+                            ALPHA =         89.714 DEGREES
+                            BETA  =         89.888 DEGREES
+                            GAMMA =         89.834 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(  17)  Pressure:  -3.58 GPa
+           Tv(  18)  Pressure:   3.84 GPa
+           Tv(  19)  Pressure: -42.52 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+                2.246     2.447     9.021     1.210     1.006     0.727
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.516 SECONDS
+          COMPUTATION TIME        =      0.507 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+            19      Tv                 -14.005     10.603    189.098   -0.00378    0.01366    4.68267    189.912
+             8       N                  60.842    -62.355     -6.357    1.96586    0.78658    3.86223     87.352
+             7       N                 -24.823     24.228    -69.423    3.55641    4.72728    3.81997     77.606
+             5       N                 -40.111    -40.823     46.289    0.81404    3.57582    0.82661     73.608
+            15       H                  -8.408     11.019     70.014    3.55992    4.76461    0.20517     71.373
+            12       H                 -38.426     41.318    -36.024    1.33334    1.45421    3.34368     66.944
+            10       H                 -27.350    -26.424     28.525    4.12124    1.34854    1.32643     47.538
+             4       O                   3.121     -2.017     44.032    2.77009    0.00980    1.90275     44.189
+             1       C                  27.601     34.025      4.587    0.00002    2.78847    1.52150     44.051
+            13       H                  -3.811     -3.071    -43.455    0.80127    3.60210    4.49434     43.730
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1  C    CARTESIAN X     0.000025     27.600852  KCAL/ANGSTROM
+      2          1  C    CARTESIAN Y     2.788475     34.024514  KCAL/ANGSTROM
+      3          1  C    CARTESIAN Z     1.521501      4.587053  KCAL/ANGSTROM
+      4          2  C    CARTESIAN X     2.764688     -7.279871  KCAL/ANGSTROM
+      5          2  C    CARTESIAN Y    -0.009093      3.357941  KCAL/ANGSTROM
+      6          2  C    CARTESIAN Z     3.137183    -23.644156  KCAL/ANGSTROM
+      7          3  O    CARTESIAN X     0.001203      3.104326  KCAL/ANGSTROM
+      8          3  O    CARTESIAN Y     2.809304      3.178418  KCAL/ANGSTROM
+      9          3  O    CARTESIAN Z     2.778541     -1.359129  KCAL/ANGSTROM
+     10          4  O    CARTESIAN X     2.770091      3.121096  KCAL/ANGSTROM
+     11          4  O    CARTESIAN Y     0.009797     -2.017223  KCAL/ANGSTROM
+     12          4  O    CARTESIAN Z     1.902753     44.032429  KCAL/ANGSTROM
+     13          5  N    CARTESIAN X     0.814042    -40.111394  KCAL/ANGSTROM
+     14          5  N    CARTESIAN Y     3.575824    -40.823375  KCAL/ANGSTROM
+     15          5  N    CARTESIAN Z     0.826609     46.289102  KCAL/ANGSTROM
+     16          6  N    CARTESIAN X     4.766973      8.718303  KCAL/ANGSTROM
+     17          6  N    CARTESIAN Y     1.943682      6.719978  KCAL/ANGSTROM
+     18          6  N    CARTESIAN Z     0.818042    -14.441469  KCAL/ANGSTROM
+     19          7  N    CARTESIAN X     3.556409    -24.822707  KCAL/ANGSTROM
+     20          7  N    CARTESIAN Y     4.727276     24.227789  KCAL/ANGSTROM
+     21          7  N    CARTESIAN Z     3.819971    -69.422713  KCAL/ANGSTROM
+     22          8  N    CARTESIAN X     1.965865     60.841927  KCAL/ANGSTROM
+     23          8  N    CARTESIAN Y     0.786585    -62.355131  KCAL/ANGSTROM
+     24          8  N    CARTESIAN Z     3.862231     -6.357117  KCAL/ANGSTROM
+     25          9  H    CARTESIAN X     1.436123     21.962030  KCAL/ANGSTROM
+     26          9  H    CARTESIAN Y     4.211749     21.381808  KCAL/ANGSTROM
+     27          9  H    CARTESIAN Z     1.273832     15.553703  KCAL/ANGSTROM
+     28         10  H    CARTESIAN X     4.121239    -27.349766  KCAL/ANGSTROM
+     29         10  H    CARTESIAN Y     1.348542    -26.423974  KCAL/ANGSTROM
+     30         10  H    CARTESIAN Z     1.326433     28.524524  KCAL/ANGSTROM
+     31         11  H    CARTESIAN X     4.184885     18.637660  KCAL/ANGSTROM
+     32         11  H    CARTESIAN Y     4.122457    -18.334213  KCAL/ANGSTROM
+     33         11  H    CARTESIAN Z     3.340263    -19.655967  KCAL/ANGSTROM
+     34         12  H    CARTESIAN X     1.333336    -38.425896  KCAL/ANGSTROM
+     35         12  H    CARTESIAN Y     1.454205     41.317874  KCAL/ANGSTROM
+     36         12  H    CARTESIAN Z     3.343683    -36.023966  KCAL/ANGSTROM
+     37         13  H    CARTESIAN X     0.801266     -3.811072  KCAL/ANGSTROM
+     38         13  H    CARTESIAN Y     3.602104     -3.071325  KCAL/ANGSTROM
+     39         13  H    CARTESIAN Z     4.494336    -43.454861  KCAL/ANGSTROM
+     40         14  H    CARTESIAN X     4.760849      7.061133  KCAL/ANGSTROM
+     41         14  H    CARTESIAN Y     1.982793      5.955921  KCAL/ANGSTROM
+     42         14  H    CARTESIAN Z     4.507284    -32.158444  KCAL/ANGSTROM
+     43         15  H    CARTESIAN X     3.559915     -8.408325  KCAL/ANGSTROM
+     44         15  H    CARTESIAN Y     4.764606     11.019395  KCAL/ANGSTROM
+     45         15  H    CARTESIAN Z     0.205168     70.013908  KCAL/ANGSTROM
+     46         16  H    CARTESIAN X     1.949641     -0.838295  KCAL/ANGSTROM
+     47         16  H    CARTESIAN Y     0.819104      1.841604  KCAL/ANGSTROM
+     48         16  H    CARTESIAN Z     0.180379     37.517101  KCAL/ANGSTROM
+     49         17 Tv    CARTESIAN X     5.552171     13.289234  KCAL/ANGSTROM
+     50         17 Tv    CARTESIAN Y     0.040008     14.385687  KCAL/ANGSTROM
+     51         17 Tv    CARTESIAN Z     0.015245     20.163422  KCAL/ANGSTROM
+     52         18 Tv    CARTESIAN X    -0.023986     15.971266  KCAL/ANGSTROM
+     53         18 Tv    CARTESIAN Y     5.566490    -14.328394  KCAL/ANGSTROM
+     54         18 Tv    CARTESIAN Z     0.011534     16.769118  KCAL/ANGSTROM
+     55         19 Tv    CARTESIAN X    -0.003776    -14.005280  KCAL/ANGSTROM
+     56         19 Tv    CARTESIAN Y     0.013658     10.602861  KCAL/ANGSTROM
+     57         19 Tv    CARTESIAN Z     4.682670    189.098086  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C          0.00002460  *   2.78847491  *   1.52150124  *
+     2       C          2.76468816  *  -0.00909342  *   3.13718307  *
+     3       O          0.00120287  *   2.80930430  *   2.77854107  *
+     4       O          2.77009050  *   0.00979684  *   1.90275254  *
+     5       N          0.81404178  *   3.57582414  *   0.82660936  *
+     6       N          4.76697256  *   1.94368221  *   0.81804208  *
+     7       N          3.55640905  *   4.72727575  *   3.81997090  *
+     8       N          1.96586468  *   0.78658457  *   3.86223089  *
+     9       H          1.43612252  *   4.21174888  *   1.27383161  *
+    10       H          4.12123864  *   1.34854248  *   1.32643298  *
+    11       H          4.18488478  *   4.12245743  *   3.34026282  *
+    12       H          1.33333576  *   1.45420547  *   3.34368251  *
+    13       H          0.80126607  *   3.60210430  *   4.49433599  *
+    14       H          4.76084946  *   1.98279278  *   4.50728364  *
+    15       H          3.55991538  *   4.76460630  *   0.20516847  *
+    16       H          1.94964061  *   0.81910415  *   0.18037908  *
+    17      Tv          5.55217059  *   0.04000833  *   0.01524519  *
+    18      Tv         -0.02398578  *   5.56649032  *   0.01153379  *
+    19      Tv         -0.00377564  *   0.01365821  *   4.68266965  *
+
+                             CARTESIAN COORDINATES
+
+   1    C        0.000024600     2.788474910     1.521501240
+   2    C        2.764688160    -0.009093420     3.137183070
+   3    O        0.001202870     2.809304300     2.778541070
+   4    O        2.770090500     0.009796840     1.902752540
+   5    N        0.814041780     3.575824140     0.826609360
+   6    N        4.766972560     1.943682210     0.818042080
+   7    N        3.556409050     4.727275750     3.819970900
+   8    N        1.965864680     0.786584570     3.862230890
+   9    H        1.436122520     4.211748880     1.273831610
+  10    H        4.121238640     1.348542480     1.326432980
+  11    H        4.184884780     4.122457430     3.340262820
+  12    H        1.333335760     1.454205470     3.343682510
+  13    H        0.801266070     3.602104300     4.494335990
+  14    H        4.760849460     1.982792780     4.507283640
+  15    H        3.559915380     4.764606300     0.205168470
+  16    H        1.949640610     0.819104150     0.180379080
+
+
+           Empirical Formula: C2 H8 N4 O2  =    16 atoms
+
+
+
+                  EIGENVALUES  
+ -42.31631 -40.43538 -40.03559 -39.64827 -39.32306 -39.12534 -22.66064 -21.99423
+ -20.03934 -19.03237 -18.66882 -18.63124 -17.21770 -17.02159 -15.42803 -15.18395
+ -14.76705 -14.56047 -12.75051 -12.71146 -11.27165 -11.26089 -10.09013  -9.98122
+  -0.48669   0.58033   0.76473   0.87141   2.04044   2.07401   2.79876   3.50307
+   4.21081   4.57925   5.00121   5.07177   5.88142   5.94295   6.18160   6.30932
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1          C           0.719805        3.2802     0.96867     2.31152
+    2          C           0.735022        3.2650     0.95393     2.31105
+    3          O          -0.842487        6.8425     1.93135     4.91113
+    4          O          -0.844551        6.8446     1.92459     4.91996
+    5          N          -0.428099        5.4281     1.54572     3.88238
+    6          N          -0.481863        5.4819     1.56079     3.92107
+    7          N          -0.480318        5.4803     1.56624     3.91407
+    8          N          -0.474976        5.4750     1.56167     3.91331
+    9          H           0.266718        0.7333     0.73328
+   10          H           0.272593        0.7274     0.72741
+   11          H           0.277079        0.7229     0.72292
+   12          H           0.274612        0.7254     0.72539
+   13          H           0.247316        0.7527     0.75268
+   14          H           0.248927        0.7511     0.75107
+   15          H           0.256301        0.7437     0.74370
+   16          H           0.253920        0.7461     0.74608
+
+          k-points  1 x  1 x  2: Fermi level  -0.51956 eV, gap on this mesh   9.49453 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1  C   0.96867   0.78584   0.77945   0.74622
+    2  C   0.95393   0.78591   0.78409   0.74106
+    3  O   1.93135   1.82241   1.82640   1.26233
+    4  O   1.92459   1.81958   1.81941   1.28097
+    5  N   1.54572   1.38173   1.39526   1.10539
+    6  N   1.56079   1.43317   1.39330   1.09461
+    7  N   1.56624   1.40416   1.40623   1.10369
+    8  N   1.56167   1.41183   1.39946   1.10202
+    9  H   0.73328
+   10  H   0.72741
+   11  H   0.72292
+   12  H   0.72539
+   13  H   0.75268
+   14  H   0.75107
+   15  H   0.74370
+   16  H   0.74608
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:55 2027  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  NOMM       - DO NOT MAKE MM CORRECTION TO CONH BARRIER
+ *  PRECISE    - TIGHTER CRITERIA TO BE USED
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  GRADIENTS  - ALL GRADIENTS TO BE PRINTED
+ *  DISP       - PRINT DISPERSION AND HYDROGEN BOND ENERGIES
+ *******************************************************************************
+PM7 1SCF GRADIENTS PRECISE GEO-OK DISP NOMM SCFCRT=1.D-8 KPOINTS=(1,1,2)
+ The same with PM7
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C          0.00002460  *   2.78847491  *   1.52150124  *
+     2       C          2.76468816  *  -0.00909342  *   3.13718307  *
+     3       O          0.00120287  *   2.80930430  *   2.77854107  *
+     4       O          2.77009050  *   0.00979684  *   1.90275254  *
+     5       N          0.81404178  *   3.57582414  *   0.82660936  *
+     6       N          4.76697256  *   1.94368221  *   0.81804208  *
+     7       N          3.55640905  *   4.72727575  *   3.81997090  *
+     8       N          1.96586468  *   0.78658457  *   3.86223089  *
+     9       H          1.43612252  *   4.21174888  *   1.27383161  *
+    10       H          4.12123864  *   1.34854248  *   1.32643298  *
+    11       H          4.18488478  *   4.12245743  *   3.34026282  *
+    12       H          1.33333576  *   1.45420547  *   3.34368251  *
+    13       H          0.80126607  *   3.60210430  *   4.49433599  *
+    14       H          4.76084946  *   1.98279278  *   4.50728364  *
+    15       H          3.55991538  *   4.76460630  *   0.20516847  *
+    16       H          1.94964061  *   0.81910415  *   0.18037908  *
+    17      Tv          5.55217059  *   0.04000833  *   0.01524519  *
+    18      Tv         -0.02398578  *   5.56649032  *   0.01153379  *
+    19      Tv         -0.00377564  *   0.01365821  *   4.68266965  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.5521706      0.0400083      0.0152452
+    T2 =    -0.0239858      5.5664903      0.0115338
+    T3 =    -0.0037756      0.0136582      4.6826697
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1         C          0.0000      2.7885      1.5215
+     2         C          2.7647     -0.0091      3.1372
+     3         O          0.0012      2.8093      2.7785
+     4         O          2.7701      0.0098      1.9028
+     5         N          0.8140      3.5758      0.8266
+     6         N          4.7670      1.9437      0.8180
+     7         N          3.5564      4.7273      3.8200
+     8         N          1.9659      0.7866      3.8622
+     9         H          1.4361      4.2117      1.2738
+    10         H          4.1212      1.3485      1.3264
+    11         H          4.1849      4.1225      3.3403
+    12         H          1.3333      1.4542      3.3437
+    13         H          0.8013      3.6021      4.4943
+    14         H          4.7608      1.9828      4.5073
+    15         H          3.5599      4.7646      0.2052
+    16         H          1.9496      0.8191      0.1804
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: C2 H8 N4 O2  =    16 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 24
+
+ THERE ARE   2 PEPTIDE LINKAGES IDENTIFIED IN THIS SYSTEM
+ Keyword "NOMM" has been used, therefore a Molecular Mechanics correction will not be used
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 5.55 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  1 x  1 x  2 =     2 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  12 iterations
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     5.5521706      0.0400083      0.0152452
+    T2 =    -0.0239858      5.5664903      0.0115338
+    T3 =    -0.0037756      0.0136582      4.6826697
+
+ -------------------------------------------------------------------------------
+ PM7 1SCF GRADIENTS PRECISE GEO-OK DISP NOMM SCFCRT=1.D-8 KPOINTS=(1,1,2)
+ The same with PM7
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:55 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =       -159.77488 KCAL/MOL =    -668.49809 KJ/MOL
+          NOTE: Small unit cell (4.68 Angstroms): the heat may change in a larger cell
+
+          TOTAL ENERGY            =     -39006.59150 KCAL/MOL = ELECTRONIC ENERGY + CORE-CORE REPULSION
+          ENERGY OF ATOMS         =      38884.39259 KCAL/MOL
+                              SUM =       -122.19891 KCAL/MOL
+          DISPERSION ENERGY       =        -14.41884 KCAL/MOL
+          H-BOND ENERGY           =        -23.15712 KCAL/MOL
+                              SUM =       -159.77488 KCAL/MOL = FINAL HEAT OF FORMATION
+
+          No. OF HYDROGEN BONDS   =          4       (H-bond Energy < -1.0 Kcal/mol)
+          H.o.F. per unit cell    =        -79.88744 KCAL, for 2 unit cells, unit cell = C1 H4 N2 O1
+
+
+          TOTAL ENERGY            =      -1691.48590 EV
+          ELECTRONIC ENERGY       =        538.36808 EV 
+          CORE-CORE REPULSION     =      -2229.85398 EV
+
+          GRADIENT NORM           =        156.60962          =       39.15240 PER ATOM
+          IONIZATION POTENTIAL    =         10.572124 EV
+          HOMO LUMO ENERGIES (EV) =        -10.572  0.570
+          NO. OF FILLED LEVELS    =         24
+          MOLECULAR WEIGHT        =        120.1108         POINT GROUP:  C1  
+
+          VOLUME OF UNIT CELL     =        144.727 CUBIC ANGSTROMS
+
+          DENSITY                 =          1.378 GRAMS/CC
+                              A   =          5.552 ANGSTROMS
+                              B   =          5.567 ANGSTROMS
+                              C   =          4.683 ANGSTROMS
+                            ALPHA =         89.714 DEGREES
+                            BETA  =         89.888 DEGREES
+                            GAMMA =         89.834 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(  17)  Pressure:  -1.85 GPa
+           Tv(  18)  Pressure:   9.10 GPa
+           Tv(  19)  Pressure:  -5.68 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+               -3.300    -3.894    -0.243     1.447     1.198     0.802
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      0.609 SECONDS
+          COMPUTATION TIME        =      0.603 SECONDS
+
+          LARGEST ATOMIC GRADIENTS
+
+          Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
+                                           X          Y          Z        X          Y          Z
+
+             8       N                  54.009    -41.118      2.188    1.96586    0.78658    3.86223     67.915
+             7       N                  -9.018     23.863    -56.580    3.55641    4.72728    3.81997     62.065
+             1       C                  41.407     27.119    -36.010    0.00002    2.78847    1.52150     61.210
+             5       N                 -36.102    -20.778     35.143    0.81404    3.57582    0.82661     54.499
+            18      Tv                  30.034    -33.983     28.030   -0.02399    5.56649    0.01153     53.316
+            19      Tv                 -29.050      9.121     25.210   -0.00378    0.01366    4.68267     39.531
+            15       H                 -12.317      4.480     30.915    3.55992    4.76461    0.20517     33.579
+             4       O                  10.330     -8.623     28.907    2.77009    0.00980    1.90275     31.886
+             6       N                 -17.988      6.359    -24.885    4.76697    1.94368    0.81804     31.357
+            12       H                 -13.297     14.194    -12.801    1.33334    1.45421    3.34368     23.284
+
+
+
+       FINAL  POINT  AND  DERIVATIVES
+
+   PARAMETER     ATOM    TYPE            VALUE        GRADIENT
+      1          1  C    CARTESIAN X     0.000025     41.406921  KCAL/ANGSTROM
+      2          1  C    CARTESIAN Y     2.788475     27.119009  KCAL/ANGSTROM
+      3          1  C    CARTESIAN Z     1.521501    -36.009712  KCAL/ANGSTROM
+      4          2  C    CARTESIAN X     2.764688    -11.352321  KCAL/ANGSTROM
+      5          2  C    CARTESIAN Y    -0.009093      3.538464  KCAL/ANGSTROM
+      6          2  C    CARTESIAN Z     3.137183     14.119372  KCAL/ANGSTROM
+      7          3  O    CARTESIAN X     0.001203      0.084788  KCAL/ANGSTROM
+      8          3  O    CARTESIAN Y     2.809304      6.931700  KCAL/ANGSTROM
+      9          3  O    CARTESIAN Z     2.778541     15.724240  KCAL/ANGSTROM
+     10          4  O    CARTESIAN X     2.770091     10.329984  KCAL/ANGSTROM
+     11          4  O    CARTESIAN Y     0.009797     -8.622832  KCAL/ANGSTROM
+     12          4  O    CARTESIAN Z     1.902753     28.907238  KCAL/ANGSTROM
+     13          5  N    CARTESIAN X     0.814042    -36.101895  KCAL/ANGSTROM
+     14          5  N    CARTESIAN Y     3.575824    -20.778043  KCAL/ANGSTROM
+     15          5  N    CARTESIAN Z     0.826609     35.143463  KCAL/ANGSTROM
+     16          6  N    CARTESIAN X     4.766973    -17.987814  KCAL/ANGSTROM
+     17          6  N    CARTESIAN Y     1.943682      6.358802  KCAL/ANGSTROM
+     18          6  N    CARTESIAN Z     0.818042    -24.885388  KCAL/ANGSTROM
+     19          7  N    CARTESIAN X     3.556409     -9.017963  KCAL/ANGSTROM
+     20          7  N    CARTESIAN Y     4.727276     23.862949  KCAL/ANGSTROM
+     21          7  N    CARTESIAN Z     3.819971    -56.579593  KCAL/ANGSTROM
+     22          8  N    CARTESIAN X     1.965865     54.008937  KCAL/ANGSTROM
+     23          8  N    CARTESIAN Y     0.786585    -41.118101  KCAL/ANGSTROM
+     24          8  N    CARTESIAN Z     3.862231      2.187993  KCAL/ANGSTROM
+     25          9  H    CARTESIAN X     1.436123     -4.310101  KCAL/ANGSTROM
+     26          9  H    CARTESIAN Y     4.211749     -5.807931  KCAL/ANGSTROM
+     27          9  H    CARTESIAN Z     1.273832     -6.224969  KCAL/ANGSTROM
+     28         10  H    CARTESIAN X     4.121239     -2.603087  KCAL/ANGSTROM
+     29         10  H    CARTESIAN Y     1.348542     -2.392937  KCAL/ANGSTROM
+     30         10  H    CARTESIAN Z     1.326433      5.274743  KCAL/ANGSTROM
+     31         11  H    CARTESIAN X     4.184885     -7.449223  KCAL/ANGSTROM
+     32         11  H    CARTESIAN Y     4.122457      1.572414  KCAL/ANGSTROM
+     33         11  H    CARTESIAN Z     3.340263     -0.040216  KCAL/ANGSTROM
+     34         12  H    CARTESIAN X     1.333336    -13.296961  KCAL/ANGSTROM
+     35         12  H    CARTESIAN Y     1.454205     14.194153  KCAL/ANGSTROM
+     36         12  H    CARTESIAN Z     3.343683    -12.800564  KCAL/ANGSTROM
+     37         13  H    CARTESIAN X     0.801266      2.690977  KCAL/ANGSTROM
+     38         13  H    CARTESIAN Y     3.602104     -6.702110  KCAL/ANGSTROM
+     39         13  H    CARTESIAN Z     4.494336     -0.917295  KCAL/ANGSTROM
+     40         14  H    CARTESIAN X     4.760849     11.862606  KCAL/ANGSTROM
+     41         14  H    CARTESIAN Y     1.982793     -0.053690  KCAL/ANGSTROM
+     42         14  H    CARTESIAN Z     4.507284      6.449244  KCAL/ANGSTROM
+     43         15  H    CARTESIAN X     3.559915    -12.317414  KCAL/ANGSTROM
+     44         15  H    CARTESIAN Y     4.764606      4.480196  KCAL/ANGSTROM
+     45         15  H    CARTESIAN Z     0.205168     30.915010  KCAL/ANGSTROM
+     46         16  H    CARTESIAN X     1.949641     -5.947434  KCAL/ANGSTROM
+     47         16  H    CARTESIAN Y     0.819104     -2.582042  KCAL/ANGSTROM
+     48         16  H    CARTESIAN Z     0.180379     -1.263565  KCAL/ANGSTROM
+     49         17 Tv    CARTESIAN X     5.552171      6.900204  KCAL/ANGSTROM
+     50         17 Tv    CARTESIAN Y     0.040008     -0.000539  KCAL/ANGSTROM
+     51         17 Tv    CARTESIAN Z     0.015245     10.881381  KCAL/ANGSTROM
+     52         18 Tv    CARTESIAN X    -0.023986     30.033651  KCAL/ANGSTROM
+     53         18 Tv    CARTESIAN Y     5.566490    -33.983476  KCAL/ANGSTROM
+     54         18 Tv    CARTESIAN Z     0.011534     28.030372  KCAL/ANGSTROM
+     55         19 Tv    CARTESIAN X    -0.003776    -29.050311  KCAL/ANGSTROM
+     56         19 Tv    CARTESIAN Y     0.013658      9.121074  KCAL/ANGSTROM
+     57         19 Tv    CARTESIAN Z     4.682670     25.210477  KCAL/ANGSTROM
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1       C          0.00002460  *   2.78847491  *   1.52150124  *
+     2       C          2.76468816  *  -0.00909342  *   3.13718307  *
+     3       O          0.00120287  *   2.80930430  *   2.77854107  *
+     4       O          2.77009050  *   0.00979684  *   1.90275254  *
+     5       N          0.81404178  *   3.57582414  *   0.82660936  *
+     6       N          4.76697256  *   1.94368221  *   0.81804208  *
+     7       N          3.55640905  *   4.72727575  *   3.81997090  *
+     8       N          1.96586468  *   0.78658457  *   3.86223089  *
+     9       H          1.43612252  *   4.21174888  *   1.27383161  *
+    10       H          4.12123864  *   1.34854248  *   1.32643298  *
+    11       H          4.18488478  *   4.12245743  *   3.34026282  *
+    12       H          1.33333576  *   1.45420547  *   3.34368251  *
+    13       H          0.80126607  *   3.60210430  *   4.49433599  *
+    14       H          4.76084946  *   1.98279278  *   4.50728364  *
+    15       H          3.55991538  *   4.76460630  *   0.20516847  *
+    16       H          1.94964061  *   0.81910415  *   0.18037908  *
+    17      Tv          5.55217059  *   0.04000833  *   0.01524519  *
+    18      Tv         -0.02398578  *   5.56649032  *   0.01153379  *
+    19      Tv         -0.00377564  *   0.01365821  *   4.68266965  *
+
+                             CARTESIAN COORDINATES
+
+   1    C        0.000024600     2.788474910     1.521501240
+   2    C        2.764688160    -0.009093420     3.137183070
+   3    O        0.001202870     2.809304300     2.778541070
+   4    O        2.770090500     0.009796840     1.902752540
+   5    N        0.814041780     3.575824140     0.826609360
+   6    N        4.766972560     1.943682210     0.818042080
+   7    N        3.556409050     4.727275750     3.819970900
+   8    N        1.965864680     0.786584570     3.862230890
+   9    H        1.436122520     4.211748880     1.273831610
+  10    H        4.121238640     1.348542480     1.326432980
+  11    H        4.184884780     4.122457430     3.340262820
+  12    H        1.333335760     1.454205470     3.343682510
+  13    H        0.801266070     3.602104300     4.494335990
+  14    H        4.760849460     1.982792780     4.507283640
+  15    H        3.559915380     4.764606300     0.205168470
+  16    H        1.949640610     0.819104150     0.180379080
+
+
+           Empirical Formula: C2 H8 N4 O2  =    16 atoms
+
+
+
+                  EIGENVALUES  
+ -39.63663 -38.26747 -36.25935 -36.04654 -30.08956 -29.71429 -22.95167 -22.31967
+ -19.72370 -18.78728 -18.75088 -18.60885 -17.02463 -16.81932 -15.42494 -15.21071
+ -14.61896 -14.40505 -12.36026 -12.31175 -11.43155 -11.42295 -10.75233 -10.57212
+   0.56988   0.81731   1.02999   1.86307   2.89430   2.94204   3.35523   3.94519
+   5.23396   5.42956   5.51238   5.58538   6.51881   6.54645   6.76871   6.84778
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1          C           0.760462        3.2395     1.00815     2.23139
+    2          C           0.776041        3.2240     0.99327     2.23069
+    3          O          -0.783590        6.7836     1.88630     4.89729
+    4          O          -0.788945        6.7889     1.87480     4.91415
+    5          N          -0.652904        5.6529     1.52562     4.12728
+    6          N          -0.702551        5.7026     1.54177     4.16078
+    7          N          -0.703606        5.7036     1.54657     4.15704
+    8          N          -0.699084        5.6991     1.54139     4.15770
+    9          H           0.347291        0.6527     0.65271
+   10          H           0.353552        0.6464     0.64645
+   11          H           0.354333        0.6457     0.64567
+   12          H           0.359690        0.6403     0.64031
+   13          H           0.340490        0.6595     0.65951
+   14          H           0.339730        0.6603     0.66027
+   15          H           0.353953        0.6460     0.64605
+   16          H           0.345139        0.6549     0.65486
+
+          k-points  1 x  1 x  2: Fermi level   0.53701 eV, gap on this mesh  11.14200 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1  C   1.00815   0.74003   0.73550   0.75586
+    2  C   0.99327   0.74036   0.73908   0.75125
+    3  O   1.88630   1.81891   1.82380   1.25457
+    4  O   1.87480   1.81822   1.81833   1.27760
+    5  N   1.52562   1.44704   1.46066   1.21958
+    6  N   1.54177   1.49494   1.45677   1.20906
+    7  N   1.54657   1.46653   1.46767   1.22283
+    8  N   1.54139   1.47623   1.46559   1.21588
+    9  H   0.65271
+   10  H   0.64645
+   11  H   0.64567
+   12  H   0.64031
+   13  H   0.65951
+   14  H   0.66027
+   15  H   0.64605
+   16  H   0.65486
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:55 2027  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  GNORM      - EXIT WHEN GRADIENT NORM DROPS BELOW 0.100
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *******************************************************************************
+PM7 GEO-OK SCFCRT=1.D-8 GNORM=0.1 KPOINTS=(2,2,2)
+ LiF, 8 atoms: optimize the atoms and the cell
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Li         -0.03562367  *   1.99481317  *   1.97333414  *
+     3      Li          2.01540574  *   0.05360861  *   1.99331174  *
+     4      Li          1.98818100  *   2.03259368  *   0.01427548  *
+     5       F          2.01721657  *   1.97578128  *   2.01182993  *
+     6       F          2.04081213  *   3.97223142  *   4.00769537  *
+     7       F          3.94995109  *   1.96141849  *   3.95233060  *
+     8       F          4.01659635  *   3.97530214  *   2.02385057  *
+     9      Tv          4.03227004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.02405996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   3.98685924  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.0322700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.0240600      0.0045324
+    T3 =    -0.0612054     -0.0191101      3.9868592
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li          0.0000      0.0119     -0.0110
+     2        Li         -0.0356      1.9948      1.9733
+     3        Li          2.0154      0.0536      1.9933
+     4        Li          1.9882      2.0326      0.0143
+     5         F          2.0172      1.9758      2.0118
+     6         F          2.0408      3.9722      4.0077
+     7         F          3.9500      1.9614      3.9523
+     8         F          4.0166      3.9753      2.0239
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
+
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 7.97 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          Geometry optimization using EF
+
+          k-point mesh:  2 x  2 x  2 =     8 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  10 iterations
+
+          DIAGONAL MATRIX USED AS START HESSIAN
+
+ CYCLE:     1 TIME:   0.078 TIME LEFT:  2.00D  GRAD.:    90.352 HEAT: -637.0711
+ CYCLE:     2 TIME:   0.039 TIME LEFT:  2.00D  GRAD.:    58.732 HEAT: -650.9882
+ CYCLE:     3 TIME:   0.039 TIME LEFT:  2.00D  GRAD.:    49.298 HEAT: -664.0575
+ CYCLE:     4 TIME:   0.055 TIME LEFT:  2.00D  GRAD.:    49.506 HEAT: -670.6724
+ CYCLE:     5 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:    47.659 HEAT: -671.0216
+ CYCLE:     6 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:    29.845 HEAT: -672.9266
+ CYCLE:     7 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:    23.290 HEAT: -673.0158
+ CYCLE:     8 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     7.918 HEAT: -673.8449
+ CYCLE:     9 TIME:   0.086 TIME LEFT:  2.00D  GRAD.:     4.822 HEAT: -673.9237
+ CYCLE:    10 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     4.334 HEAT: -673.9686
+ CYCLE:    11 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     3.490 HEAT: -674.0401
+ CYCLE:    12 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     2.078 HEAT: -674.0800
+ CYCLE:    13 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     1.727 HEAT: -674.1044
+ CYCLE:    14 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     1.971 HEAT: -674.1310
+ CYCLE:    15 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     1.576 HEAT: -674.1566
+ CYCLE:    16 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     0.786 HEAT: -674.1615
+ CYCLE:    17 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     0.352 HEAT: -674.1624
+ CYCLE:    18 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     0.182 HEAT: -674.1627
+ CYCLE:    19 TIME:   0.039 TIME LEFT:  2.00D  GRAD.:     0.145 HEAT: -674.1628
+ CYCLE:    20 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     0.128 HEAT: -674.1629
+ CYCLE:    21 TIME:   0.047 TIME LEFT:  2.00D  GRAD.:     0.056 HEAT: -674.1630
+
+     GRADIENT =  0.05639 IS LESS THAN CUTOFF =  0.10000
+
+
+
+ -------------------------------------------------------------------------------
+ PM7 GEO-OK SCFCRT=1.D-8 GNORM=0.1 KPOINTS=(2,2,2)
+ LiF, 8 atoms: optimize the atoms and the cell
+
+
+
+     GEOMETRY OPTIMISED USING EIGENVECTOR FOLLOWING (EF).     
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:56 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =       -674.16298 KCAL/MOL =   -2820.69792 KJ/MOL
+          NOTE: Small unit cell (3.98 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =       -168.54075 KCAL, for 4 unit cells, unit cell = Li1 F1
+
+
+
+          GRADIENT NORM           =          0.05639          =       0.01994 PER ATOM
+          IONIZATION POTENTIAL    =          9.949268 EV
+          HOMO LUMO ENERGIES (EV) =         -9.949  2.512
+          NO. OF FILLED LEVELS    =         16
+          MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C3v 
+
+          VOLUME OF UNIT CELL     =         46.371 CUBIC ANGSTROMS
+
+          DENSITY                 =          3.715 GRAMS/CC
+                              A   =          3.593 ANGSTROMS
+                              B   =          3.593 ANGSTROMS
+                              C   =          3.593 ANGSTROMS
+                            ALPHA =         89.905 DEGREES
+                            BETA  =         89.903 DEGREES
+                            GAMMA =         90.030 DEGREES
+
+           Pressure required to constrain translation vectors
+           Tv(   9)  Pressure:  -0.00 GPa
+           Tv(  10)  Pressure:   0.01 GPa
+           Tv(  11)  Pressure:  -0.00 GPa
+ 
+           Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
+                0.002     0.001    -0.001     0.004    -0.001     0.004
+
+
+          SCF CALCULATIONS        =         24
+
+          WALL-CLOCK TIME         =      1.664 SECONDS
+          COMPUTATION TIME        =      1.656 SECONDS
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li          0.20163134  *   0.19514672  *   0.19842229  *
+     2      Li          0.20338555  *   1.99232287  *   1.99668076  *
+     3      Li          2.00585722  *   0.20148502  *   1.98978617  *
+     4      Li          1.99168639  *   1.99714509  *   0.19548244  *
+     5       F          1.99961668  *   1.99794591  *   1.99174908  *
+     6       F          2.00062612  *   3.79545448  *   3.79008735  *
+     7       F          3.80378691  *   2.00479900  *   3.78327781  *
+     8       F          3.78915964  *   3.79987827  *   1.98905137  *
+     9      Tv          3.59265331  *   0.01117694  *  -0.00962078  *
+    10      Tv         -0.01303026  *   3.59264792  *   0.00393684  *
+    11      Tv          0.01569300  *   0.00209401  *   3.59260998  *
+
+                             CARTESIAN COORDINATES
+
+   1   Li        0.201631336     0.195146717     0.198422292
+   2   Li        0.203385547     1.992322870     1.996680760
+   3   Li        2.005857215     0.201485015     1.989786170
+   4   Li        1.991686393     1.997145090     0.195482440
+   5    F        1.999616676     1.997945912     1.991749078
+   6    F        2.000626118     3.795454479     3.790087353
+   7    F        3.803786914     2.004798996     3.783277813
+   8    F        3.789159637     3.799878265     1.989051370
+
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+                  EIGENVALUES  
+ -55.14669 -31.56887 -31.56887 -31.56885 -10.39371 -10.39370 -10.39370 -10.20202
+ -10.20159 -10.19956 -10.19870 -10.19664 -10.19621  -9.95009  -9.94947  -9.94927
+   2.51196   9.43589   9.43589   9.43589  10.80882  10.80907  10.80920  10.81019
+  10.81020  10.81030  10.81040  10.81052  10.81052  10.81195  10.81195  10.81196
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
+    1         Li           0.854795        0.1452     0.14449     0.00071
+    2         Li           0.854795        0.1452     0.14449     0.00071
+    3         Li           0.854795        0.1452     0.14449     0.00071
+    4         Li           0.854795        0.1452     0.14449     0.00071
+    5          F          -0.854795        7.8548     1.93873     5.91606
+    6          F          -0.854795        7.8548     1.93873     5.91606
+    7          F          -0.854795        7.8548     1.93873     5.91606
+    8          F          -0.854795        7.8548     1.93873     5.91606
+
+          k-points  2 x  2 x  2: Fermi level   2.48039 eV, gap on this mesh  12.46123 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz   
+    1 Li   0.14449   0.00024   0.00024   0.00024
+    2 Li   0.14449   0.00024   0.00024   0.00024
+    3 Li   0.14449   0.00024   0.00024   0.00024
+    4 Li   0.14449   0.00024   0.00024   0.00024
+    5  F   1.93873   1.97202   1.97202   1.97202
+    6  F   1.93873   1.97202   1.97202   1.97202
+    7  F   1.93873   1.97202   1.97202   1.97202
+    8  F   1.93873   1.97202   1.97202   1.97202
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:56 2027  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  KSMEAR=    - FERMI-DIRAC WIDTH FOR KPOINTS =  0.20000 EV
+ *******************************************************************************
+PM7 1SCF SCFCRT=1.D-8 KPOINTS=(6,6,6) KSMEAR=0.2
+ Aluminum, 1 atom: partly filled levels
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Al          0.00000000  *   0.00000000  *   0.00000000  *
+     2      Tv          0.00000000  *   2.02500000  *   2.02500000  *
+     3      Tv          2.02500000  *   0.00000000  *   2.02500000  *
+     4      Tv          2.02500000  *   2.02500000  *   0.00000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     0.0000000      2.0250000      2.0250000
+    T2 =     2.0250000      0.0000000      2.0250000
+    T3 =     2.0250000      2.0250000      0.0000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Al          0.0000      0.0000      0.0000
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Al  =     1 atoms
+
+
+
+          UHF CALCULATION, NO. OF ALPHA ELECTRONS =    2
+                           NO. OF BETA  ELECTRONS =    1
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 14.03 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  6 x  6 x  6 =   216 points, Fermi-Dirac width  0.20000 eV
+          k-point SCF converged in  16 iterations
+
+ -------------------------------------------------------------------------------
+ PM7 1SCF SCFCRT=1.D-8 KPOINTS=(6,6,6) KSMEAR=0.2
+ Aluminum, 1 atom: partly filled levels
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM7 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:56 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =          4.08747 KCAL/MOL =      17.10197 KJ/MOL
+          NOTE: Small unit cell (2.34 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =          4.08747 KCAL, for 1 unit cells, unit cell = Al
+
+
+
+          IONIZATION POTENTIAL    =         -4.297324 EV
+          HOMO LUMO ENERGIES (EV) =          4.297  4.297
+          NO. OF FILLED LEVELS    =          1
+          MOLECULAR WEIGHT        =         26.9815         POINT GROUP:  R3  
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     0.0000000      2.0250000      2.0250000
+    T2 =     2.0250000      0.0000000      2.0250000
+    T3 =     2.0250000      2.0250000      0.0000000
+
+          VOLUME OF UNIT CELL     =         16.608 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.698 GRAMS/CC
+                              A   =          2.864 ANGSTROMS
+                              B   =          2.864 ANGSTROMS
+                              C   =          2.864 ANGSTROMS
+                            ALPHA =         60.000 DEGREES
+                            BETA  =         60.000 DEGREES
+                            GAMMA =         60.000 DEGREES
+
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      1.773 SECONDS
+          COMPUTATION TIME        =      1.761 SECONDS
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Al          0.00000000  *   0.00000000  *   0.00000000  *
+     2      Tv          0.00000000  *   2.02500000  *   2.02500000  *
+     3      Tv          2.02500000  *   0.00000000  *   2.02500000  *
+     4      Tv          2.02500000  *   2.02500000  *   0.00000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Al        0.000000000     0.000000000     0.000000000
+
+
+           Empirical Formula: Al  =     1 atoms
+
+
+
+                  EIGENVALUES  
+   4.29732   4.29732   4.29732  18.94411  18.94411  18.94411  28.64212  28.64212
+  34.70195
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       d-Pop       
+    1         Al           0.000000        3.0000     0.14320     1.99947     0.85733
+
+          k-points  6 x  6 x  6: Fermi level  -7.20103 eV, gap on this mesh   1.47872 eV
+          Electronic entropy term -TS, included in the heat:    -0.71491 kcal/mol
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz      x^2-y^2     xz        z^2       yz        xy
+    1 Al   0.14320   0.66649   0.66649   0.66649   0.18617   0.16166   0.18617   0.16166   0.16166
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM6 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:56 2027  *
+ *  PM6        - The PM6 Hamiltonian to be used
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  SCFCRT     - DEFAULT SCF CRITERION REPLACED BY   0.100E-07
+ *  EWALD      - EWALD SUM FOR LONG-RANGE ELECTROSTATICS IN SOLIDS
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *  KBANDS=    - WRITE ENERGY BANDS ALONG A PATH TO <name>.bands
+ *  KDOS       - WRITE THE DENSITY OF STATES TO <name>.dos
+ *******************************************************************************
+PM6 EWALD 1SCF SCFCRT=1.D-8 KPOINTS=(4,4,4) KBANDS=(0.5,0.5,0.5;0,0,0;0.5,0,0.5) KDOS
+ Silicon, 2 atoms: energy bands and density of states
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Si          0.00000000  *   0.00000000  *   0.00000000  *
+     2      Si          1.35775000  *   1.35775000  *   1.35775000  *
+     3      Tv          0.00000000  *   2.71550000  *   2.71550000  *
+     4      Tv          2.71550000  *   0.00000000  *   2.71550000  *
+     5      Tv          2.71550000  *   2.71550000  *   0.00000000  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     0.0000000      2.7155000      2.7155000
+    T2 =     2.7155000      0.0000000      2.7155000
+    T3 =     2.7155000      2.7155000      0.0000000
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Si          0.0000      0.0000      0.0000
+     2        Si          1.3578      1.3578      1.3578
+
+ General Reference for PM6:
+ "Optimization of Parameters for Semiempirical Methods V: Modification of NDDO Approximations
+ and Application to 70 Elements", J. J. P. Stewart, J. Mol. Mod., 13, 1173-1213 (2007)
+ URL: https://link.springer.com/article/10.1007/s00894-007-0233-4
+
+           Empirical Formula: Si2  =     2 atoms
+
+
+
+      RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 4
+
+
+          WARNING: The k-point mesh is coarse: the narrowest width of the supercell it stands for is 12.54 Angstroms.
+          To check the result, run again with a larger mesh.
+
+
+          Electrostatics: NDDO integrals within  9.90 A, point charges beyond
+                          long-range electrostatics by Ewald summation (tolerance 1.0E-08; details with LARGE)
+
+          k-point mesh:  4 x  4 x  4 =    64 points, Fermi-Dirac width  0.00100 eV
+          k-point SCF converged in  11 iterations
+
+ -------------------------------------------------------------------------------
+ PM6 EWALD 1SCF SCFCRT=1.D-8 KPOINTS=(4,4,4) KBANDS=(0.5,0.5,0.5;0,0,0;0.5,0,0.5) KDOS
+ Silicon, 2 atoms: energy bands and density of states
+
+
+
+     1SCF WAS SPECIFIED, SO BFGS WAS NOT USED                 
+     SCF FIELD WAS ACHIEVED                                   
+
+
+                              PM6 CALCULATION
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:38:56 2027
+
+
+
+
+          FINAL HEAT OF FORMATION =        -22.59341 KCAL/MOL =     -94.53081 KJ/MOL
+          NOTE: Small unit cell (3.14 Angstroms): the heat may change in a larger cell
+          H.o.F. per unit cell    =        -11.29670 KCAL, for 2 unit cells, unit cell = Si1
+
+
+
+          IONIZATION POTENTIAL    =          7.997805 EV
+          HOMO LUMO ENERGIES (EV) =         -7.998 -4.464
+          NO. OF FILLED LEVELS    =          4
+          MOLECULAR WEIGHT        =         56.1710         POINT GROUP:  D*h 
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     0.0000000      2.7155000      2.7155000
+    T2 =     2.7155000      0.0000000      2.7155000
+    T3 =     2.7155000      2.7155000      0.0000000
+
+          VOLUME OF UNIT CELL     =         40.048 CUBIC ANGSTROMS
+
+          DENSITY                 =          2.329 GRAMS/CC
+                              A   =          3.840 ANGSTROMS
+                              B   =          3.840 ANGSTROMS
+                              C   =          3.840 ANGSTROMS
+                            ALPHA =         60.000 DEGREES
+                            BETA  =         60.000 DEGREES
+                            GAMMA =         60.000 DEGREES
+
+
+
+          SCF CALCULATIONS        =          1
+
+          WALL-CLOCK TIME         =      1.836 SECONDS
+          COMPUTATION TIME        =      1.826 SECONDS
+
+
+
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Si          0.00000000  *   0.00000000  *   0.00000000  *
+     2      Si          1.35775000  *   1.35775000  *   1.35775000  *
+     3      Tv          0.00000000  *   2.71550000  *   2.71550000  *
+     4      Tv          2.71550000  *   0.00000000  *   2.71550000  *
+     5      Tv          2.71550000  *   2.71550000  *   0.00000000  *
+
+                             CARTESIAN COORDINATES
+
+   1   Si        0.000000000     0.000000000     0.000000000
+   2   Si        1.357750000     1.357750000     1.357750000
+
+
+           Empirical Formula: Si2  =     2 atoms
+
+
+
+                  EIGENVALUES  
+ -25.48631  -7.99781  -7.99781  -7.99781  -4.46418  -3.46246  -3.46246  -3.46246
+   0.61187   0.61187   1.74190   1.74190   1.74190   3.08508   3.08508   3.08508
+   3.47265   3.47265
+
+
+              NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
+
+  ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       d-Pop       
+    1         Si          -0.000000        4.0000     1.36718     2.50628     0.12654
+    2         Si           0.000000        4.0000     1.36718     2.50628     0.12654
+
+          k-points  4 x  4 x  4: Fermi level  -4.49508 eV, gap on this mesh   3.53363 eV
+
+          Energy bands written to kpoints.bands
+          Along this path: highest occupied   -7.9978, lowest empty   -4.4642, gap    3.5336 eV
+
+          Density of states written to kpoints.dos
+          On a mesh of  11  11  11: highest occupied   -7.9978, lowest empty   -4.4642, gap    3.5336 eV
+
+
+          ATOMIC ORBITAL ELECTRON POPULATIONS
+
+     Atom    s        px        py        pz      x^2-y^2     xz        z^2       yz        xy
+    1 Si   1.36718   0.83543   0.83543   0.83543   0.00960   0.03578   0.00960   0.03578   0.03578
+    2 Si   1.36718   0.83543   0.83543   0.83543   0.00960   0.03578   0.00960   0.03578   0.03578
+ *******************************************************************************
+ **                                                                           **
+ **                              MOPAC v23.4.0                                **
+ **                                                                           **
+ *******************************************************************************
+ ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
+ **                                                                           **
+ ** Please cite the open-source release paper for use of this MOPAC version:  **
+ ** J. E. Moussa and J. J. P. Stewart (2026)                                  **
+ ** MOPAC: An open-source semiempirical molecular orbital program             **
+ ** J. Open Source Softw., 11(119), 8025, https://doi.org/10.21105/joss.08025 **
+ *******************************************************************************
+
+                              PM7 CALCULATION RESULTS
+
+ *******************************************************************************
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:38:56 2027  *
+ *  PM7        - The PM7 Hamiltonian to be used
+ *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
+ *  UHF        - UNRESTRICTED HARTREE-FOCK CALCULATION
+ *  1SCF       - DO 1 SCF AND THEN STOP 
+ *  T=         - A TIME OF 172800.0 SECONDS REQUESTED
+ *  DUMP=N     - RESTART FILE WRITTEN EVERY 7200.0 SECONDS REQUESTED
+ *  KPOINTS=   - SAMPLE THE BRILLOUIN ZONE WITH A MESH OF K-POINTS
+ *******************************************************************************
+PM7 UHF 1SCF GEO-OK KPOINTS=(2,2,2)
+ Refused: UHF
+
+   ATOM   CHEMICAL          X               Y               Z
+  NUMBER   SYMBOL      (ANGSTROMS)     (ANGSTROMS)     (ANGSTROMS)
+
+     1      Li          0.00004921  *   0.01194982  *  -0.01096551  *
+     2      Li         -0.03562367  *   1.99481317  *   1.97333414  *
+     3      Li          2.01540574  *   0.05360861  *   1.99331174  *
+     4      Li          1.98818100  *   2.03259368  *   0.01427548  *
+     5       F          2.01721657  *   1.97578128  *   2.01182993  *
+     6       F          2.04081213  *   3.97223142  *   4.00769537  *
+     7       F          3.94995109  *   1.96141849  *   3.95233060  *
+     8       F          4.01659635  *   3.97530214  *   2.02385057  *
+     9      Tv          4.03227004  *  -0.00747724  *  -0.10067039  *
+    10      Tv         -0.02154772  *   4.02405996  *   0.00453236  *
+    11      Tv         -0.06120543  *  -0.01911013  *   3.98685924  *
+
+
+                   THE SYSTEM IS A SOLID
+
+
+                UNIT CELL TRANSLATION VECTORS
+
+              X                Y              Z
+    T1 =     4.0322700     -0.0074772     -0.1006704
+    T2 =    -0.0215477      4.0240600      0.0045324
+    T3 =    -0.0612054     -0.0191101      3.9868592
+
+
+          CARTESIAN COORDINATES 
+
+    NO.       ATOM           X           Y           Z
+
+     1        Li          0.0000      0.0119     -0.0110
+     2        Li         -0.0356      1.9948      1.9733
+     3        Li          2.0154      0.0536      1.9933
+     4        Li          1.9882      2.0326      0.0143
+     5         F          2.0172      1.9758      2.0118
+     6         F          2.0408      3.9722      4.0077
+     7         F          3.9500      1.9614      3.9523
+     8         F          4.0166      3.9753      2.0239
+
+ General Reference for PM7:
+ "Optimization of Parameters for Semiempirical Methods VI: More Modifications to the 
+ NDDO Approximations and Re-optimization of Parameters", J. J. P. Stewart, J. Mol. Mod., 1:32, 19 (2013)
+ https://link.springer.com/article/10.1007/s00894-012-1667-x
+
+           Empirical Formula: Li4 F4  =     8 atoms
+
+
+
+          UHF CALCULATION, NO. OF ALPHA ELECTRONS =   16
+                           NO. OF BETA  ELECTRONS =   16
+
+          KPOINTS is only available for closed-shell RHF calculations
+
+ ******************************************************************************
+ *                                                                            *
+ *     Error and normal termination messages reported in this calculation     *
+ *                                                                            *
+ * KPOINTS is only available for closed-shell RHF calculations                *
+ * JOB ENDED NORMALLY                                                         *
+ *                                                                            *
+ ******************************************************************************
+
+
+
+ TOTAL JOB TIME:             3.65 SECONDS
+
+ == MOPAC DONE ==

@@ -1004,7 +1004,7 @@ subroutine setcup
    !
    !***********************************************************************
     use molkst_C, only: cutofp, id, keywrd, l1u, l2u, l3u, l123, l11, l21, l31, line, &
-      clower, numat, cell_spacing, numcal, small_cell, l_ewald, method_pm7, method_pm6, method_pm6_org
+      clower, numat, cell_spacing, numcal, small_cell, l_ewald, mozyme, method_pm7, method_pm6, method_pm6_org
     use ewald_C, only: ew_tol
     use common_arrays_C, only : tvec, coord
     use chanel_C, only: iw
@@ -1172,7 +1172,8 @@ subroutine setcup
       tv2 = vol / area13
       tv3 = vol / area12
       sum = 4.0d0
-      if ((tv1 < sum .or. tv2 < sum .or. tv3 < sum) .and. Index (keywrd, " GEO-OK") == 0) then
+      if ((tv1 < sum .or. tv2 < sum .or. tv3 < sum) .and. &
+        Index (keywrd, " GEO-OK") + Index (keywrd, " KPOINTS") == 0) then  ! small cells are normal with KPOINTS
         write(iw,"(//10x,a,f9.3,a   )") "Translation vector length 1:", r1," Angstroms"
         write(iw,"(  10x,a,f9.3,a   )") "Translation vector length 2:", r2," Angstroms"
         write(iw,"(  10x,a,f9.3,a,/ )") "Translation vector length 3:", r3," Angstroms"
@@ -1262,7 +1263,7 @@ subroutine setcup
     do i = 2, id
       cell_spacing = min(cell_spacing, 1.d0/sqrt(dot(rvec(:,i), rvec(:,i), 3)))
     end do
-    if (cell_spacing < small_cell .and. icalcn /= numcal) then
+    if (cell_spacing < small_cell .and. icalcn /= numcal .and. index(keywrd, " KPOINTS") == 0) then
       icalcn = numcal
       if (id == 1) then
         write(iw,'(/10x,a,f0.2,a)')"WARNING: The polymer's repeat unit is short: ", cell_spacing, " Angstroms."
@@ -1279,12 +1280,14 @@ subroutine setcup
         line = "repeat the cell 2x2x2"
       end if
       write(iw,'(10x,a,/)')"To check, "//trim(line)//", run again, and compare the heat per original cell."
+      if (id == 3 .and. l_ewald .and. .not. mozyme) write(iw,'(10x,a,/)') &
+        "Or keep this cell, and sample more points with keyword KPOINTS, e.g., KPOINTS=(3,3,3)."
     end if
     l11 = min(l1u,1)
     l21 = min(l2u,1)
     l31 = min(l3u,1)
 ! Print an error if the number of unit cells in the sum is very large
-    if (l123 > 1331 .and. Index (keywrd, " GEO-OK") == 0) then
+    if (l123 > 1331 .and. Index (keywrd, " GEO-OK") + Index (keywrd, " KPOINTS") == 0) then
       call mopend("Excessive size of lattice vector summation")
       write(iw,'(10x,a)')"To avoid this problem, pack atoms more tightly in the central unit cell (try MAKPOL)"
       write(iw,'(10x,a)')"To over-ride this safety check, add keyword 'GEO-OK'"

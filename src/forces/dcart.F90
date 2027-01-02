@@ -143,6 +143,7 @@
 !-----------------------------------------------
 !$    use omp_lib
       use molkst_C, only: n_omp_blocks
+      use kpoints_C, only : l_kpts, kpoints_weights, kpoints_pair_density
       implicit none
 !-----------------------------------------------
 !   G l o b a l   P a r a m e t e r s
@@ -166,7 +167,7 @@
       double precision, dimension(numat) :: q
       integer :: ndi(2), ione
       double precision :: chnge, chnge2, const, aa, ee, deriv, del, &
-        sum, sumx, sumy, sumz, half, rij, rmin, der, dstat(3) = 0.d0, qq, e_ewald, &
+        sum, sumx, sumy, sumz, half, rij, rmin, wex, der, dstat(3) = 0.d0, qq, e_ewald, &
         dedh(3,3)
       double precision, allocatable :: g_ewald(:,:)
       double precision, external :: derp, Si_O_H_bond_correction
@@ -175,6 +176,8 @@
       logical, allocatable :: act(:)
       type(gacc_t), allocatable :: gb(:)
       integer :: nt, ith, it, ib, nb
+      double precision, allocatable :: wexk(:)   ! KPOINTS: exchange weight of each image
+      integer, allocatable :: kcl(:)             ! KPOINTS: class of each image
       integer, allocatable :: wnb(:)   ! a row of nijbo, see nijbo_row_in
       integer, external :: ijbo
       save debug, force, large, chnge, chnge2, icalcn, ione, const
@@ -257,11 +260,12 @@
 !$omp parallel default(shared) &
 !$omp   private(i, j, ii, iii, im1, if, il, jj, jjj, jf, jl, kkkk) &
 !$omp   private(ik, jk, kl, l, ij, k, j2, pdi, padi, pbdi, cdi, ndi) &
-!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq, kmin, rmin, wnb)
+!$omp   private(aa, ee, deriv, half, rij, der, dstat, point, ith, it, qq, kmin, rmin, wex, wexk, kcl, wnb)
       if (mozyme) then
         allocate (wnb(numat))
         wnb = -1
       end if
+      if (l_kpts) allocate (wexk(l123), kcl(l123))
       aa = 0.d0
 !$omp do schedule(dynamic, 1)
       do ib = 1, nb
@@ -392,7 +396,7 @@
 !   (MOZYME does not use this yet; see DHC.)
 !
           kmin = 0
-          if (id /= 0 .and. ii /= jj .and. .not. mozyme) then
+          if (id /= 0 .and. ii /= jj .and. .not. mozyme .and. .not. l_kpts) then
             rmin = huge(1.d0)
             kkkk = 0
             do ik = -l1u, l1u
@@ -411,6 +415,7 @@
               end do
             end do
           end if
+          if (l_kpts) call kpoints_weights(ii, jj, coord, wexk, kcl)
           kkkk = 0
           qq = q(ii)*q(jj)   ! point-charge model of the pair, subtracted with EWALD
           do ik = -l1u, l1u
@@ -443,6 +448,13 @@
                     cycle
                   end if
                 end if
+                if (l_kpts) then
+                  wex = wexk(kkkk)
+                  call kpoints_pair_density(ii, jj, kcl(kkkk), pdi, padi, pbdi)
+                else
+                  wex = 0.d0
+                  if (kkkk == kmin) wex = 1.d0
+                end if
                 if (point) then
                   do l = 1, 3
                     cdi(l, 1) = coord(l, jj) + tvec(l, 1) * ik &
@@ -460,19 +472,19 @@
                    cdi(1,1) = cdi(1,1) + chnge2
                    cdi(2,1) = cdi(2,1) + chnge2
                    cdi(3,1) = cdi(3,1) + chnge2
-                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
+                   call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, wex)
                    if (l_ewald) aa = aa - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
                      (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                   end if
                   do k = 1, 3
                     if (force) then
                       cdi(k,2) = cdi(k,2) - chnge2
-                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, kkkk == kmin)
+                      call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, aa, 1, wex)
                       if (l_ewald) aa = aa - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
                         (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                     end if
                     cdi(k,2) = cdi(k,2) + chnge
-                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2, kkkk == kmin)
+                    call dhc (pdi, padi, pbdi, cdi, ndi, jf, jl, if, il, ee, 2, wex)
                     if (l_ewald) ee = ee - qq*ev*a0/sqrt((cdi(1,1) - cdi(1,2))**2 + &
                       (cdi(2,1) - cdi(2,2))**2 + (cdi(3,1) - cdi(3,2))**2)
                     cdi(k,2) = cdi(k,2) - chnge2

@@ -1,6 +1,6 @@
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -14,7 +14,7 @@
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -78,6 +78,8 @@ PM7 1SCF GRADIENTS GEO-OK
           formation per cell can change substantially when the cell is enlarged.
           To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
 
+          Or keep this cell, and sample more points with keyword KPOINTS, e.g., KPOINTS=(3,3,3).
+
 
 
       RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
@@ -107,13 +109,13 @@ PM7 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:23 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:58 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35078 KJ/MOL
+          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35079 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =       -185.96742 KCAL, for 4 unit cells, unit cell = Li1 F1
 
@@ -146,8 +148,8 @@ PM7 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.047 SECONDS
-          COMPUTATION TIME        =      0.038 SECONDS
+          WALL-CLOCK TIME         =      0.039 SECONDS
+          COMPUTATION TIME        =      0.033 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -170,39 +172,39 @@ PM7 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      1.032886  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -4.216277  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      2.598963  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.831097  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      7.616733  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     -1.920010  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.270297  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -7.780985  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033      4.093058  KCAL/ANGSTROM
-     10          4 Li    CARTESIAN X     2.144386      5.375875  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      8.382914  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663     -4.131734  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      1.032889  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.216278  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.598965  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.831094  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.616736  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.920012  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.270293  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.780989  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.093057  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.375873  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.382916  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.131732  KCAL/ANGSTROM
      13          5  F    CARTESIAN X     2.134533     -6.970649  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237      1.389904  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.389905  KCAL/ANGSTROM
      15          5  F    CARTESIAN Z     2.142880     -1.478845  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -6.640953  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.640954  KCAL/ANGSTROM
      17          6  F    CARTESIAN Y     0.065784      1.266425  KCAL/ANGSTROM
-     18          6  F    CARTESIAN Z     0.061330      2.047199  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.047200  KCAL/ANGSTROM
      19          7  F    CARTESIAN X     0.060090      1.038255  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -5.322683  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.322682  KCAL/ANGSTROM
      21          7  F    CARTESIAN Z    -0.038030      2.980585  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      7.725387  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.725388  KCAL/ANGSTROM
      23          8  F    CARTESIAN Y     0.046379     -1.336032  KCAL/ANGSTROM
      24          8  F    CARTESIAN Z     2.270930     -4.189219  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000    175.237790  KCAL/ANGSTROM
-     26          9 Tv    CARTESIAN Y     0.000000     -1.611836  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    175.237794  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.611835  KCAL/ANGSTROM
      27          9 Tv    CARTESIAN Z     0.000000     -0.127183  KCAL/ANGSTROM
      28         10 Tv    CARTESIAN X     0.000000      1.155962  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000    165.311070  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    165.311067  KCAL/ANGSTROM
      30         10 Tv    CARTESIAN Z     0.000000      2.012434  KCAL/ANGSTROM
-     31         11 Tv    CARTESIAN X     0.000000      0.665698  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      0.665699  KCAL/ANGSTROM
      32         11 Tv    CARTESIAN Y     0.000000     -0.027231  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000    173.416682  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    173.416684  KCAL/ANGSTROM
 
 
 
@@ -271,7 +273,7 @@ PM7 1SCF GRADIENTS GEO-OK
     8  F   1.87841   1.99921   1.99887   1.99936
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -285,7 +287,7 @@ PM7 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -350,6 +352,8 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
           formation per cell can change substantially when the cell is enlarged.
           To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
 
+          Or keep this cell, and sample more points with keyword KPOINTS, e.g., KPOINTS=(3,3,3).
+
 
 
       RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
@@ -379,13 +383,13 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:23 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:58 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35078 KJ/MOL
+          FINAL HEAT OF FORMATION =       -743.86969 KCAL/MOL =   -3112.35079 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =       -185.96742 KCAL, for 4 unit cells, unit cell = Li1 F1
 
@@ -418,8 +422,8 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.082 SECONDS
-          COMPUTATION TIME        =      0.073 SECONDS
+          WALL-CLOCK TIME         =      0.070 SECONDS
+          COMPUTATION TIME        =      0.064 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -442,39 +446,39 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      1.032886  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -4.216277  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      2.598963  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.831097  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      7.616733  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     -1.920010  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.270297  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -7.780985  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033      4.093058  KCAL/ANGSTROM
-     10          4 Li    CARTESIAN X     2.144386      5.375875  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      8.382914  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663     -4.131734  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      1.032889  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.216278  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.598965  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.831094  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.616736  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.920012  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.270293  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.780989  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.093057  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.375873  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.382916  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.131732  KCAL/ANGSTROM
      13          5  F    CARTESIAN X     2.134533     -6.970649  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237      1.389904  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.389905  KCAL/ANGSTROM
      15          5  F    CARTESIAN Z     2.142880     -1.478845  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -6.640953  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.640954  KCAL/ANGSTROM
      17          6  F    CARTESIAN Y     0.065784      1.266425  KCAL/ANGSTROM
-     18          6  F    CARTESIAN Z     0.061330      2.047199  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.047200  KCAL/ANGSTROM
      19          7  F    CARTESIAN X     0.060090      1.038255  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -5.322683  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.322682  KCAL/ANGSTROM
      21          7  F    CARTESIAN Z    -0.038030      2.980585  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      7.725387  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.725388  KCAL/ANGSTROM
      23          8  F    CARTESIAN Y     0.046379     -1.336032  KCAL/ANGSTROM
      24          8  F    CARTESIAN Z     2.270930     -4.189219  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000    175.237790  KCAL/ANGSTROM
-     26          9 Tv    CARTESIAN Y     0.000000     -1.611836  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    175.237794  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.611835  KCAL/ANGSTROM
      27          9 Tv    CARTESIAN Z     0.000000     -0.127183  KCAL/ANGSTROM
      28         10 Tv    CARTESIAN X     0.000000      1.155962  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000    165.311070  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    165.311067  KCAL/ANGSTROM
      30         10 Tv    CARTESIAN Z     0.000000      2.012434  KCAL/ANGSTROM
-     31         11 Tv    CARTESIAN X     0.000000      0.665698  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      0.665699  KCAL/ANGSTROM
      32         11 Tv    CARTESIAN Y     0.000000     -0.027231  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000    173.416682  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    173.416684  KCAL/ANGSTROM
 
 
 
@@ -543,7 +547,7 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
     8  F   1.87841   1.99921   1.99887   1.99936
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -557,7 +561,7 @@ PM7 EWALD 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -648,19 +652,19 @@ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:23 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:58 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -743.99347 KCAL/MOL =   -3112.86866 KJ/MOL
+          FINAL HEAT OF FORMATION =       -743.99347 KCAL/MOL =   -3112.86867 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =       -185.99837 KCAL, for 4 unit cells, unit cell = Li1 F1
 
 
 
-          GRADIENT NORM           =        295.92869          =       104.62660 PER ATOM
+          GRADIENT NORM           =        295.92870          =       104.62660 PER ATOM
           IONIZATION POTENTIAL    =         11.361426 EV
           HOMO LUMO ENERGIES (EV) =        -11.361 -1.823
           NO. OF FILLED LEVELS    =         16
@@ -687,8 +691,8 @@ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.207 SECONDS
-          COMPUTATION TIME        =      0.201 SECONDS
+          WALL-CLOCK TIME         =      0.180 SECONDS
+          COMPUTATION TIME        =      0.175 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -711,39 +715,39 @@ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      1.118911  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -4.173078  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      2.656551  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.815350  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      7.566116  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     -1.965036  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.273158  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -7.677531  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033      4.160535  KCAL/ANGSTROM
-     10          4 Li    CARTESIAN X     2.144386      5.354564  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      8.329627  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663     -4.186822  KCAL/ANGSTROM
-     13          5  F    CARTESIAN X     2.134533     -7.004513  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237      1.392461  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      1.118914  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -4.173080  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      2.656554  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.815348  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      7.566119  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.965038  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.273154  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -7.677535  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.160533  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      5.354562  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      8.329629  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -4.186821  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.004514  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      1.392462  KCAL/ANGSTROM
      15          5  F    CARTESIAN Z     2.142880     -1.501791  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -6.597161  KCAL/ANGSTROM
-     17          6  F    CARTESIAN Y     0.065784      1.311571  KCAL/ANGSTROM
-     18          6  F    CARTESIAN Z     0.061330      2.052689  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -6.597162  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.311570  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330      2.052690  KCAL/ANGSTROM
      19          7  F    CARTESIAN X     0.060090      0.928924  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -5.413024  KCAL/ANGSTROM
-     21          7  F    CARTESIAN Z    -0.038030      2.904612  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      7.741469  KCAL/ANGSTROM
-     23          8  F    CARTESIAN Y     0.046379     -1.336140  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.413023  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      2.904613  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.741470  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -1.336141  KCAL/ANGSTROM
      24          8  F    CARTESIAN Z     2.270930     -4.120736  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000    174.200183  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    174.200187  KCAL/ANGSTROM
      26          9 Tv    CARTESIAN Y     0.000000     -1.727356  KCAL/ANGSTROM
      27          9 Tv    CARTESIAN Z     0.000000     -0.243449  KCAL/ANGSTROM
      28         10 Tv    CARTESIAN X     0.000000      1.165347  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000    164.216701  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    164.216699  KCAL/ANGSTROM
      30         10 Tv    CARTESIAN Z     0.000000      2.051537  KCAL/ANGSTROM
      31         11 Tv    CARTESIAN X     0.000000      0.546571  KCAL/ANGSTROM
      32         11 Tv    CARTESIAN Y     0.000000     -0.115458  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000    172.463952  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000    172.463954  KCAL/ANGSTROM
 
 
 
@@ -812,7 +816,7 @@ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
     8  F   1.87806   1.99920   1.99886   1.99936
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -826,7 +830,7 @@ PM7 NOEWALD 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
@@ -931,8 +935,8 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:23 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:58 2027
 
 
 
@@ -968,8 +972,8 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.238 SECONDS
-          COMPUTATION TIME        =      0.233 SECONDS
+          WALL-CLOCK TIME         =      0.211 SECONDS
+          COMPUTATION TIME        =      0.201 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -1067,7 +1071,7 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK
     8  F   1.88243   1.99904   1.99886   1.99933
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -1081,7 +1085,7 @@ PM7 MOZYME 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  MOZYME     - USE LOCALIZED M.O.s IN SOLVING THE SCF EQUATIONS
@@ -1187,8 +1191,8 @@ PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:23 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:58 2027
 
 
 
@@ -1224,8 +1228,8 @@ PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.352 SECONDS
-          COMPUTATION TIME        =      0.346 SECONDS
+          WALL-CLOCK TIME         =      0.305 SECONDS
+          COMPUTATION TIME        =      0.293 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -1323,7 +1327,7 @@ PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
     8  F   1.88236   1.99904   1.99886   1.99932
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -1337,7 +1341,7 @@ PM7 MOZYME NOEWALD 1SCF GRADIENTS GEO-OK
                               PM6 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:23 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:58 2027  *
  *  PM6        - The PM6 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -1427,19 +1431,19 @@ PM6 1SCF GRADIENTS GEO-OK
 
 
                               PM6 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:24 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:59 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -539.27166 KCAL/MOL =   -2256.31262 KJ/MOL
+          FINAL HEAT OF FORMATION =       -539.27166 KCAL/MOL =   -2256.31263 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
-          H.o.F. per unit cell    =       -134.81791 KCAL, for 4 unit cells, unit cell = Li1 F1
+          H.o.F. per unit cell    =       -134.81792 KCAL, for 4 unit cells, unit cell = Li1 F1
 
 
 
-          GRADIENT NORM           =        108.77272          =       38.45696 PER ATOM
+          GRADIENT NORM           =        108.77272          =       38.45697 PER ATOM
           IONIZATION POTENTIAL    =         12.172721 EV
           HOMO LUMO ENERGIES (EV) =        -12.173  0.124
           NO. OF FILLED LEVELS    =         16
@@ -1466,8 +1470,8 @@ PM6 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.500 SECONDS
-          COMPUTATION TIME        =      0.491 SECONDS
+          WALL-CLOCK TIME         =      0.422 SECONDS
+          COMPUTATION TIME        =      0.407 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -1490,39 +1494,39 @@ PM6 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      0.149182  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -2.883438  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      1.569113  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.522255  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      5.362751  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     -1.151250  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.778758  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -5.387855  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033      4.033615  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      0.149187  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.883439  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      1.569116  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.522252  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.362756  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.151252  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.778753  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.387861  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      4.033614  KCAL/ANGSTROM
      10          4 Li    CARTESIAN X     2.144386      4.643136  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      6.369859  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663     -3.981285  KCAL/ANGSTROM
-     13          5  F    CARTESIAN X     2.134533     -7.578788  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237     -1.927417  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      6.369861  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -3.981284  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.578789  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.927414  KCAL/ANGSTROM
      15          5  F    CARTESIAN Z     2.142880     -2.134019  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -4.568055  KCAL/ANGSTROM
-     17          6  F    CARTESIAN Y     0.065784      3.661468  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -4.568057  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      3.661467  KCAL/ANGSTROM
      18          6  F    CARTESIAN Z     0.061330      2.104938  KCAL/ANGSTROM
-     19          7  F    CARTESIAN X     0.060090      1.685843  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -6.991765  KCAL/ANGSTROM
-     21          7  F    CARTESIAN Z    -0.038030      1.881269  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      6.412180  KCAL/ANGSTROM
-     23          8  F    CARTESIAN Y     0.046379      1.796398  KCAL/ANGSTROM
-     24          8  F    CARTESIAN Z     2.270930     -2.322379  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000     63.838866  KCAL/ANGSTROM
-     26          9 Tv    CARTESIAN Y     0.000000     -1.671162  KCAL/ANGSTROM
-     27          9 Tv    CARTESIAN Z     0.000000     -0.060357  KCAL/ANGSTROM
-     28         10 Tv    CARTESIAN X     0.000000      1.164778  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000     58.961666  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.685842  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -6.991766  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030      1.881270  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      6.412182  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      1.796396  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -2.322380  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     63.838873  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -1.671161  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.060356  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      1.164777  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     58.961663  KCAL/ANGSTROM
      30         10 Tv    CARTESIAN Z     0.000000      2.084802  KCAL/ANGSTROM
-     31         11 Tv    CARTESIAN X     0.000000      1.009112  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.009113  KCAL/ANGSTROM
      32         11 Tv    CARTESIAN Y     0.000000     -0.493514  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000     62.343866  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     62.343868  KCAL/ANGSTROM
 
 
 
@@ -1559,7 +1563,7 @@ PM6 1SCF GRADIENTS GEO-OK
 
 
                   EIGENVALUES  
- -36.24663 -33.03279 -33.01226 -32.99470 -12.26215 -12.26088 -12.25247 -12.22362
+ -36.24663 -33.03279 -33.01226 -32.99470 -12.26216 -12.26088 -12.25247 -12.22362
  -12.21877 -12.21298 -12.20506 -12.20137 -12.19423 -12.18174 -12.17446 -12.17272
    0.12377   6.12529   6.12751   6.13875   7.26193   7.26624   7.26840   7.26853
    7.26989   7.27138   7.27223   7.27530   7.27905   7.28181   7.28426   7.28501
@@ -1591,7 +1595,7 @@ PM6 1SCF GRADIENTS GEO-OK
     8  F   1.94210   1.99771   1.99649   1.99763
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -1605,7 +1609,7 @@ PM6 1SCF GRADIENTS GEO-OK
                               PM6 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:59 2027  *
  *  PM6        - The PM6 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -1670,6 +1674,8 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
           formation per cell can change substantially when the cell is enlarged.
           To check, repeat the cell 2x2x2, run again, and compare the heat per original cell.
 
+          Or keep this cell, and sample more points with keyword KPOINTS, e.g., KPOINTS=(3,3,3).
+
 
 
       RHF CALCULATION, NO. OF DOUBLY OCCUPIED LEVELS = 16
@@ -1699,20 +1705,20 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
 
 
                               PM6 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:24 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:59 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -537.64734 KCAL/MOL =   -2249.51645 KJ/MOL
+          FINAL HEAT OF FORMATION =       -537.64734 KCAL/MOL =   -2249.51646 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
           H.o.F. per unit cell    =       -134.41183 KCAL, for 4 unit cells, unit cell = Li1 F1
 
 
 
           GRADIENT NORM           =        116.16396          =       41.07016 PER ATOM
-          IONIZATION POTENTIAL    =         12.458688 EV
+          IONIZATION POTENTIAL    =         12.458687 EV
           HOMO LUMO ENERGIES (EV) =        -12.459 -0.191
           NO. OF FILLED LEVELS    =         16
           MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
@@ -1738,8 +1744,8 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.531 SECONDS
-          COMPUTATION TIME        =      0.523 SECONDS
+          WALL-CLOCK TIME         =      0.445 SECONDS
+          COMPUTATION TIME        =      0.434 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -1762,39 +1768,39 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      0.025549  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -2.970115  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      1.477469  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.404377  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      5.723662  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     -1.027860  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.674414  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -5.821681  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033      3.799558  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      0.025552  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.970116  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      1.477471  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.404375  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.723665  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     -1.027861  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.674411  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.821685  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033      3.799557  KCAL/ANGSTROM
      10          4 Li    CARTESIAN X     2.144386      4.796028  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      6.529604  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663     -3.763510  KCAL/ANGSTROM
-     13          5  F    CARTESIAN X     2.134533     -7.508601  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237     -1.899643  KCAL/ANGSTROM
-     15          5  F    CARTESIAN Z     2.142880     -2.062670  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -4.896551  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      6.529605  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663     -3.763509  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -7.508602  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.899642  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     -2.062671  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -4.896553  KCAL/ANGSTROM
      17          6  F    CARTESIAN Y     0.065784      3.439248  KCAL/ANGSTROM
      18          6  F    CARTESIAN Z     0.061330      2.041929  KCAL/ANGSTROM
-     19          7  F    CARTESIAN X     0.060090      1.882328  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -6.745193  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090      1.882327  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -6.745194  KCAL/ANGSTROM
      21          7  F    CARTESIAN Z    -0.038030      2.141392  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      6.431211  KCAL/ANGSTROM
-     23          8  F    CARTESIAN Y     0.046379      1.744120  KCAL/ANGSTROM
-     24          8  F    CARTESIAN Z     2.270930     -2.606308  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000     68.310970  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      6.431212  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      1.744119  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -2.606309  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     68.310974  KCAL/ANGSTROM
      26          9 Tv    CARTESIAN Y     0.000000     -1.316245  KCAL/ANGSTROM
      27          9 Tv    CARTESIAN Z     0.000000      0.072478  KCAL/ANGSTROM
      28         10 Tv    CARTESIAN X     0.000000      1.009926  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000     63.190170  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     63.190169  KCAL/ANGSTROM
      30         10 Tv    CARTESIAN Z     0.000000      1.859681  KCAL/ANGSTROM
-     31         11 Tv    CARTESIAN X     0.000000      1.087450  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.087451  KCAL/ANGSTROM
      32         11 Tv    CARTESIAN Y     0.000000     -0.331644  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000     66.607768  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     66.607769  KCAL/ANGSTROM
 
 
 
@@ -1863,7 +1869,7 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
     8  F   1.94197   1.99770   1.99648   1.99761
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -1877,7 +1883,7 @@ PM6 EWALD 1SCF GRADIENTS GEO-OK
                               AM1 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:59 2027  *
  *  AM1        - The AM1 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -1965,21 +1971,21 @@ AM1 1SCF GRADIENTS GEO-OK
 
 
                               AM1 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:24 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:59 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -731.09628 KCAL/MOL =   -3058.90682 KJ/MOL
+          FINAL HEAT OF FORMATION =       -731.12507 KCAL/MOL =   -3059.02728 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
-          H.o.F. per unit cell    =       -182.77407 KCAL, for 4 unit cells, unit cell = Li1 F1
+          H.o.F. per unit cell    =       -182.78127 KCAL, for 4 unit cells, unit cell = Li1 F1
 
 
 
-          GRADIENT NORM           =        157.91718          =       55.83215 PER ATOM
-          IONIZATION POTENTIAL    =          7.953302 EV
-          HOMO LUMO ENERGIES (EV) =         -7.953  9.017
+          GRADIENT NORM           =        157.93552          =       55.83864 PER ATOM
+          IONIZATION POTENTIAL    =          7.954448 EV
+          HOMO LUMO ENERGIES (EV) =         -7.954  9.018
           NO. OF FILLED LEVELS    =         16
           MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
 
@@ -1994,73 +2000,73 @@ AM1 1SCF GRADIENTS GEO-OK
                             GAMMA =         90.000 DEGREES
 
            Pressure required to constrain translation vectors
-           Tv(   9)  Pressure: -33.44 GPa
-           Tv(  10)  Pressure: -30.26 GPa
+           Tv(   9)  Pressure: -33.45 GPa
+           Tv(  10)  Pressure: -30.25 GPa
            Tv(  11)  Pressure: -29.37 GPa
  
            Stress tensor in GPa using Voigt notation (xx, yy, zz, yz, xz, xy):
-               30.219    30.005    30.615    -0.144     0.151    -0.208
+               30.219    30.006    30.614    -0.144     0.151    -0.211
 
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.672 SECONDS
-          COMPUTATION TIME        =      0.666 SECONDS
+          WALL-CLOCK TIME         =      0.555 SECONDS
+          COMPUTATION TIME        =      0.543 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
           Atom     Label                     Cartesian Gradients           Cartesian Coordinates       |Gradient|
                                            X          Y          Z        X          Y          Z
 
-             9      Tv                  93.184     -3.965     -0.849    4.40000    0.00000    0.00000     93.273
-            10      Tv                   3.091     84.320      5.726    0.00000    4.40000    0.00000     84.571
-            11      Tv                   1.224     -0.028     81.836    0.00000    0.00000    4.40000     81.845
-             4      Li                   6.350     14.577    -17.749    2.14439    2.20734   -0.04466     23.829
-             7       F                  -0.431    -18.820     10.819    0.06009    2.13869   -0.03803     21.712
-             5       F                 -18.431     -1.058      8.142    2.13453    2.12124    2.14288     20.177
-             3      Li                  -3.139     -4.006     17.682    2.28359    0.06009    2.25303     18.400
-             8       F                  14.832      0.684     -5.687    0.02540    0.04638    2.27093     15.900
-             2      Li                   4.488      3.785    -13.262   -0.06901    2.11330    2.18032     14.504
-             1      Li                  -0.739      6.260      6.696   -0.05279   -0.07937   -0.02079      9.196
+             9      Tv                  93.197     -3.973     -0.850    4.40000    0.00000    0.00000     93.286
+            10      Tv                   3.087     84.300      5.724    0.00000    4.40000    0.00000     84.551
+            11      Tv                   1.221     -0.028     81.834    0.00000    0.00000    4.40000     81.843
+             4      Li                   6.383     14.594    -17.766    2.14439    2.20734   -0.04466     23.861
+             7       F                  -0.466    -18.842     10.836    0.06009    2.13869   -0.03803     21.741
+             5       F                 -18.445     -1.031      8.162    2.13453    2.12124    2.14288     20.196
+             3      Li                  -3.150     -4.027     17.699    2.28359    0.06009    2.25303     18.423
+             8       F                  14.851      0.655     -5.713    0.02540    0.04638    2.27093     15.926
+             2      Li                   4.498      3.809    -13.278   -0.06901    2.11330    2.18032     14.527
+             1      Li                  -0.712      6.281      6.718   -0.05279   -0.07937   -0.02079      9.224
 
 
 
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790     -0.738533  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367      6.260057  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788      6.695740  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006      4.487637  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      3.784985  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318    -13.262325  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591     -3.138698  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -4.006432  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033     17.681797  KCAL/ANGSTROM
-     10          4 Li    CARTESIAN X     2.144386      6.349624  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336     14.577066  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663    -17.748763  KCAL/ANGSTROM
-     13          5  F    CARTESIAN X     2.134533    -18.430734  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237     -1.058285  KCAL/ANGSTROM
-     15          5  F    CARTESIAN Z     2.142880      8.141931  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -2.930181  KCAL/ANGSTROM
-     17          6  F    CARTESIAN Y     0.065784     -1.421328  KCAL/ANGSTROM
-     18          6  F    CARTESIAN Z     0.061330     -6.640010  KCAL/ANGSTROM
-     19          7  F    CARTESIAN X     0.060090     -0.431153  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687    -18.819711  KCAL/ANGSTROM
-     21          7  F    CARTESIAN Z    -0.038030     10.818552  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395     14.832038  KCAL/ANGSTROM
-     23          8  F    CARTESIAN Y     0.046379      0.683648  KCAL/ANGSTROM
-     24          8  F    CARTESIAN Z     2.270930     -5.686922  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000     93.184443  KCAL/ANGSTROM
-     26          9 Tv    CARTESIAN Y     0.000000     -3.965230  KCAL/ANGSTROM
-     27          9 Tv    CARTESIAN Z     0.000000     -0.848714  KCAL/ANGSTROM
-     28         10 Tv    CARTESIAN X     0.000000      3.091351  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000     84.319871  KCAL/ANGSTROM
-     30         10 Tv    CARTESIAN Z     0.000000      5.725579  KCAL/ANGSTROM
-     31         11 Tv    CARTESIAN X     0.000000      1.223527  KCAL/ANGSTROM
-     32         11 Tv    CARTESIAN Y     0.000000     -0.028390  KCAL/ANGSTROM
-     33         11 Tv    CARTESIAN Z     4.400000     81.835640  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790     -0.712168  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367      6.281278  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788      6.717653  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006      4.498221  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      3.809034  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318    -13.277567  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591     -3.149647  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -4.026525  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033     17.699363  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      6.383374  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336     14.593691  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663    -17.766392  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533    -18.444934  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237     -1.030853  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880      8.161573  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -2.960003  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784     -1.439847  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330     -6.658180  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090     -0.465971  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687    -18.841882  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030     10.836430  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395     14.851128  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379      0.655103  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     -5.712879  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000     93.197160  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -3.972650  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.849964  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      3.086832  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000     84.300296  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      5.724085  KCAL/ANGSTROM
+     31         11 Tv    CARTESIAN X     0.000000      1.220967  KCAL/ANGSTROM
+     32         11 Tv    CARTESIAN Y     0.000000     -0.028500  KCAL/ANGSTROM
+     33         11 Tv    CARTESIAN Z     4.400000     81.834317  KCAL/ANGSTROM
 
 
 
@@ -2097,39 +2103,39 @@ AM1 1SCF GRADIENTS GEO-OK
 
 
                   EIGENVALUES  
- -54.71551 -38.07327 -38.03517 -37.95870 -11.68711 -11.67723 -11.65977  -8.78844
-  -8.75429  -8.74529  -8.71691  -8.69959  -8.69631  -7.99101  -7.96615  -7.95330
-   9.01722   9.03358   9.06718  10.94906  10.96954  10.99681  11.18968  11.30814
-  11.32398  11.35111  11.35711  11.36582  12.04880  12.25885  12.30421  14.63862
+ -54.71702 -38.07449 -38.03634 -37.95989 -11.68850 -11.67834 -11.66100  -8.78969
+  -8.75554  -8.74637  -8.71810  -8.70081  -8.69748  -7.99222  -7.96723  -7.95445
+   9.01834   9.03477   9.06782  10.94890  10.96865  10.99611  11.19071  11.30721
+  11.32296  11.35007  11.35503  11.36506  12.04791  12.25692  12.30314  14.63344
 
 
               NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
 
   ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
-    1         Li           0.379051        0.6209     0.15053     0.47042
-    2         Li           0.380807        0.6192     0.14837     0.47082
-    3         Li           0.377383        0.6226     0.14940     0.47321
-    4         Li           0.379935        0.6201     0.14909     0.47097
-    5          F          -0.380167        7.3802     1.85342     5.52675
-    6          F          -0.381088        7.3811     1.85229     5.52880
-    7          F          -0.380520        7.3805     1.85376     5.52676
-    8          F          -0.375402        7.3754     1.85100     5.52440
+    1         Li           0.378974        0.6210     0.15057     0.47046
+    2         Li           0.380758        0.6192     0.14840     0.47085
+    3         Li           0.377329        0.6227     0.14943     0.47324
+    4         Li           0.379871        0.6201     0.14913     0.47100
+    5          F          -0.380116        7.3801     1.85342     5.52670
+    6          F          -0.381027        7.3810     1.85229     5.52874
+    7          F          -0.380457        7.3805     1.85376     5.52670
+    8          F          -0.375331        7.3753     1.85100     5.52433
 
 
           ATOMIC ORBITAL ELECTRON POPULATIONS
 
      Atom    s        px        py        pz   
-    1 Li   0.15053   0.15776   0.15601   0.15665
-    2 Li   0.14837   0.15688   0.15852   0.15542
-    3 Li   0.14940   0.15835   0.15782   0.15704
-    4 Li   0.14909   0.15942   0.15510   0.15646
-    5  F   1.85342   1.84228   1.84208   1.84239
-    6  F   1.85229   1.84267   1.84409   1.84204
-    7  F   1.85376   1.84073   1.84253   1.84350
-    8  F   1.85100   1.84087   1.84125   1.84228
+    1 Li   0.15057   0.15778   0.15601   0.15666
+    2 Li   0.14840   0.15689   0.15854   0.15543
+    3 Li   0.14943   0.15836   0.15783   0.15705
+    4 Li   0.14913   0.15944   0.15510   0.15646
+    5  F   1.85342   1.84227   1.84205   1.84238
+    6  F   1.85229   1.84263   1.84408   1.84203
+    7  F   1.85376   1.84069   1.84252   1.84349
+    8  F   1.85100   1.84086   1.84122   1.84226
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -2143,7 +2149,7 @@ AM1 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:59 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -2230,19 +2236,19 @@ PM7 1SCF GRADIENTS GEO-OK
 
 
                               PM7 CALCULATION
-                                                       MOPAC v23.2.6 MacOS
-                                                       Fri Dec 25 13:44:24 2026
+                                                       MOPAC v23.4.0 MacOS
+                                                       Fri Jan  1 19:35:59 2027
 
 
 
 
-          FINAL HEAT OF FORMATION =       -592.90480 KCAL/MOL =   -2480.71367 KJ/MOL
+          FINAL HEAT OF FORMATION =       -592.90575 KCAL/MOL =   -2480.71767 KJ/MOL
           NOTE: Small unit cell (4.40 Angstroms): the heat may change in a larger cell
 
 
 
-          GRADIENT NORM           =        184.82261          =       65.34466 PER ATOM
-          IONIZATION POTENTIAL    =         11.068259 EV
+          GRADIENT NORM           =        184.82397          =       65.34514 PER ATOM
+          IONIZATION POTENTIAL    =         11.068266 EV
           HOMO LUMO ENERGIES (EV) =        -11.068  0.400
           NO. OF FILLED LEVELS    =         16
           MOLECULAR WEIGHT        =        103.7536         POINT GROUP:  C1  
@@ -2250,8 +2256,8 @@ PM7 1SCF GRADIENTS GEO-OK
 
           SCF CALCULATIONS        =          1
 
-          WALL-CLOCK TIME         =      0.699 SECONDS
-          COMPUTATION TIME        =      0.693 SECONDS
+          WALL-CLOCK TIME         =      0.578 SECONDS
+          COMPUTATION TIME        =      0.565 SECONDS
 
           LARGEST ATOMIC GRADIENTS
 
@@ -2259,14 +2265,14 @@ PM7 1SCF GRADIENTS GEO-OK
                                            X          Y          Z        X          Y          Z
 
              9      Tv                 124.017     -2.944     -0.906    4.40000    0.00000    0.00000    124.055
-            10      Tv                   2.278    115.718      1.589    0.00000    4.40000    0.00000    115.751
-             4      Li                   4.260      7.114    -37.154    2.14439    2.20734   -0.04466     38.068
-             1      Li                   2.471     -2.958    -34.401   -0.05279   -0.07937   -0.02079     34.616
-             3      Li                   1.475     -5.834     33.651    2.28359    0.06009    2.25303     34.185
-             2      Li                  -2.882      5.967     30.521   -0.06901    2.11330    2.18032     31.232
-             8       F                   7.391     -2.987     12.532    0.02540    0.04638    2.27093     14.852
-             5       F                  -6.315      2.493     11.004    2.13453    2.12124    2.14288     12.930
-             7       F                  -1.201     -5.380     -8.984    0.06009    2.13869   -0.03803     10.540
+            10      Tv                   2.278    115.718      1.589    0.00000    4.40000    0.00000    115.752
+             4      Li                   4.260      7.114    -37.155    2.14439    2.20734   -0.04466     38.069
+             1      Li                   2.471     -2.958    -34.402   -0.05279   -0.07937   -0.02079     34.617
+             3      Li                   1.475     -5.834     33.653    2.28359    0.06009    2.25303     34.187
+             2      Li                  -2.882      5.967     30.523   -0.06901    2.11330    2.18032     31.234
+             8       F                   7.391     -2.987     12.531    0.02540    0.04638    2.27093     14.852
+             5       F                  -6.315      2.493     11.004    2.13453    2.12124    2.14288     12.929
+             7       F                  -1.201     -5.379     -8.983    0.06009    2.13869   -0.03803     10.540
              6       F                  -5.200      1.585     -7.170    2.28550    0.06578    0.06133      8.998
 
 
@@ -2274,36 +2280,36 @@ PM7 1SCF GRADIENTS GEO-OK
        FINAL  POINT  AND  DERIVATIVES
 
    PARAMETER     ATOM    TYPE            VALUE        GRADIENT
-      1          1 Li    CARTESIAN X    -0.052790      2.471119  KCAL/ANGSTROM
-      2          1 Li    CARTESIAN Y    -0.079367     -2.958316  KCAL/ANGSTROM
-      3          1 Li    CARTESIAN Z    -0.020788    -34.400710  KCAL/ANGSTROM
-      4          2 Li    CARTESIAN X    -0.069006     -2.881512  KCAL/ANGSTROM
-      5          2 Li    CARTESIAN Y     2.113303      5.967099  KCAL/ANGSTROM
-      6          2 Li    CARTESIAN Z     2.180318     30.521173  KCAL/ANGSTROM
-      7          3 Li    CARTESIAN X     2.283591      1.474689  KCAL/ANGSTROM
-      8          3 Li    CARTESIAN Y     0.060090     -5.833943  KCAL/ANGSTROM
-      9          3 Li    CARTESIAN Z     2.253033     33.651490  KCAL/ANGSTROM
-     10          4 Li    CARTESIAN X     2.144386      4.259865  KCAL/ANGSTROM
-     11          4 Li    CARTESIAN Y     2.207336      7.114107  KCAL/ANGSTROM
-     12          4 Li    CARTESIAN Z    -0.044663    -37.153785  KCAL/ANGSTROM
-     13          5  F    CARTESIAN X     2.134533     -6.314632  KCAL/ANGSTROM
-     14          5  F    CARTESIAN Y     2.121237      2.492606  KCAL/ANGSTROM
-     15          5  F    CARTESIAN Z     2.142880     11.004162  KCAL/ANGSTROM
-     16          6  F    CARTESIAN X     2.285495     -5.199703  KCAL/ANGSTROM
-     17          6  F    CARTESIAN Y     0.065784      1.584541  KCAL/ANGSTROM
-     18          6  F    CARTESIAN Z     0.061330     -7.170272  KCAL/ANGSTROM
-     19          7  F    CARTESIAN X     0.060090     -1.200859  KCAL/ANGSTROM
-     20          7  F    CARTESIAN Y     2.138687     -5.379512  KCAL/ANGSTROM
-     21          7  F    CARTESIAN Z    -0.038030     -8.983760  KCAL/ANGSTROM
-     22          8  F    CARTESIAN X     0.025395      7.391035  KCAL/ANGSTROM
-     23          8  F    CARTESIAN Y     0.046379     -2.986583  KCAL/ANGSTROM
-     24          8  F    CARTESIAN Z     2.270930     12.531701  KCAL/ANGSTROM
-     25          9 Tv    CARTESIAN X     4.400000    124.016969  KCAL/ANGSTROM
-     26          9 Tv    CARTESIAN Y     0.000000     -2.944143  KCAL/ANGSTROM
-     27          9 Tv    CARTESIAN Z     0.000000     -0.905945  KCAL/ANGSTROM
-     28         10 Tv    CARTESIAN X     0.000000      2.277927  KCAL/ANGSTROM
-     29         10 Tv    CARTESIAN Y     4.400000    115.718008  KCAL/ANGSTROM
-     30         10 Tv    CARTESIAN Z     0.000000      1.588604  KCAL/ANGSTROM
+      1          1 Li    CARTESIAN X    -0.052790      2.470987  KCAL/ANGSTROM
+      2          1 Li    CARTESIAN Y    -0.079367     -2.958304  KCAL/ANGSTROM
+      3          1 Li    CARTESIAN Z    -0.020788    -34.402067  KCAL/ANGSTROM
+      4          2 Li    CARTESIAN X    -0.069006     -2.881587  KCAL/ANGSTROM
+      5          2 Li    CARTESIAN Y     2.113303      5.966943  KCAL/ANGSTROM
+      6          2 Li    CARTESIAN Z     2.180318     30.522687  KCAL/ANGSTROM
+      7          3 Li    CARTESIAN X     2.283591      1.474763  KCAL/ANGSTROM
+      8          3 Li    CARTESIAN Y     0.060090     -5.833745  KCAL/ANGSTROM
+      9          3 Li    CARTESIAN Z     2.253033     33.652965  KCAL/ANGSTROM
+     10          4 Li    CARTESIAN X     2.144386      4.259849  KCAL/ANGSTROM
+     11          4 Li    CARTESIAN Y     2.207336      7.114048  KCAL/ANGSTROM
+     12          4 Li    CARTESIAN Z    -0.044663    -37.155131  KCAL/ANGSTROM
+     13          5  F    CARTESIAN X     2.134533     -6.314535  KCAL/ANGSTROM
+     14          5  F    CARTESIAN Y     2.121237      2.492500  KCAL/ANGSTROM
+     15          5  F    CARTESIAN Z     2.142880     11.003791  KCAL/ANGSTROM
+     16          6  F    CARTESIAN X     2.285495     -5.199637  KCAL/ANGSTROM
+     17          6  F    CARTESIAN Y     0.065784      1.584521  KCAL/ANGSTROM
+     18          6  F    CARTESIAN Z     0.061330     -7.170024  KCAL/ANGSTROM
+     19          7  F    CARTESIAN X     0.060090     -1.200803  KCAL/ANGSTROM
+     20          7  F    CARTESIAN Y     2.138687     -5.379441  KCAL/ANGSTROM
+     21          7  F    CARTESIAN Z    -0.038030     -8.983423  KCAL/ANGSTROM
+     22          8  F    CARTESIAN X     0.025395      7.390962  KCAL/ANGSTROM
+     23          8  F    CARTESIAN Y     0.046379     -2.986521  KCAL/ANGSTROM
+     24          8  F    CARTESIAN Z     2.270930     12.531202  KCAL/ANGSTROM
+     25          9 Tv    CARTESIAN X     4.400000    124.017178  KCAL/ANGSTROM
+     26          9 Tv    CARTESIAN Y     0.000000     -2.944135  KCAL/ANGSTROM
+     27          9 Tv    CARTESIAN Z     0.000000     -0.906039  KCAL/ANGSTROM
+     28         10 Tv    CARTESIAN X     0.000000      2.277916  KCAL/ANGSTROM
+     29         10 Tv    CARTESIAN Y     4.400000    115.718459  KCAL/ANGSTROM
+     30         10 Tv    CARTESIAN Z     0.000000      1.588511  KCAL/ANGSTROM
 
 
 
@@ -2339,23 +2345,23 @@ PM7 1SCF GRADIENTS GEO-OK
 
 
                   EIGENVALUES  
- -35.85835 -32.66169 -32.16667 -31.98434 -11.48989 -11.48408 -11.47388 -11.43678
- -11.43317 -11.29417 -11.27696 -11.27180 -11.24945 -11.24559 -11.23325 -11.06826
-   0.40031   4.74173   6.16890   6.38048   7.45616   7.47845   7.48051   7.55276
-   7.57074   7.57133   7.69799   7.71807   7.71994   7.72020   7.73723   7.73990
+ -35.85837 -32.66173 -32.16670 -31.98438 -11.48991 -11.48410 -11.47391 -11.43680
+ -11.43318 -11.29418 -11.27699 -11.27183 -11.24948 -11.24561 -11.23327 -11.06827
+   0.40036   4.74170   6.16889   6.38046   7.45618   7.47847   7.48052   7.55278
+   7.57076   7.57134   7.69800   7.71808   7.71995   7.72021   7.73723   7.73990
 
 
               NET ATOMIC CHARGES AND DIPOLE CONTRIBUTIONS
 
   ATOM NO.   TYPE          CHARGE      No. of ELECS.   s-Pop       p-Pop       
-    1         Li           0.903768        0.0962     0.09620     0.00003
-    2         Li           0.902532        0.0975     0.09743     0.00004
-    3         Li           0.902964        0.0970     0.09700     0.00004
-    4         Li           0.901196        0.0988     0.09877     0.00004
-    5          F          -0.900058        7.9001     1.93192     5.96814
-    6          F          -0.902703        7.9027     1.93180     5.97090
-    7          F          -0.904639        7.9046     1.93327     5.97137
-    8          F          -0.903060        7.9031     1.93393     5.96913
+    1         Li           0.903764        0.0962     0.09620     0.00003
+    2         Li           0.902529        0.0975     0.09743     0.00004
+    3         Li           0.902961        0.0970     0.09700     0.00004
+    4         Li           0.901193        0.0988     0.09877     0.00004
+    5          F          -0.900055        7.9001     1.93192     5.96813
+    6          F          -0.902700        7.9027     1.93180     5.97090
+    7          F          -0.904636        7.9046     1.93327     5.97136
+    8          F          -0.903056        7.9031     1.93393     5.96913
 
 
           ATOMIC ORBITAL ELECTRON POPULATIONS
@@ -2367,11 +2373,11 @@ PM7 1SCF GRADIENTS GEO-OK
     4 Li   0.09877   0.00001   0.00001   0.00001
     5  F   1.93192   1.99975   1.99903   1.96936
     6  F   1.93180   1.99907   1.99969   1.97215
-    7  F   1.93327   1.99938   1.99989   1.97211
+    7  F   1.93327   1.99938   1.99989   1.97210
     8  F   1.93393   1.99956   1.99906   1.97051
  *******************************************************************************
  **                                                                           **
- **                              MOPAC v23.2.6                                **
+ **                              MOPAC v23.4.0                                **
  **                                                                           **
  *******************************************************************************
  ** MOPAC's Digital Object Identifier: https://doi.org/10.5281/zenodo.6511958 **
@@ -2385,7 +2391,7 @@ PM7 1SCF GRADIENTS GEO-OK
                               PM7 CALCULATION RESULTS
 
  *******************************************************************************
- *  CALCULATION DONE: (MAX THREADS = 1)              Fri Dec 25 13:44:24 2026  *
+ *  CALCULATION DONE: (MAX THREADS = 1)              Fri Jan  1 19:35:59 2027  *
  *  PM7        - The PM7 Hamiltonian to be used
  *  GEO-OK     - OVERRIDE INTERATOMIC DISTANCE AND OTHER SAFETY CHECKS
  *  1SCF       - DO 1 SCF AND THEN STOP 
@@ -2459,6 +2465,6 @@ PM7 EWALD NOEWALD 1SCF GRADIENTS GEO-OK
 
 
 
- TOTAL JOB TIME:             2.08 SECONDS
+ TOTAL JOB TIME:             1.73 SECONDS
 
  == MOPAC DONE ==
